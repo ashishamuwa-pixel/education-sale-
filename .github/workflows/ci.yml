@@ -1,0 +1,22 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_USER: crm_test, POSTGRES_PASSWORD: crm_test, POSTGRES_DB: postgres }
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U crm_test" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - name: No secrets in tracked files
+        run: |
+          if git grep -nE 'eyJhbGciOi[A-Za-z0-9_-]{10,}|sb_secret_[A-Za-z0-9_-]{10,}|service_role[^a-zA-Z_ ]*[=:] *[A-Za-z0-9]{20,}' -- . ':!package-lock.json' ':!apps/api/test' ; then echo "Secret-looking text in tracked files"; exit 1; fi

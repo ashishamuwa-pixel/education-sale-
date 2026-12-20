@@ -1,0 +1,50 @@
+import { randomUUID } from 'node:crypto';
+import { Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
+import { cors } from 'hono/cors';
+import { secureHeaders } from 'hono/secure-headers';
+import { authenticate } from './auth/authenticate';
+import { capture } from './capture/controller';
+import { env } from './env';
+import { ApiError } from './http';
+import { rateLimit } from './rateLimit';
+import { sources } from './sources/controller';
+
+export function createApp() {
+  const app = new Hono();
+  app.use('*', async (c, next) => {
+    const id = randomUUID();
+    c.header('X-Request-Id', id);
+    const t = Date.now();
+    await next();
+    // One JSON line per request: no bodies, no secrets, no phone numbers.
+    if (process.env.NODE_ENV !== 'test') console.log(JSON.stringify({ id, method: c.req.method, path: new URL(c.req.url).pathname.replace(/[0-9a-f-]{36}/gi, ':id'), status: c.res.status, ms: Date.now() - t }));
+  });
+  app.use('*', secureHeaders());
+  app.use('*', cors({ origin: (o) => (env().API_ALLOWED_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean).includes(o) ? o : null), allowHeaders: ['Authorization', 'Content-Type'] }));
+  app.use('*', bodyLimit({ maxSize: 1024 * 1024, onError: (c) => c.json({ success: false, error: { code: 'TOO_LARGE', message: 'Request too large' } }, 413) }));
+
+  app.get('/api/v1/health', (c) => c.json({ success: true, data: { ok: true } }));
+
+  // Public: lead capture. Limited per source and caller address.
+  app.post('/api/v1/capture/:sourceId',
+    rateLimit(() => env().CAPTURE_RATE_PER_MINUTE, (c) => `${c.req.param('sourceId')}|${c.req.header('x-forwarded-for')?.split(',')[0]?.trim() ?? 'direct'}`),
+    capture);
+
+  // Signed in.
+  app.use('/api/v1/sources/*', authenticate);
+  app.use('/api/v1/sources', authenticate);
+  app.get('/api/v1/sources', sources.list);
+  app.post('/api/v1/sources', sources.create);
+  app.post('/api/v1/sources/:id/rotate', sources.rotate);
+  app.delete('/api/v1/sources/:id', sources.deactivate);
+  app.post('/api/v1/sources/:id/import', sources.importRows);
+
+  app.onError((e, c) => {
+    if (e instanceof ApiError) return c.json({ success: false, error: { code: e.code, message: e.message, field: e.field } }, e.status);
+    console.error(JSON.stringify({ level: 'error', message: e instanceof Error ? e.message : 'unknown' }));
+    return c.json({ success: false, error: { code: 'INTERNAL', message: 'Something went wrong' } }, 500);
+  });
+  app.notFound((c) => c.json({ success: false, error: { code: 'NOT_FOUND', message: 'Not found' } }, 404));
+  return app;
+}

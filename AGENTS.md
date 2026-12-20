@@ -1,0 +1,44 @@
+# Rules for AI coding agents
+
+## What this is
+An admissions sales CRM for JK Shah Classes (commerce education, India). Leads arrive from five sources, an AI call goes out
+through Bolify, WhatsApp follow-ups run (Day 1/3/7/15/21), and counsellors book and run counselling sessions and demo lectures.
+It is modelled on the Real Estate CRM (`aistudio-hash/Real-Estate-CRM`): same security model and many of the same rules, with
+projects → courses, site visits → counselling sessions, units → batches. We do not copy its visual design.
+
+## Layout
+| Path | What |
+| --- | --- |
+| `apps/api` | Hono API (`/api/v1`). Runs on Node today; the app is `createApp()` so it can be mounted in Next.js later. |
+| `packages/shared` | Types, phone rules, stages, capture schema. Used by the API and (later) the screens. |
+| `supabase/migrations` | One SQL file per change. The database is the security boundary (row level security on every table). |
+| `supabase/tests/shim.sql` | Stands in for Supabase's roles and `auth` schema so migrations run on plain Postgres in tests and CI. |
+| `scripts` | `db-reset.ts` (rebuild a local database), `seed-sample.ts` (sample data, local only). |
+| `docs/STATUS.md` | What is real, simulated and not built yet. Update it in every change that moves something. |
+
+## Never
+1. Never send a real message or start a real call from the app, a test or a script. The automation engine is `mock` until the owner
+   gives the real engine's details and says go.
+2. Never put a secret, key, token or real customer data in code, tests, logs, docs or chat. Everything secret is an environment variable
+   (see `.env.example`). Log lines carry no bodies and no phone numbers.
+3. Never invent fees, batch dates, seat counts or lead numbers for the real client. Sample data is flagged `is_sample` and labelled
+   "Sample data" on screen.
+4. Never score or rank team members. Performance screens show what each person did.
+5. Never show a full phone number to anyone but the lead's owner. Managers and admins get an audited "show number".
+6. Never weaken, skip or delete a test to make it pass. Never report something as working or checked unless you saw it.
+7. Never push to a branch other than the one you were given.
+
+## Rules that hold in code
+- Row level security on every table, keyed by `business_id`. The API calls the database as the person (`asCaller`) or, for capture
+  only, as `service_role` after checking the source secret (`asService`).
+- Capture secrets are stored as `HMAC-SHA256(CAPTURE_SECRET, secret)`; `capture_lead()` is callable by the service role only.
+- AI calls go out only between 09:00 and 20:00 India time (business setting; never outside 09:00–21:00). Up to 3 tries over 2 days,
+  then WhatsApp anyway.
+- The footer line "Powered by AI Studio by Amuwa Corporation" is a business setting (`businesses.footer_text`), default in `FOOTER_TEXT`.
+- Any change to an SQL function must keep `apps/api/test/phone-parity.test.ts` green (SQL and TypeScript phone rules agree).
+
+## Checks before you push
+```bash
+npm run typecheck
+npm test            # needs the local Postgres in docs/backend.md
+```

@@ -1,0 +1,8 @@
+node_modules
+.env
+.env.local
+.dev.vars
+dist
+.next
+*.log
+coverage

@@ -1,0 +1,34 @@
+/** The five ways a lead arrives. Each has its own private address and secret. */
+export const SOURCES = [
+  { id: 'meta_lead_ads', label: 'Meta Lead Ads', channel: 'Ads' },
+  { id: 'website_form', label: 'Website form', channel: 'Website' },
+  { id: 'whatsapp_click_to_chat', label: 'WhatsApp click-to-chat', channel: 'WhatsApp' },
+  { id: 'google_business_profile', label: 'Google Business Profile', channel: 'Search' },
+  { id: 'csv_import', label: 'CSV import', channel: 'File' },
+] as const;
+export type SourceId = (typeof SOURCES)[number]['id'];
+export const SOURCE_IDS = SOURCES.map((s) => s.id) as [SourceId, ...SourceId[]];
+
+/** The AI call and WhatsApp languages we support. */
+export const LANGUAGES = [
+  { id: 'en', label: 'English' },
+  { id: 'hi', label: 'Hindi' },
+  { id: 'mr', label: 'Marathi' },
+] as const;
+export type LanguageId = (typeof LANGUAGES)[number]['id'];
+
+/** Maps what a form or ad sends ("Hindi", "hi", "हिन्दी") to one of our codes; null when unknown. */
+export function toLanguage(raw: unknown): LanguageId | null {
+  if (typeof raw !== 'string') return null;
+  const v = raw.trim().toLowerCase();
+  if (['en', 'eng', 'english'].includes(v)) return 'en';
+  if (['hi', 'hin', 'hindi', 'हिन्दी', 'हिंदी'].includes(v)) return 'hi';
+  if (['mr', 'mar', 'marathi', 'मराठी'].includes(v)) return 'mr';
+  return null;
+}
+
+export const ROLES = ['admin', 'manager', 'counsellor'] as const;
+export type Role = (typeof ROLES)[number];
+
+/** Default text of the footer line. The app reads the real one from settings / FOOTER_TEXT so it can change. */
+export const DEFAULT_FOOTER_TEXT = 'Powered by AI Studio by Amuwa Corporation';
