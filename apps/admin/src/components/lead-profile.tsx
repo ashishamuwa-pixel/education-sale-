@@ -4,10 +4,12 @@ import { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, CalendarCheck, Eye, FileText, Hand, Languages, MessageCircle, Phone, PhoneCall, UserRound } from 'lucide-react';
 import { api, ApiFailure } from '@/lib/api';
 import { CALL_STATUS_LABEL, OUTCOME_LABEL, TEMPLATE_LABEL, ago, fmtDate, fmtDateTime, fmtDuration, languageLabel, sourceLabel } from '@/lib/format';
-import type { Call, Cycle, LeadProfile, Message, Session, TimelineItem } from '@/lib/types';
+import type { Call, Cycle, Lead, LeadProfile, Message, Session, TimelineItem } from '@/lib/types';
 import { useMe } from './shell';
 import { MessageBubble } from './message-bubble';
 import { DayDots } from './day-dots';
+import { BookModal } from './session-dialogs';
+import { BOOKED_VIA, SessionActions, StateChip, stateOf, useCanAct } from './session-actions';
 import { Transcript } from './transcript';
 import { Avatar, Button, Card, EmptyState, ErrorNote, Modal, SampleBadge, SimulatedBadge, Skeleton, StageChip, TempChip, cx } from './ui';
 
@@ -85,7 +87,7 @@ export function LeadProfileScreen({ id }: { id: string }) {
     <div className="mt-4 grid items-start gap-4 lg:grid-cols-3">
       <div className="space-y-4">
         <DetailsCard data={data} />
-        <SessionsCard sessions={sessions} />
+        <SessionsCard sessions={sessions} lead={lead} onChanged={load} />
         <CycleCard cycle={cycle} />
       </div>
       <Card className="lg:col-span-2">
@@ -128,17 +130,27 @@ function DetailsCard({ data }: { data: LeadProfile }) {
     </dl></Card>;
 }
 
-const SESSION_STATUS: Record<string, string> = { scheduled: 'Scheduled', confirmed: 'Confirmed', completed: 'Completed', no_show: 'No show', cancelled: 'Cancelled' };
-const BOOKED_VIA: Record<string, string> = { whatsapp_reply: 'by WhatsApp reply', ai_call: 'on the AI call', counsellor: 'by a counsellor' };
-function SessionsCard({ sessions }: { sessions: Session[] }) {
-  return <Card className="p-5"><h2 className="mb-3 font-semibold">Counselling</h2>
+function SessionsCard({ sessions, lead, onChanged }: { sessions: Session[]; lead: Lead; onChanged: () => void }) {
+  const me = useMe();
+  const canAct = useCanAct();
+  const [booking, setBooking] = useState(false);
+  const mayBook = me.role !== 'counsellor' || lead.ownerId === me.id;   // a counsellor books for their own leads; managers and admins for any
+  return <Card className="p-5"><div className="mb-3 flex items-center justify-between gap-2"><h2 className="font-semibold">Counselling</h2>
+    {mayBook && <Button size="sm" onClick={() => setBooking(true)}>Book a session</Button>}</div>
     {sessions.length === 0 ? <p className="text-sm text-muted">No session booked yet.</p> :
-      <ul className="space-y-3">{sessions.map((s) => <li key={s.id} className="rounded-xl border border-line p-3">
-        <div className="flex flex-wrap items-center gap-2"><span className="text-sm font-medium">{s.kind === 'demo_lecture' ? 'Demo lecture' : 'Counselling session'}</span>
-          <span className="rounded-full bg-cool-soft px-2 py-0.5 text-xs font-medium text-cool">{SESSION_STATUS[s.status] ?? s.status}</span>{s.simulated && <SimulatedBadge />}</div>
-        <p className="mt-1 text-sm">{fmtDateTime(s.startsAt)} · {s.durationMin} min</p>
-        <p className="text-xs text-muted">{s.counsellorName ? `With ${s.counsellorName}` : 'Counsellor not set'} · booked {BOOKED_VIA[s.bookedVia] ?? s.bookedVia}</p>
-      </li>)}</ul>}
+      <ul className="space-y-3">{sessions.map((s) => {
+        const state = stateOf(s.status, s.startsAt, s.durationMin);
+        return <li key={s.id} className="rounded-xl border border-line p-3">
+          <div className="flex flex-wrap items-center gap-2"><span className="text-sm font-medium">{s.kind === 'demo_lecture' ? 'Demo lecture' : 'Counselling session'}</span>
+            <StateChip state={state} />{s.simulated && <SimulatedBadge />}</div>
+          <p className="mt-1 text-sm">{fmtDateTime(s.startsAt)} · {s.durationMin} min</p>
+          <p className="text-xs text-muted">{s.counsellorName ? `With ${s.counsellorName}` : 'Counsellor not set'} · booked {BOOKED_VIA[s.bookedVia] ?? s.bookedVia}</p>
+          {s.note && <p className="mt-1 text-xs text-faint">Note: {s.note}</p>}
+          <div className="mt-2"><SessionActions session={{ id: s.id, name: lead.name, kind: s.kind, startsAt: s.startsAt, durationMin: s.durationMin, counsellorId: s.counsellorId, counsellorName: s.counsellorName, note: s.note }}
+            state={state} canAct={canAct(s, lead.ownerId)} onChanged={onChanged} /></div>
+        </li>;
+      })}</ul>}
+    {booking && <BookModal lead={{ id: lead.id, name: lead.name, ownerId: lead.ownerId, ownerName: lead.ownerName }} onClose={() => setBooking(false)} onDone={() => { setBooking(false); onChanged(); }} />}
   </Card>;
 }
 

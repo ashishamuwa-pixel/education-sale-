@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 24 December 2026 (step 6).
+Last updated: 25 December 2026 (step 7).
 
 ## Built and tested (step 1: schema and capture)
 - Database: businesses (with call window, retry rules, demo speed, footer text), people (admin, manager, counsellor), courses,
@@ -95,9 +95,36 @@ Last updated: 24 December 2026 (step 6).
 - Not built: a human to-do list of follow-ups (planned with Counselling), editing the cycle's timing, pausing one lead's cycle, an export.
 - Not verified: the migrations have run only on plain Postgres with a small stand-in for Supabase, never on a real Supabase project. The expected times were checked against the shared schedule code, not against a live engine.
 
+## Built and tested (step 7: Counselling)
+- **Counselling screen** lists counselling sessions and demo lectures, grouped under day headings in India time (Today, Tomorrow, then "Fri 25 Dec"), with tabs and counts:
+  Upcoming / Today / Needs an outcome (the time has passed and nobody has recorded it) / Completed / No show / Cancelled / All. Search by name; filters for kind, course, counsellor
+  (managers and admins) and period (open sessions always show). Each row shows the time and length, the lead (with Sample and Simulated marks), the kind and course, the counsellor,
+  how it was booked (WhatsApp reply, AI call, or by a person), and the note. Sessions the automation booked show as Simulated. On a phone each row becomes a card.
+- **A person can book, move, close and annotate.** "Book a session" (from this screen, with a lead search, or from a lead's profile with the lead already chosen), Reschedule, Completed,
+  No-show, Cancel (each of the three asks first), and Add/Edit note (500 characters). The lead profile's Counselling card offers the same.
+- **Your decisions, as built.** Booking a *counselling* session moves the lead to Counselling booked and stops automation, exactly like moving the card in the Pipeline; a *demo lecture* changes no stage.
+  Completed, No-show and Cancelled never change the lead's stage: a person decides in the Pipeline (the confirm box says so). Booking for a counsellor who already has something at that time
+  shows a warning before saving and the confirmation repeats it, but is allowed. Demo lectures are per lead (group lectures come later).
+- **Rules live in the database** (migration `20261225000100_counselling.sql`: `book_session`, `reschedule_session`, `set_session_status`, `set_session_note`, `session_clashes`): booking is in the future
+  (within a year), 10 to 240 minutes, with an active person of the same business; one open session per lead per kind, so booking again moves it; Completed and No-show only once the session has started;
+  all three closings are final; a counsellor acts only on sessions that are theirs or on their own leads (never the unassigned pool's, even though they can see them: the row says "View only");
+  only a manager or admin can hand a session to someone else. Every change is audited (who and which lead, never a note's text) and appears on the lead's timeline.
+  The person a session is booked for is notified (not when they booked it themselves).
+- **Nothing is split by person.** Counts are totals of sessions; there is no ranking.
+- **API added**: `GET /counselling` (tab, q, courseId, kind, counsellorId, days, page, pageSize), `GET /counselling/clashes`, `POST /counselling`, `POST /counselling/:id/reschedule`,
+  `POST /counselling/:id/status`, `PUT /counselling/:id/note`.
+- 180 API tests (24 new), 66 shared and 5 admin tests (2 new, for India-time day names and date boxes), all passing. Seen working in a real browser: the counts agreeing with the database, the
+  engine-booked sessions, booking with its two messages for a missing lead or date, the lead moving to Counselling booked, the counsellor being notified, the overlap warning appearing before saving,
+  Escape and Cancel changing nothing, reschedule, notes, Completed, No-show and Cancel (the stage staying put each time), the filters, the profile card, a counsellor seeing only their own and unassigned leads'
+  sessions ("View only" on someone else's) with the counsellor box fixed to themselves, no phone numbers anywhere, and the phone layout. Eighteen rule breaks were tried on purpose and each is now caught by a test;
+  six were first missed, which showed gaps in my tests (a demo lecture on an unassigned lead, someone else's session on an unassigned lead, a lead's own slot counted as a clash, an old open session hidden by the period),
+  and one slip in a helper (a date heading with a stray comma) was found by its test and fixed.
+- Not built: WhatsApp reminders before a session (they would be real messages), group demo lectures with many attendees, a calendar grid, availability or working-hours rules, syncing with Google Calendar, reopening a closed session.
+- Not verified: the migrations have run only on plain Postgres with a small stand-in for Supabase, never on a real Supabase project. The date and time boxes were checked in Chromium only.
+
 ## Not built yet
 Bolify-specific webhook (waiting on Bolify's details), the real WhatsApp provider,
-Counselling, Courses, Lead sources screen, Reports, Live demo screen, sign-in screens.
+Courses, Lead sources screen, Reports, Live demo screen, sign-in screens.
 
 ## Waiting on the owner
 Design images (screens are built from the written description until they arrive); WhatsApp provider (and its approved templates); Bolify API and webhook details; where the existing automation engine lives and its API.

@@ -9,7 +9,7 @@ export const NAV: { href: string; label: string; icon: LucideIcon; built: boolea
   { href: '/ai-calls', label: 'AI Calls', icon: PhoneCall, built: true, blurb: 'Every AI call with its transcript, length and outcome.' },
   { href: '/automations', label: 'Automations', icon: Zap, built: false, blurb: 'The call window, retry rules and demo speed.' },
   { href: '/inbox', label: 'Inbox', icon: Inbox, built: true, blurb: 'WhatsApp conversations, with take-over by a person.' },
-  { href: '/counselling', label: 'Counselling', icon: CalendarCheck, built: false, blurb: 'Counselling sessions and demo lectures.' },
+  { href: '/counselling', label: 'Counselling', icon: CalendarCheck, built: true, blurb: 'Counselling sessions and demo lectures.' },
   { href: '/courses', label: 'Courses', icon: GraduationCap, built: false, blurb: 'The courses and their batches.' },
   { href: '/lead-sources', label: 'Lead sources', icon: Plug, built: false, blurb: 'Where leads come from, with each source\'s address and secret.' },
   { href: '/reports', label: 'Reports', icon: BarChart3, built: false, blurb: 'What was done and what came of it. Shows work done, never a ranking of people.' },

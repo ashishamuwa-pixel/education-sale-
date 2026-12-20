@@ -35,3 +35,30 @@ export const TEMPLATE_LABEL: Record<string, string> = {
   thank_you_brochure: 'Thank-you and brochure', slot_offer: 'Counselling slot offer', slot_confirmed: 'Slot confirmed', slot_options: 'New slot options',
   followup_day_1: 'Follow-up Day 1', followup_day_3: 'Follow-up Day 3', followup_day_7: 'Follow-up Day 7', followup_day_15: 'Follow-up Day 15', followup_day_21: 'Follow-up Day 21',
 };
+
+const dayKey = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: TZ });
+const hm = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: TZ });
+const weekdayDate = new Intl.DateTimeFormat('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: TZ });
+const weekdayDateYear = new Intl.DateTimeFormat('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: TZ });
+
+/** The India calendar date of a moment, as "2026-12-21": the same for everyone, wherever their computer is. */
+export const istDay = (when: string | number | Date): string => dayKey.format(new Date(when));
+const dayNumber = (key: string) => Date.parse(key + 'T00:00:00Z') / 86_400_000;
+
+/** "Today", "Tomorrow", "Yesterday", else "Fri 25 Dec" (with the year when it is not this year). In India time. */
+export function dayHeading(iso: string, now = Date.now()): string {
+  const diff = dayNumber(istDay(iso)) - dayNumber(istDay(now));
+  if (diff === 0) return 'Today';
+  if (diff === 1) return 'Tomorrow';
+  if (diff === -1) return 'Yesterday';
+  return (istDay(iso).slice(0, 4) === istDay(now).slice(0, 4) ? weekdayDate : weekdayDateYear).format(new Date(iso)).replace(/,/g, '');
+}
+
+/** What a date box and a time box (typed as India time) mean as a moment. Returns null when either is empty or not a real time. */
+export function istToIso(dateStr: string, timeStr: string): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr) || !/^\d{2}:\d{2}$/.test(timeStr)) return null;
+  const d = new Date(`${dateStr}T${timeStr}:00+05:30`);
+  return Number.isNaN(d.getTime()) ? null : d.toISOString();
+}
+/** The date and time boxes' values for a moment, in India time. */
+export const isoToIst = (iso: string): { date: string; time: string } => ({ date: istDay(iso), time: hm.format(new Date(iso)) });

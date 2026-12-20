@@ -54,6 +54,9 @@ projects → courses, site visits → counselling sessions, units → batches. W
 - Demo speed (`businesses.demo_speed`) is changed only through `set_demo_speed`: managers and admins only, audited only when the value really changes. It applies to leads handed to the
   engine afterwards; each follow-up cycle keeps the speed it started with (`follow_up_cycles.demo_speed`, set by a trigger). Follow-up counts are totals of cycles, never split by person.
   Times shown for the next message are "expected" (from the standard schedule); the engine owns the real clock.
+- Counselling sessions are changed only through `book_session`, `reschedule_session`, `set_session_status` and `set_session_note`. Booking a counselling session moves the lead to Counselling booked and stops
+  automation (through `move_lead_stage`); a demo lecture changes no stage; Completed, No-show and Cancelled never change a stage. A counsellor acts only on sessions that are theirs or on their own leads.
+  Overlapping sessions warn, never block. Times are shown and typed in India time. Notes never go into the audit log. Session counts are totals, never split by person.
 - Team performance screens show what each person did, never a score or ranking of people.
 - The development sign-in (`DEV_LOGIN`) must stay closed unless the flag is on, closed in production, and limited to sample people.
 

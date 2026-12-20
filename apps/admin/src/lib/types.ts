@@ -21,7 +21,7 @@ export interface Message {
   status?: MessageStatus; error?: string | null; canRetry?: boolean; meta: Record<string, unknown>; simulated: boolean; at: string;
 }
 export interface TimelineItem { id: string; kind: string; actorName: string; title: string; body: string | null; at: string }
-export interface Session { id: string; kind: 'counselling' | 'demo_lecture'; startsAt: string; durationMin: number; status: string; bookedVia: string; simulated: boolean; note: string | null; counsellorName: string | null; courseName: string | null }
+export interface Session { id: string; kind: 'counselling' | 'demo_lecture'; startsAt: string; durationMin: number; status: string; bookedVia: string; simulated: boolean; note: string | null; counsellorId: string | null; counsellorName: string | null; courseName: string | null }
 export interface Cycle { startedAt: string; closedAt: string | null; closeReason: string | null; lastDaySent: number | null; repliedAt: string | null }
 export interface LeadProfile { lead: Lead; calls: Call[]; messages: Message[]; timeline: TimelineItem[]; sessions: Session[]; cycle: Cycle | null }
 export interface Filters { courses: { id: string; name: string; code: string }[]; people: { id: string; name: string; role: string }[] }
@@ -61,3 +61,14 @@ export interface FollowUpList {
   items: FollowUpItem[]; total: number; page: number; pageSize: number; days: number; demoSpeed: boolean;
   counts: Record<FollowUpTab, number>;
 }
+
+export type SessionKind = 'counselling' | 'demo_lecture';
+export type CounsellingTab = 'all' | 'upcoming' | 'today' | 'needs_outcome' | 'completed' | 'no_show' | 'cancelled';
+/** `state` is what a person sees: an open session whose time has passed is "needs_outcome". */
+export type SessionState = 'upcoming' | 'needs_outcome' | 'completed' | 'no_show' | 'cancelled';
+export interface CounsellingItem {
+  id: string; leadId: string; name: string; stage: StageId; isSample: boolean; kind: SessionKind; startsAt: string; durationMin: number; status: string; state: SessionState;
+  bookedVia: string; simulated: boolean; note: string | null; counsellorId: string | null; counsellorName: string | null; courseName: string | null; leadOwnerId: string | null;
+}
+export interface CounsellingList { items: CounsellingItem[]; total: number; page: number; pageSize: number; days: number; counts: Record<CounsellingTab, number> }
+export interface BookResult { id: string; moved: boolean; clash: boolean }

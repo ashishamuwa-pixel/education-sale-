@@ -6,6 +6,7 @@ import { secureHeaders } from 'hono/secure-headers';
 import { authenticate } from './auth/authenticate';
 import { capture } from './capture/controller';
 import { engineWebhook } from './hooks/controller';
+import { counselling } from './counselling/controller';
 import { followUps } from './follow-ups/controller';
 import { inbox } from './inbox/controller';
 import { callsRead } from './calls/read';
@@ -61,6 +62,14 @@ export function createApp() {
   app.use('/api/v1/calls', authenticate);
   app.use('/api/v1/follow-ups', authenticate);
   app.use('/api/v1/settings/*', authenticate);
+  app.use('/api/v1/counselling/*', authenticate);
+  app.use('/api/v1/counselling', authenticate);
+  app.get('/api/v1/counselling', counselling.list);
+  app.get('/api/v1/counselling/clashes', counselling.clashes);   // before :id so "clashes" is not read as an id
+  app.post('/api/v1/counselling', counselling.book);
+  app.post('/api/v1/counselling/:id/reschedule', counselling.reschedule);
+  app.post('/api/v1/counselling/:id/status', counselling.setStatus);
+  app.put('/api/v1/counselling/:id/note', counselling.setNote);
   app.get('/api/v1/follow-ups', followUps.list);
   app.put('/api/v1/settings/demo-speed', followUps.setDemoSpeed);
   app.use('/api/v1/inbox/*', authenticate);
