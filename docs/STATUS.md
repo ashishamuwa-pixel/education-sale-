@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 23 December 2026 (step 5).
+Last updated: 24 December 2026 (step 6).
 
 ## Built and tested (step 1: schema and capture)
 - Database: businesses (with call window, retry rules, demo speed, footer text), people (admin, manager, counsellor), courses,
@@ -79,9 +79,25 @@ Last updated: 23 December 2026 (step 5).
 - Not built: photos, brochures and file sending, internal notes on a chat, search inside message text, handing a chat back to automation, delivery ticks from a real provider, a sidebar unread badge.
 - Not verified: the migrations have run only on plain Postgres with a small stand-in for Supabase, never on a real Supabase project.
 
+## Built and tested (step 6: Follow-ups)
+- **Follow-ups screen** shows the automatic Day 1, 3, 7, 15 and 21 WhatsApp cycle, one row per lead: name (with Sample and Simulated marks), course, owner, the five day circles (filled once that day's message went out),
+  a state, and what happens next or how it ended. Tabs with counts: All / Running / Replied / Counselling booked / No reply / Stopped by a person; search by name; course and period filters (7, 30, 90 days or all time;
+  a cycle that is still running always shows); paging; buttons to open the lead or its chat. It refreshes by itself every few seconds. On a phone each row becomes a card.
+- **"Stopped by a person"** covers both a take-over and a person moving the lead to Counselling booked, Admitted or Lost (step 4 rule). The lead profile now words that reason too.
+- **Next-message times are labelled "expected".** They are worked out from the standard schedule; the engine owns the real clock, so a time here is an estimate, not a promise.
+- **Demo speed switch** (on this screen) is for managers and admins only; a counsellor sees "Managers only". Turning it on or off asks first, writes an audit row (only when the value really changes),
+  and the top bar's "Demo speed" mark follows without a reload. It applies to leads handed to the engine from now on: each cycle remembers the speed it started with (`follow_up_cycles.demo_speed`), so a cycle already running keeps its pace.
+- **Nothing is split by person.** The counts are totals of cycles, never per counsellor, and there is no ranking (the brief's rule).
+- **API added**: `GET /follow-ups` (tab, q, courseId, days, page, pageSize), `PUT /settings/demo-speed`. New migration `20261224000100_follow_ups.sql` (cycle speed column and trigger, `set_demo_speed`).
+- 156 API tests (13 new), 66 shared and 3 admin tests, all passing. Seen working in a real browser with live mock-engine cycles: running, replied, booked, no-reply and stopped cycles, the counts agreeing with the database,
+  tabs, search, course filter, the Chat and Open lead links, the switch (Escape and Cancel change nothing, Turn off changes it, the top bar follows, one audit row, and back on), a counsellor seeing no switch and only their own and unassigned leads, no phone numbers on the screen, and the phone layout. Ten rule breaks were tried on purpose and each was caught by a test.
+  A review while testing found one real slip in my own work (the API answered `days` with the list of follow-up days instead of the period asked for); it is fixed and now has a test.
+- Not built: a human to-do list of follow-ups (planned with Counselling), editing the cycle's timing, pausing one lead's cycle, an export.
+- Not verified: the migrations have run only on plain Postgres with a small stand-in for Supabase, never on a real Supabase project. The expected times were checked against the shared schedule code, not against a live engine.
+
 ## Not built yet
 Bolify-specific webhook (waiting on Bolify's details), the real WhatsApp provider,
-Follow-up cycle, Counselling, Courses, Lead sources screen, Reports, Live demo screen, sign-in screens.
+Counselling, Courses, Lead sources screen, Reports, Live demo screen, sign-in screens.
 
 ## Waiting on the owner
 Design images (screens are built from the written description until they arrive); WhatsApp provider (and its approved templates); Bolify API and webhook details; where the existing automation engine lives and its API.

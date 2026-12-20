@@ -6,6 +6,7 @@ import { secureHeaders } from 'hono/secure-headers';
 import { authenticate } from './auth/authenticate';
 import { capture } from './capture/controller';
 import { engineWebhook } from './hooks/controller';
+import { followUps } from './follow-ups/controller';
 import { inbox } from './inbox/controller';
 import { callsRead } from './calls/read';
 import { dev } from './dev/controller';
@@ -58,6 +59,10 @@ export function createApp() {
   app.use('/api/v1/me', authenticate);
   app.use('/api/v1/pipeline', authenticate);
   app.use('/api/v1/calls', authenticate);
+  app.use('/api/v1/follow-ups', authenticate);
+  app.use('/api/v1/settings/*', authenticate);
+  app.get('/api/v1/follow-ups', followUps.list);
+  app.put('/api/v1/settings/demo-speed', followUps.setDemoSpeed);
   app.use('/api/v1/inbox/*', authenticate);
   app.use('/api/v1/inbox', authenticate);
   app.use('/api/v1/messages/*', authenticate);

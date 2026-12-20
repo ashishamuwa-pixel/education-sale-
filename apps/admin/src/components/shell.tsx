@@ -11,6 +11,9 @@ import { NAV } from './nav';
 
 const MeContext = createContext<Me | null>(null);
 export const useMe = () => { const m = useContext(MeContext); if (!m) throw new Error('useMe outside the shell'); return m; };
+const ReloadContext = createContext<() => void>(() => undefined);
+/** Asks the shell to fetch "who am I" again, so the top bar shows a change made on a screen (for example demo speed). */
+export const useReloadMe = () => useContext(ReloadContext);
 
 const ROLE_LABEL = { admin: 'Admin', manager: 'Manager', counsellor: 'Counsellor' } as const;
 
@@ -52,12 +55,13 @@ export function Shell({ children }: { children: ReactNode }) {
   }, [router]);
   useEffect(load, [load]);
 
+  const reloadMe = useCallback(() => { api<Me>('/me').then(setMe).catch(() => undefined); }, []);
   const signOut = () => { clearToken(); router.replace('/login'); };
 
   if (error) return <div className="mx-auto mt-24 max-w-md p-4"><ErrorNote message={error} onRetry={load} /><div className="mt-3 text-center"><Button variant="ghost" onClick={signOut}>Sign out</Button></div></div>;
   if (!me) return <div className="flex min-h-screen"><div className="hidden w-64 border-r border-line bg-white lg:block" /><div className="flex-1 p-8"><Skeleton className="h-8 w-48" /><Skeleton className="mt-6 h-64 w-full" /></div></div>;
 
-  return <MeContext.Provider value={me}>
+  return <MeContext.Provider value={me}><ReloadContext.Provider value={reloadMe}>
     <div className="flex min-h-screen">
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 border-r border-line bg-white lg:block"><Sidebar /></aside>
       {open && <div className="fixed inset-0 z-40 lg:hidden" role="presentation">
@@ -80,5 +84,5 @@ export function Shell({ children }: { children: ReactNode }) {
         <footer className="px-4 pb-6 pt-2 text-center text-xs text-faint sm:px-8">{me.business.footerText}</footer>
       </div>
     </div>
-  </MeContext.Provider>;
+  </ReloadContext.Provider></MeContext.Provider>;
 }

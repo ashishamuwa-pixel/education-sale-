@@ -51,6 +51,9 @@ projects → courses, site visits → counselling sessions, units → batches. W
   20 a minute), queued, and sent only by the worker through the `WhatsAppProvider` adapter. `WHATSAPP_MODE=mock` until the owner says go; the live adapter refuses to send.
   The audit log never holds message text. "Read" is per person.
 - Call totals on AI Calls are for the filters chosen, never split by person.
+- Demo speed (`businesses.demo_speed`) is changed only through `set_demo_speed`: managers and admins only, audited only when the value really changes. It applies to leads handed to the
+  engine afterwards; each follow-up cycle keeps the speed it started with (`follow_up_cycles.demo_speed`, set by a trigger). Follow-up counts are totals of cycles, never split by person.
+  Times shown for the next message are "expected" (from the standard schedule); the engine owns the real clock.
 - Team performance screens show what each person did, never a score or ranking of people.
 - The development sign-in (`DEV_LOGIN`) must stay closed unless the flag is on, closed in production, and limited to sample people.
 

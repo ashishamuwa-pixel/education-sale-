@@ -7,6 +7,7 @@ import { CALL_STATUS_LABEL, OUTCOME_LABEL, TEMPLATE_LABEL, ago, fmtDate, fmtDate
 import type { Call, Cycle, LeadProfile, Message, Session, TimelineItem } from '@/lib/types';
 import { useMe } from './shell';
 import { MessageBubble } from './message-bubble';
+import { DayDots } from './day-dots';
 import { Transcript } from './transcript';
 import { Avatar, Button, Card, EmptyState, ErrorNote, Modal, SampleBadge, SimulatedBadge, Skeleton, StageChip, TempChip, cx } from './ui';
 
@@ -141,18 +142,13 @@ function SessionsCard({ sessions }: { sessions: Session[] }) {
   </Card>;
 }
 
-const DAYS = [1, 3, 7, 15, 21];
-const CLOSE_LABEL: Record<string, string> = { booked: 'Closed: counselling booked', replied: 'Closed: the lead replied', silent: 'Closed: no reply after Day 21', taken_over: 'Closed: a person took over' };
+const CLOSE_LABEL: Record<string, string> = { booked: 'Closed: counselling booked', replied: 'Closed: the lead replied', silent: 'Closed: no reply after Day 21', taken_over: 'Closed: a person took over', stage_changed: 'Closed: a person moved the lead' };
 function CycleCard({ cycle }: { cycle: Cycle | null }) {
   return <Card className="p-5"><h2 className="mb-3 font-semibold">Follow-up cycle</h2>
     {!cycle ? <p className="text-sm text-muted">The cycle starts after the first WhatsApp messages go out.</p> : <>
-      <ol className="flex items-center justify-between gap-1" aria-label="Follow-up days">{DAYS.map((d) => {
-        const sent = (cycle.lastDaySent ?? 0) >= d;
-        return <li key={d} className="flex flex-1 flex-col items-center gap-1.5">
-          <span className={cx('flex size-9 items-center justify-center rounded-full text-xs font-semibold', sent ? 'bg-gradient-to-br from-brand to-violet text-white' : 'border border-dashed border-faint text-faint')}
-            aria-label={`Day ${d}: ${sent ? 'sent' : 'not sent'}`}>{d}</span><span className="text-[11px] text-muted">Day</span></li>;
-      })}</ol>
-      <p className="mt-3 text-sm text-muted">{cycle.closedAt ? <>{CLOSE_LABEL[cycle.closeReason ?? ''] ?? 'Closed'} · {ago(cycle.closedAt)}</> : 'Running. The next message goes out on schedule.'}</p></>}
+      <DayDots lastDaySent={cycle.lastDaySent} />
+      <p className="mt-3 text-sm text-muted">{cycle.closedAt ? <>{CLOSE_LABEL[cycle.closeReason ?? ''] ?? 'Closed'} · {ago(cycle.closedAt)}</> : 'Running. The next message goes out on schedule.'}</p>
+      <Link href="/follow-ups" className="mt-2 inline-block text-sm font-medium text-brand hover:underline">All follow-ups</Link></>}
   </Card>;
 }
 

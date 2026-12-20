@@ -47,3 +47,17 @@ export interface Thread {
   messages: Message[];
   compose: { canSend: boolean; blockedBy: ComposeBlock | null; canTakeOver: boolean; windowClosesAt: string | null; outsideHours: boolean; hours: { start: string; end: string } | null };
 }
+
+export type FollowUpTab = 'all' | 'running' | 'replied' | 'booked' | 'no_reply' | 'stopped';
+export type FollowUpState = Exclude<FollowUpTab, 'all'>;
+export interface FollowUpItem {
+  cycleId: string; leadId: string; name: string; stage: StageId; isSample: boolean; courseName: string | null; ownerName: string | null; takenOverByName: string | null;
+  state: FollowUpState; startedAt: string; lastDaySent: number; lastSentAt: string | null; repliedAt: string | null; closedAt: string | null; closeReason: string | null;
+  simulated: boolean; demoSpeed: boolean;
+  /** Only for a running cycle. The time is "expected": it comes from the standard schedule, the engine owns the real clock. */
+  next: { kind: 'day'; day: number; at: string } | { kind: 'close'; at: string } | null;
+}
+export interface FollowUpList {
+  items: FollowUpItem[]; total: number; page: number; pageSize: number; days: number; demoSpeed: boolean;
+  counts: Record<FollowUpTab, number>;
+}

@@ -16,7 +16,7 @@ In a second terminal (with `DEV_LOGIN=1` set for the API, so the sign-in page ca
 ```bash
 npm run dev:admin             # http://127.0.0.1:3000 , passes /api/v1 on to the API at API_URL (default http://127.0.0.1:8787)
 ```
-Pipeline (drag cards between stages), AI Calls and Inbox (WhatsApp conversations, replying after a take-over) are built; the other entries say they are not built yet.
+Pipeline (drag cards between stages), AI Calls, Inbox (WhatsApp conversations, replying after a take-over) and Follow-ups (the Day 1/3/7/15/21 cycle, with the demo speed switch) are built; the other entries say they are not built yet.
 The sign-in page lists only **sample** people (from `npm run db:seed`). With `DEV_LOGIN` off it says sign-in is not set up yet. Real sign-in arrives with Supabase.
 
 ## Post a lead
@@ -35,6 +35,7 @@ so the whole flow runs on your machine. Nothing is sent to anyone. Set `demo_spe
 ```bash
 psql "$DATABASE_URL" -c "update public.businesses set demo_speed = true"
 ```
+Or use the switch on the Follow-ups screen (managers and admins only, asks first, audited). Either way it applies to leads handed to the engine from then on: each cycle keeps the speed it started with.
 Pick what a given phone number's lead will do (the Live demo screen will do this for you): `presetScenario(phone, scenario)` in `apps/api/src/engine/mock/engine.ts`.
 Scenarios: hot_confirms, warm_changes_slot, warm_engages, answers_second_try, never_answers, cool_silent, silent_to_close, replies_midway, wrong_number.
 When the real engine is connected, drop the mock with `drop schema mock_engine cascade` and fill in `apps/api/src/engine/live.ts`.
