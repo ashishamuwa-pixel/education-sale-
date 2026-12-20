@@ -21,3 +21,11 @@ export interface Session { id: string; kind: 'counselling' | 'demo_lecture'; sta
 export interface Cycle { startedAt: string; closedAt: string | null; closeReason: string | null; lastDaySent: number | null; repliedAt: string | null }
 export interface LeadProfile { lead: Lead; calls: Call[]; messages: Message[]; timeline: TimelineItem[]; sessions: Session[]; cycle: Cycle | null }
 export interface Filters { courses: { id: string; name: string; code: string }[]; people: { id: string; name: string; role: string }[] }
+
+export interface PipelineColumn { stage: StageId; total: number; cards: Lead[] }
+export interface PipelineData { columns: PipelineColumn[]; cardsPerColumn: number }
+export interface CallRow { id: string; leadId: string; leadName: string; leadStage: StageId; leadIsSample: boolean; courseName: string | null; attempt: number;
+  status: 'answered' | 'not_answered' | 'failed' | 'in_progress'; outcome: string | null; temperature: Temperature | null; language: string | null; startedAt: string | null;
+  endedAt: string | null; durationSec: number | null; summary: string | null; transcript: string | null; simulated: boolean }
+export interface CallsList { items: CallRow[]; total: number; page: number; pageSize: number;
+  summary: { calls: number; answered: number; avgDurationSec: number; hot: number; leads: number; simulated: number } }

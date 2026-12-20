@@ -6,6 +6,7 @@ import { api, ApiFailure } from '@/lib/api';
 import { CALL_STATUS_LABEL, OUTCOME_LABEL, TEMPLATE_LABEL, ago, fmtDate, fmtDateTime, fmtDuration, languageLabel, sourceLabel } from '@/lib/format';
 import type { Call, Cycle, LeadProfile, Message, Session, TimelineItem } from '@/lib/types';
 import { useMe } from './shell';
+import { Transcript } from './transcript';
 import { Avatar, Button, Card, EmptyState, ErrorNote, Modal, SampleBadge, SimulatedBadge, Skeleton, StageChip, TempChip, cx } from './ui';
 
 type Tab = 'timeline' | 'calls' | 'whatsapp';
@@ -175,10 +176,7 @@ function Calls({ calls }: { calls: Call[] }) {
     <p className="mt-1.5 text-sm text-muted">{c.startedAt ? fmtDateTime(c.startedAt) : ''}{c.durationSec ? ` · ${fmtDuration(c.durationSec)}` : ''}{c.outcome ? ` · ${OUTCOME_LABEL[c.outcome] ?? c.outcome}` : ''}{c.language ? ` · ${languageLabel(c.language)}` : ''}</p>
     {c.summary && <p className="mt-2 text-sm">{c.summary}</p>}
     {c.transcript && <><Button size="sm" variant="ghost" className="mt-2 -ml-2" onClick={() => setOpen(open === c.id ? null : c.id)} aria-expanded={open === c.id}>{open === c.id ? 'Hide transcript' : 'Show transcript'}</Button>
-      {open === c.id && <div className="mt-2 space-y-1.5 rounded-xl bg-page p-3 text-sm" aria-label="Transcript">{c.transcript.split('\n').filter(Boolean).map((line, i) => {
-        const m = /^([^:]{1,24}):\s*(.*)$/.exec(line);
-        return <p key={i}>{m ? <><span className={cx('font-semibold', m[1] === 'AI' ? 'text-brand' : 'text-ink')}>{m[1]}:</span> {m[2]}</> : line}</p>;
-      })}</div>}</>}
+      {open === c.id && <div className="mt-2"><Transcript text={c.transcript} /></div>}</>}
   </li>)}</ul>;
 }
 

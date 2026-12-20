@@ -45,6 +45,9 @@ projects → courses, site visits → counselling sessions, units → batches. W
 
 - Screens never invent data. Seeded rows say "Sample", anything the mock engine made says "Simulated", and a screen whose step is not built says so plainly.
   A phone number is shown only as the API returns it (whole for the owner, masked otherwise); the screens never fetch or store a raw number elsewhere.
+- A person moving a lead to Counselling booked, Admitted or Lost stops automation (open cycle closed, one `stopped` hand-off queued, `STAGES_THAT_STOP_AUTOMATION`),
+  and the screen asks first. A counsellor may move only their own leads. Both rules live in `move_lead_stage`, not in the screen.
+- Call totals on AI Calls are for the filters chosen, never split by person.
 - Team performance screens show what each person did, never a score or ranking of people.
 - The development sign-in (`DEV_LOGIN`) must stay closed unless the flag is on, closed in production, and limited to sample people.
 

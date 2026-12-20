@@ -93,6 +93,8 @@ export async function startJourney(w: World, scenario: ScenarioName | Scenario, 
   const clock = new FakeClock(ist(startIST));
   const engine = new MockEngine(clock);
   setEngineForTests(engine);
+  // Other tests leave hand-offs waiting, and a worker claims the oldest first: park them so this journey's own goes straight through.
+  await admin.query(`update public.engine_handoffs set status = 'sent', sent_at = now() where status in ('pending', 'sending')`);
   const phone = nextPhone();
   await engine.presetScenario('+91' + phone, scenario);
   const res = await post(w.source, { name: 'Journey Lead', phone, course: 'CA', language: 'English', ...body });

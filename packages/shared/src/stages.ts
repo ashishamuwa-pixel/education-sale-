@@ -16,3 +16,6 @@ export const CLOSED_STAGES: StageId[] = ['admitted', 'lost'];
 
 export const TEMPERATURES = ['hot', 'warm', 'cool'] as const;
 export type Temperature = (typeof TEMPERATURES)[number];
+
+/** Moving a lead by hand to one of these stops automatic calls and WhatsApp messages for it (the database does it; the screens warn first). */
+export const STAGES_THAT_STOP_AUTOMATION: StageId[] = ['counselling_booked', 'admitted', 'lost'];

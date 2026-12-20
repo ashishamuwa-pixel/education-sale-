@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 21 December 2026 (step 3).
+Last updated: 22 December 2026 (step 4).
 
 ## Built and tested (step 1: schema and capture)
 - Database: businesses (with call window, retry rules, demo speed, footer text), people (admin, manager, counsellor), courses,
@@ -41,8 +41,26 @@ Last updated: 21 December 2026 (step 3).
   Show number (audit row written), Take over, a counsellor's view, phone-sized layout, sign-out. The checks were scripted, so they can be re-run.
 - Not done: real sign-in (needs the Supabase project), editing a lead, adding a note, assigning an owner, CSV import screen.
 
+## Built and tested (step 4: Pipeline and AI Calls)
+- **Pipeline**: one column per stage (New lead, AI calling, Qualified, Counselling booked, Admitted, Lost, Nurture) with the newest 30 cards each, the true count
+  on the column and a "See all" link to Leads. Filters: search, temperature, course, owner. Drag a card to another stage, or use the card's "Move to" menu
+  (keyboard and phone). A counsellor can move only their own leads; unassigned and other people's cards cannot be dragged.
+- **Moving a lead is a sales decision, so it asks first when it stops automation.** Moving to Counselling booked, Admitted or Lost shows a confirmation, ends the
+  open follow-up cycle (`stage_changed`) and queues one "stopped" hand-off so the engine stops calling and messaging. Moves to New lead, AI calling, Qualified
+  or Nurture leave automation running. A lead a person already took over gets no second stop. (This is my reading of "a person moved it": easy to change.)
+- **AI Calls**: totals (calls, answered, average length, Hot), filters (lead name, status, outcome, temperature, period), one row per call that opens to its
+  summary and transcript, "Open lead", paging. Calls from the mock engine say "Simulated"; when all are, a banner says so. Totals are never split by person.
+- **API added**: `GET /pipeline`, `POST /leads/:id/stage` (database function `move_lead_stage`), `GET /calls`.
+- **Bolify webhook: not built as a separate endpoint.** No Bolify payload shape has been given, so none was invented. Call results already arrive through the
+  one signed result webhook (`POST /hooks/engine`) and show up here. A Bolify-specific translator is added once Bolify's details arrive.
+- 123 API tests (15 new), 66 shared and 3 admin tests, all passing. Seen working in a real browser: the board, filters, a menu move, a real drag and drop,
+  the confirmation (Cancel, Escape, Move) and its effect on the database, a counsellor's limits, AI Calls filters and transcript, phone-sized layouts
+  (the browser check found and fixed a sideways scroll on phones). Five rule breaks were tried on purpose and the tests caught each: no ownership check,
+  no stop hand-off, cycle left open, a second stop after take-over, call totals ignoring the filters.
+- Not verified: the migrations have run only on plain Postgres with a small stand-in for Supabase, never on a real Supabase project.
+
 ## Not built yet
-Pipeline, AI Calls and Bolify webhook, WhatsApp and Inbox,
+Bolify-specific webhook (waiting on Bolify's details), WhatsApp and Inbox,
 Follow-up cycle, Counselling, Courses, Lead sources screen, Reports, Live demo screen, sign-in screens.
 
 ## Waiting on the owner

@@ -16,6 +16,7 @@ In a second terminal (with `DEV_LOGIN=1` set for the API, so the sign-in page ca
 ```bash
 npm run dev:admin             # http://127.0.0.1:3000 , passes /api/v1 on to the API at API_URL (default http://127.0.0.1:8787)
 ```
+Pipeline (drag cards between stages) and AI Calls are built; the other entries say they are not built yet.
 The sign-in page lists only **sample** people (from `npm run db:seed`). With `DEV_LOGIN` off it says sign-in is not set up yet. Real sign-in arrives with Supabase.
 
 ## Post a lead

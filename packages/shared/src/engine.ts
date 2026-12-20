@@ -38,7 +38,7 @@ export interface HandoffPolicy {
 export interface Handoff {
   /** Same key on a retry: the engine must treat a repeat as the same hand-off. */
   idempotencyKey: string;
-  reason: 'created' | 'taken_over';
+  reason: 'created' | 'taken_over' | 'stopped';
   /** "human": a person has taken over, the engine must stop calling and messaging this lead. */
   control: 'automation' | 'human';
   lead: HandoffLead;

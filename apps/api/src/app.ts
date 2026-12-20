@@ -6,6 +6,7 @@ import { secureHeaders } from 'hono/secure-headers';
 import { authenticate } from './auth/authenticate';
 import { capture } from './capture/controller';
 import { engineWebhook } from './hooks/controller';
+import { callsRead } from './calls/read';
 import { dev } from './dev/controller';
 import { leads } from './leads/controller';
 import { leadsRead } from './leads/read';
@@ -54,6 +55,11 @@ export function createApp() {
   app.use('/api/v1/leads/*', authenticate);
   app.use('/api/v1/leads', authenticate);
   app.use('/api/v1/me', authenticate);
+  app.use('/api/v1/pipeline', authenticate);
+  app.use('/api/v1/calls', authenticate);
+  app.get('/api/v1/pipeline', leadsRead.pipeline);
+  app.get('/api/v1/calls', callsRead.list);
+  app.post('/api/v1/leads/:id/stage', leadsRead.moveStage);
   app.get('/api/v1/me', me);
   app.get('/api/v1/leads', leadsRead.list);
   app.get('/api/v1/leads/filters', leadsRead.filters);   // before :id so "filters" is not read as an id

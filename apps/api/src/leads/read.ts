@@ -35,23 +35,33 @@ const shapeLead = (r: Record<string, any>) => ({
   isSample: r.is_sample, createdAt: r.created_at, courseId: r.course_id, courseName: r.course_name, courseCode: r.course_code,
 });
 
+type Filter = z.infer<typeof query>;
+/** The filters Leads and Pipeline share, as SQL over lead_list (alias ll). `args` fills the $n placeholders in order. */
+function filterSql(f: Filter, userId: string): { where: string[]; args: unknown[] } {
+  const args: unknown[] = []; const where: string[] = [];
+  const add = (sql: string, v: unknown) => { args.push(v); where.push(sql.replace('?', `$${args.length}`)); };
+  if (f.q) { args.push('%' + likeEscape(f.q) + '%'); where.push(`(ll.customer_name ilike $${args.length} or ll.email ilike $${args.length} or ll.phone ilike $${args.length})`); }
+  if (f.temperature) add('ll.temperature = ?', f.temperature);
+  if (f.source) add('ll.source = ?', f.source);
+  if (f.courseId) add('ll.course_id = ?', f.courseId);
+  if (f.owner === 'me') add('ll.owner_id = ?', userId);
+  else if (f.owner === 'unassigned') where.push('ll.owner_id is null');
+  else if (f.owner) add('ll.owner_id = ?', f.owner);
+  return { where, args };
+}
+const parseQuery = (c: Context): Filter => {
+  const p = query.safeParse(Object.fromEntries(new URL(c.req.url).searchParams));
+  if (!p.success) { const i = p.error.issues[0]!; throw new ApiError(422, 'INVALID', i.message, String(i.path[0] ?? '')); }
+  return p.data;
+};
+const PIPELINE_CARDS = 30;
+
 export const leadsRead = {
   /** GET /leads: one page of leads the caller may see, newest activity first, with the count per stage for the tabs. */
   list: async (c: Context) => {
-    const p = query.safeParse(Object.fromEntries(new URL(c.req.url).searchParams));
-    if (!p.success) { const i = p.error.issues[0]!; throw new ApiError(422, 'INVALID', i.message, String(i.path[0] ?? '')); }
-    const f = p.data;
+    const f = parseQuery(c);
     const { claims, userId } = c.get('caller');
-
-    const args: unknown[] = []; const where: string[] = [];
-    const add = (sql: string, v: unknown) => { args.push(v); where.push(sql.replace('?', `$${args.length}`)); };
-    if (f.q) { args.push('%' + likeEscape(f.q) + '%'); where.push(`(ll.customer_name ilike $${args.length} or ll.email ilike $${args.length} or ll.phone ilike $${args.length})`); }
-    if (f.temperature) add('ll.temperature = ?', f.temperature);
-    if (f.source) add('ll.source = ?', f.source);
-    if (f.courseId) add('ll.course_id = ?', f.courseId);
-    if (f.owner === 'me') add('ll.owner_id = ?', userId);
-    else if (f.owner === 'unassigned') where.push('ll.owner_id is null');
-    else if (f.owner) add('ll.owner_id = ?', f.owner);
+    const { where, args } = filterSql(f, userId);
     const base = where.length ? 'where ' + where.join(' and ') : '';
     const withStage = f.stage ? (where.length ? base + ' and ' : 'where ') + `ll.stage = $${args.length + 1}` : base;
 
@@ -67,6 +77,36 @@ export const leadsRead = {
     const stageCounts: Record<string, number> = Object.fromEntries(STAGE_IDS.map((s) => [s, 0]));
     for (const r of out.counts) stageCounts[r.stage] = r.n;
     return ok(c, { items: out.rows.map(shapeLead), total: Number(out.rows[0]?.total ?? 0), page: f.page, pageSize: f.pageSize, stageCounts });
+  },
+
+  /** GET /pipeline: for each stage, the newest cards (up to 30) and how many leads the stage holds under the same filters. */
+  pipeline: async (c: Context) => {
+    const f = parseQuery(c);
+    const { claims, userId } = c.get('caller');
+    const { where, args } = filterSql(f, userId);
+    const base = where.length ? 'where ' + where.join(' and ') : '';
+    const out = await asCaller(claims, async (tx) => {
+      const cards = await tx.query(
+        `select * from (select ${LEAD_COLUMNS}, row_number() over (partition by ll.stage order by ll.last_activity_at desc, ll.id) as rn ${LEAD_JOINS} ${base}) t
+         where rn <= ${PIPELINE_CARDS} order by last_activity_at desc, id`, args);
+      const counts = await tx.query(`select ll.stage, count(*)::int as n ${LEAD_JOINS} ${base} group by ll.stage`, args);
+      return { cards: cards.rows, counts: counts.rows };
+    }).catch((e) => { throw fromDb(e, 'pipeline'); });
+    const columns = STAGE_IDS.map((stage) => ({
+      stage, total: out.counts.find((r) => r.stage === stage)?.n ?? 0,
+      cards: out.cards.filter((r) => r.stage === stage).map(shapeLead),
+    }));
+    return ok(c, { columns, cardsPerColumn: PIPELINE_CARDS });
+  },
+
+  /** POST /leads/:id/stage: a person moves a lead. The database checks who may, and stops automation for Booked, Admitted and Lost. */
+  moveStage: async (c: Context) => {
+    const id = c.req.param('id') ?? '';
+    if (!UUID.test(id)) throw new ApiError(404, 'NOT_FOUND', 'Lead not found');
+    const b = z.object({ stage: z.enum(STAGE_IDS, { message: 'Pick a stage' }) }).safeParse(await c.req.json().catch(() => ({})));
+    if (!b.success) throw new ApiError(422, 'INVALID', b.error.issues[0]!.message, 'stage');
+    await asCaller(c.get('caller').claims, (tx) => tx.query('select public.move_lead_stage($1, $2)', [id, b.data.stage])).catch((e) => { throw fromDb(e, 'move lead'); });
+    return ok(c, { id, stage: b.data.stage });
   },
 
   /** GET /leads/:id: the lead and everything automation and people did with it. */
