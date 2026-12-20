@@ -59,6 +59,8 @@ projects → courses, site visits → counselling sessions, units → batches. W
   Overlapping sessions warn, never block. Times are shown and typed in India time. Notes never go into the audit log. Session counts are totals, never split by person.
 - Courses and batches are changed only through `save_course`, `set_course_active`, `save_batch` and `set_batch_active`; direct table writes are revoked. Only managers and admins may call them. A name, code or other name
   already used by another course (active or not) is refused. A brochure link must be https and a change to it is audited on its own line. No fees are stored. Courses are switched off, never deleted. Course counts are totals, never split by person.
+- Lead sources are changed only through `create_lead_source`, `update_lead_source`, `rotate_lead_source_secret`, `activate_lead_source` and `deactivate_lead_source` (admins only; managers and admins import CSVs). A secret is shown once
+  when made and never stored readable, logged, audited, put in a link or kept in browser storage. A source's default course must be an active course of the business. The Lead sources screen never shows raw payloads or full phone numbers; arrival numbers are counts only and never split by person.
 - Dialogs use the shared `Modal`: it must not steal focus when its parent re-renders (it keeps `onClose` in a ref); check new dialogs by typing with the keyboard, not only by filling boxes.
 - Team performance screens show what each person did, never a score or ranking of people.
 - The development sign-in (`DEV_LOGIN`) must stay closed unless the flag is on, closed in production, and limited to sample people.

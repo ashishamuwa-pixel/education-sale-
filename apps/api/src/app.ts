@@ -53,6 +53,8 @@ export function createApp() {
   app.use('/api/v1/sources', authenticate);
   app.get('/api/v1/sources', sources.list);
   app.post('/api/v1/sources', sources.create);
+  app.put('/api/v1/sources/:id', sources.update);
+  app.post('/api/v1/sources/:id/active', sources.setActive);
   app.post('/api/v1/sources/:id/rotate', sources.rotate);
   app.delete('/api/v1/sources/:id', sources.deactivate);
   app.post('/api/v1/sources/:id/import', sources.importRows);

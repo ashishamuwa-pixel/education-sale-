@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 26 December 2026 (step 8).
+Last updated: 27 December 2026 (step 9).
 
 ## Built and tested (step 1: schema and capture)
 - Database: businesses (with call window, retry rules, demo speed, footer text), people (admin, manager, counsellor), courses,
@@ -95,6 +95,25 @@ Last updated: 26 December 2026 (step 8).
 - Not built: a human to-do list of follow-ups (planned with Counselling), editing the cycle's timing, pausing one lead's cycle, an export.
 - Not verified: the migrations have run only on plain Postgres with a small stand-in for Supabase, never on a real Supabase project. The expected times were checked against the shared schedule code, not against a live engine.
 
+## Built and tested (step 9: Lead sources)
+- **Lead sources screen** for managers and admins: a card per source with its kind, Sample and Off marks, default course, leads in the last 30 days, the share that reached Qualified or better, the last lead, and how the last 30 days of arrivals ended
+  (new, already known, without a usable phone, refused for a wrong secret; counts only, never the posted details), plus the address to post to with a copy button and a "How to connect" note per kind (the Meta, WhatsApp and Google notes say they have not been tried against real accounts).
+  Counsellors see a short "for managers and admins" page and the page never asks the API for sources.
+- **Admins** add a source, edit its name and default course, make a new secret, and turn a source off and on. Making a source or a new secret shows the secret **once** (copy button; closing before copying warns first). It is never kept anywhere readable,
+  never written to the audit log, never put in browser storage or a link, and gone after the dialog closes or the page reloads. A new secret makes the old one stop working at once. Turning off asks first; nothing is deleted. Turning on needs no question.
+- **CSV import** (managers and admins): choose a file, see how many rows were found, which columns were understood and which were left out (common names such as Mobile or Full Name are recognised), the first five rows with phone numbers partly hidden, and a reminder that new leads go
+  straight to the automation (simulated while the engine is in mock mode). After importing: new, already known and not imported, with the row numbers of the ones that failed (blank rows are skipped but counted, so the numbers match the file). Empty files, files with no Phone column and files over 1 MB or 2,000 rows are explained and cannot be imported.
+  If no CSV source is switched on, a manager is told to ask an admin and an admin is offered to add one.
+- **Rules live in the database** (migration `20261227000100_lead_sources_screen.sql`): `lead_source_overview` (replaces `lead_source_stats`), `update_lead_source`, `activate_lead_source`; adding or choosing a default course now requires an active course of the business; turning a source on or off when it is already so does nothing and logs nothing. Every change is audited.
+- **Setting added:** `PUBLIC_API_URL` (optional, in `.env.example`): with it the screen shows each source's full address, without it only the path.
+- **API added/changed**: `GET /sources` (richer: course, sample mark, address, arrivals), `PUT /sources/:id`, `POST /sources/:id/active` (the old `DELETE /sources/:id` still turns a source off).
+- **Nothing is split by person.** Numbers are totals per source; no ranking.
+- 213 API tests (13 new), 66 shared and 15 admin tests (9 new, for reading CSV files), all passing. Seen working in a real browser as an admin, a manager and a counsellor: the numbers matching what I posted (3 new, 1 known, 1 without a phone, 1 refused),
+  real typing, the secret shown once and then gone, copy to the clipboard, the new secret working and the old one refused, the default course applied to a lead, edit and a blank-name refusal, turn off (leads refused) and on, the manager's and counsellor's views,
+  a CSV import with a good, a duplicate, a no-phone and a short-number row (blank row skipped), the bad-file messages, the "no CSV source" messages, and the phone layout. Twenty-two rule breaks were tried on purpose and each is now caught by a test; one was first missed (a manager turning a source on), which showed a gap in my tests.
+- Not built: a "send a test lead" button (it would create a real-looking lead), per-source delete, reading Excel files (CSV only), sending leads from Meta/Google directly (they need a forwarding tool or a small server-side script until real accounts are connected).
+- Not verified: the migrations have run only on plain Postgres with a small stand-in for Supabase, never on a real Supabase project. The Meta, WhatsApp and Google connection notes are not tested against real accounts. The file chooser and clipboard were checked in Chromium only.
+
 ## Built and tested (step 8: Courses)
 - **Courses screen** lists every course as a card: name, code, Sample and Inactive marks, other names, whether a brochure link is set (it opens in a new tab), and three totals (leads, in progress, admitted).
   Tabs All / Active / Inactive with counts, search by name, code or other name, and a batches list under each course (mode, language, start date, seats; anything not decided shows "Not set"). On a phone the cards stack.
@@ -145,7 +164,7 @@ Last updated: 26 December 2026 (step 8).
 
 ## Not built yet
 Bolify-specific webhook (waiting on Bolify's details), the real WhatsApp provider,
-Lead sources screen, Reports, Live demo screen, sign-in screens.
+Reports, Live demo screen, sign-in screens.
 
 ## Waiting on the owner
 Design images (screens are built from the written description until they arrive); WhatsApp provider (and its approved templates); Bolify API and webhook details; where the existing automation engine lives and its API.

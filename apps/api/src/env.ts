@@ -24,6 +24,8 @@ const schema = z.object({
   /** "1" lets a developer sign in as a SAMPLE person. Ignored in production. Never set it on a real deployment. */
   DEV_LOGIN: z.enum(['0', '1', 'true', 'false']).default('0').transform((v) => v === '1' || v === 'true'),
   API_ALLOWED_ORIGINS: z.string().default(''),
+  /** The public address of this API (for example https://api.example.com), used only to show the full capture address on the Lead sources screen. Optional. */
+  PUBLIC_API_URL: z.string().url().optional().or(z.literal('').transform(() => undefined)),
   /** Captured-lead posts allowed per minute for one source and address. */
   CAPTURE_RATE_PER_MINUTE: z.coerce.number().int().min(1).default(120),
 });

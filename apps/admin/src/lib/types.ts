@@ -82,3 +82,14 @@ export interface CourseItem {
   leads: number; inProgress: number; admitted: number; batches: BatchItem[];
 }
 export interface CourseList { items: CourseItem[]; counts: { all: number; active: number; inactive: number } }
+
+export type SourceKind = 'meta_lead_ads' | 'website_form' | 'whatsapp_click_to_chat' | 'google_business_profile' | 'csv_import';
+export interface SourceItem {
+  id: string; kind: SourceKind; label: string; active: boolean; courseId: string | null; courseName: string | null; isSample: boolean; createdAt: string;
+  /** The path (or full address when the server knows its public address) leads are posted to. Null for a CSV source. */
+  address: string | null; leads30d: number; qualifiedPct: number; lastLead: string | null;
+  arrivals30d: { created: number; duplicate: number; refused: number; invalid: number };
+}
+/** Shown once, when a source is made or its secret is changed. */
+export interface SourceSecret { id: string; secret: string; address?: string | null }
+export interface ImportResult { created: number; duplicate: number; invalid: number; invalidRows: number[] }

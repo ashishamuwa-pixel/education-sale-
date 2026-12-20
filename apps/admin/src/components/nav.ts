@@ -11,6 +11,6 @@ export const NAV: { href: string; label: string; icon: LucideIcon; built: boolea
   { href: '/inbox', label: 'Inbox', icon: Inbox, built: true, blurb: 'WhatsApp conversations, with take-over by a person.' },
   { href: '/counselling', label: 'Counselling', icon: CalendarCheck, built: true, blurb: 'Counselling sessions and demo lectures.' },
   { href: '/courses', label: 'Courses', icon: GraduationCap, built: true, blurb: 'The courses and their batches.' },
-  { href: '/lead-sources', label: 'Lead sources', icon: Plug, built: false, blurb: 'Where leads come from, with each source\'s address and secret.' },
+  { href: '/lead-sources', label: 'Lead sources', icon: Plug, built: true, blurb: 'Where leads come from, with each source\'s address and secret.' },
   { href: '/reports', label: 'Reports', icon: BarChart3, built: false, blurb: 'What was done and what came of it. Shows work done, never a ranking of people.' },
 ];
