@@ -62,3 +62,6 @@ export function istToIso(dateStr: string, timeStr: string): string | null {
 }
 /** The date and time boxes' values for a moment, in India time. */
 export const isoToIst = (iso: string): { date: string; time: string } => ({ date: istDay(iso), time: hm.format(new Date(iso)) });
+
+/** A calendar date typed or stored as "2026-06-01", shown as "1 Jun 2026". Noon India time, so no time zone can move it to another day. */
+export const fmtDay = (day: string): string => dateYear.format(new Date(`${day}T12:00:00+05:30`));

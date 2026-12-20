@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ago, dayHeading, fmtDateTime, fmtDuration, initials, isoToIst, istDay, istToIso } from './format';
+import { ago, dayHeading, fmtDay, fmtDateTime, fmtDuration, initials, isoToIst, istDay, istToIso } from './format';
 
 describe('formatting', () => {
   const now = Date.parse('2026-12-21T12:00:00Z');
@@ -34,5 +34,9 @@ describe('formatting', () => {
     expect(istToIso('2026-12-24', '00:15')).toBe('2026-12-23T18:45:00.000Z');
     expect(istToIso('', '10:30')).toBeNull(); expect(istToIso('2026-12-24', '')).toBeNull(); expect(istToIso('2026-13-45', '10:30')).toBeNull();
     expect(isoToIst('2026-12-23T18:45:00.000Z')).toEqual({ date: '2026-12-24', time: '00:15' });
+  });
+
+  it('shows a stored calendar date as the same day, whatever the time zone', () => {
+    expect(fmtDay('2026-06-01')).toBe('1 Jun 2026'); expect(fmtDay('2027-12-31')).toBe('31 Dec 2027'); expect(fmtDay('2026-01-01')).toBe('1 Jan 2026');
   });
 });

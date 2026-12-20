@@ -57,6 +57,9 @@ projects → courses, site visits → counselling sessions, units → batches. W
 - Counselling sessions are changed only through `book_session`, `reschedule_session`, `set_session_status` and `set_session_note`. Booking a counselling session moves the lead to Counselling booked and stops
   automation (through `move_lead_stage`); a demo lecture changes no stage; Completed, No-show and Cancelled never change a stage. A counsellor acts only on sessions that are theirs or on their own leads.
   Overlapping sessions warn, never block. Times are shown and typed in India time. Notes never go into the audit log. Session counts are totals, never split by person.
+- Courses and batches are changed only through `save_course`, `set_course_active`, `save_batch` and `set_batch_active`; direct table writes are revoked. Only managers and admins may call them. A name, code or other name
+  already used by another course (active or not) is refused. A brochure link must be https and a change to it is audited on its own line. No fees are stored. Courses are switched off, never deleted. Course counts are totals, never split by person.
+- Dialogs use the shared `Modal`: it must not steal focus when its parent re-renders (it keeps `onClose` in a ref); check new dialogs by typing with the keyboard, not only by filling boxes.
 - Team performance screens show what each person did, never a score or ranking of people.
 - The development sign-in (`DEV_LOGIN`) must stay closed unless the flag is on, closed in production, and limited to sample people.
 

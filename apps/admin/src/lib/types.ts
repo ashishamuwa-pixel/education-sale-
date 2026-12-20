@@ -72,3 +72,13 @@ export interface CounsellingItem {
 }
 export interface CounsellingList { items: CounsellingItem[]; total: number; page: number; pageSize: number; days: number; counts: Record<CounsellingTab, number> }
 export interface BookResult { id: string; moved: boolean; clash: boolean }
+
+export type BatchMode = 'online' | 'offline' | 'hybrid';
+export type BatchLanguage = 'en' | 'hi' | 'mr';
+/** A batch's start date and seats are empty until someone enters them: the screen says "Not set", never a made-up value. */
+export interface BatchItem { id: string; name: string; mode: BatchMode | null; language: BatchLanguage | null; startsOn: string | null; seats: number | null; active: boolean; isSample: boolean }
+export interface CourseItem {
+  id: string; code: string; name: string; aliases: string[]; brochureUrl: string | null; active: boolean; sortOrder: number; isSample: boolean;
+  leads: number; inProgress: number; admitted: number; batches: BatchItem[];
+}
+export interface CourseList { items: CourseItem[]; counts: { all: number; active: number; inactive: number } }

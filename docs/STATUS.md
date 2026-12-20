@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 25 December 2026 (step 7).
+Last updated: 26 December 2026 (step 8).
 
 ## Built and tested (step 1: schema and capture)
 - Database: businesses (with call window, retry rules, demo speed, footer text), people (admin, manager, counsellor), courses,
@@ -95,6 +95,27 @@ Last updated: 25 December 2026 (step 7).
 - Not built: a human to-do list of follow-ups (planned with Counselling), editing the cycle's timing, pausing one lead's cycle, an export.
 - Not verified: the migrations have run only on plain Postgres with a small stand-in for Supabase, never on a real Supabase project. The expected times were checked against the shared schedule code, not against a live engine.
 
+## Built and tested (step 8: Courses)
+- **Courses screen** lists every course as a card: name, code, Sample and Inactive marks, other names, whether a brochure link is set (it opens in a new tab), and three totals (leads, in progress, admitted).
+  Tabs All / Active / Inactive with counts, search by name, code or other name, and a batches list under each course (mode, language, start date, seats; anything not decided shows "Not set"). On a phone the cards stack.
+- **Managers and admins** add and edit courses, switch them off and on, and add, edit, switch off and on batches. **Counsellors can only look**; the screen says so, and their totals cover their own and the unassigned leads.
+- **Your decisions, as built.** No fee field (nothing is invented; one can be added when real figures are given). Nothing is deleted, only switched off. A name, code or other name that another course already uses is refused with a message
+  naming that course (an inactive course still counts, other businesses are separate). A batch start date in the past is allowed. Switching a course off hides it from lists, the lead filters and new-lead matching; leads that already have it keep it,
+  and a new lead naming it arrives without a course but keeps the words they wrote.
+- **Rules live in the database** (migration `20261226000100_courses.sql`: `save_course`, `set_course_active`, `save_batch`, `set_batch_active`). Direct writes to the two tables are now closed to everyone signed in, so these four functions are the only way in.
+  Code 1 to 20 characters, name 1 to 80, up to 10 other names (tidied to lower case, repeats dropped), brochure link must start with https:// and has no spaces. The brochure link is what the thank-you WhatsApp sends, so a change to it is audited on its own line
+  (and the screen warns first). Batch names are unique within a course; seats 0 to 100,000. Every change is audited; switching to the state it is already in does nothing and logs nothing.
+- **Nothing is split by person.** Counts are totals of leads; there is no ranking.
+- **API added**: `GET /courses` (status, q), `POST /courses`, `PUT /courses/:id`, `POST /courses/:id/active`, `POST /courses/:id/batches`, `PUT /batches/:id`, `POST /batches/:id/active`.
+- **A fault found on the way, fixed for every dialog:** in the shared dialog box, typing in a form made the cursor jump back to the first box after each key press (tests that fill boxes in one go never saw it; real typing in the browser did).
+  This could also have affected the older dialogs (booking, rescheduling, notes); they are fixed too.
+- 200 API tests (20 new), 66 shared and 6 admin tests, all passing. Seen working in a real browser as a manager and as a counsellor: counts agreeing with the database for managers and for a counsellor,
+  real typing in the dialogs, the refusals (an http:// link, a name clash, a repeated batch name) with their messages, the tidied other names, the brochure warning and its audit line, batches with and without dates (Not set, past date, order),
+  switching batches and courses off and on with the question first, the tabs and counts, search, the counsellor's read-only view, and the phone layout. Eighteen rule breaks were tried on purpose and each is now caught by a test;
+  one was first missed (a suspended manager could still edit), which showed a gap in my tests and is now covered.
+- Not built: fees, deleting, reordering by dragging, per-batch seat counting against admissions, brochure upload (it is a link).
+- Not verified: the migrations have run only on plain Postgres with a small stand-in for Supabase, never on a real Supabase project. The date box was checked in Chromium only.
+
 ## Built and tested (step 7: Counselling)
 - **Counselling screen** lists counselling sessions and demo lectures, grouped under day headings in India time (Today, Tomorrow, then "Fri 25 Dec"), with tabs and counts:
   Upcoming / Today / Needs an outcome (the time has passed and nobody has recorded it) / Completed / No show / Cancelled / All. Search by name; filters for kind, course, counsellor
@@ -124,7 +145,7 @@ Last updated: 25 December 2026 (step 7).
 
 ## Not built yet
 Bolify-specific webhook (waiting on Bolify's details), the real WhatsApp provider,
-Courses, Lead sources screen, Reports, Live demo screen, sign-in screens.
+Lead sources screen, Reports, Live demo screen, sign-in screens.
 
 ## Waiting on the owner
 Design images (screens are built from the written description until they arrive); WhatsApp provider (and its approved templates); Bolify API and webhook details; where the existing automation engine lives and its API.

@@ -65,11 +65,15 @@ export function ErrorNote({ message, onRetry }: { message: string; onRetry?: () 
 /** A plain dialog: closes on Escape and on the backdrop, keeps focus inside while open, and gives focus back. */
 export function Modal({ title, children, onClose, footer }: { title: string; children: ReactNode; onClose: () => void; footer: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
+  // Callers pass a fresh onClose on every render; keep the latest in a ref so the
+  // effect below runs once. Otherwise focus jumped back to the first box on every keystroke.
+  const closeRef = useRef(onClose);
+  useEffect(() => { closeRef.current = onClose; });
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null;
     ref.current?.querySelector<HTMLElement>('button, [href], input, select')?.focus();
     const key = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') closeRef.current();
       if (e.key === 'Tab' && ref.current) {
         const f = [...ref.current.querySelectorAll<HTMLElement>('button, [href], input, select, textarea')].filter((x) => !x.hasAttribute('disabled'));
         if (!f.length) return;
@@ -80,7 +84,7 @@ export function Modal({ title, children, onClose, footer }: { title: string; chi
     };
     document.addEventListener('keydown', key);
     return () => { document.removeEventListener('keydown', key); prev?.focus(); };
-  }, [onClose]);
+  }, []);
   return <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
     <div ref={ref} role="dialog" aria-modal="true" aria-label={title} className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
       <div className="mb-3 flex items-start justify-between gap-4"><h2 className="text-lg font-semibold">{title}</h2>
