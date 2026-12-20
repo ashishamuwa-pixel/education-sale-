@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 22 December 2026 (step 4).
+Last updated: 23 December 2026 (step 5).
 
 ## Built and tested (step 1: schema and capture)
 - Database: businesses (with call window, retry rules, demo speed, footer text), people (admin, manager, counsellor), courses,
@@ -59,11 +59,31 @@ Last updated: 22 December 2026 (step 4).
   no stop hand-off, cycle left open, a second stop after take-over, call totals ignoring the filters.
 - Not verified: the migrations have run only on plain Postgres with a small stand-in for Supabase, never on a real Supabase project.
 
+## Built and tested (step 5: WhatsApp and Inbox)
+- **Inbox**: conversations (one per lead with messages) with a search by name, tabs All / Unread / Needs a reply / With a person (each with a count), the newest
+  message first, an unread number per conversation, and a thread with day headings. It refreshes by itself every few seconds. On a phone it shows the list, then the chat
+  with a Back button. The lead profile's WhatsApp tab links to the conversation.
+- **A person can write.** The message box opens only after the lead has been **taken over** (a button with a confirmation; it stops automation exactly as before).
+  The person who took over, or a manager or admin, can write; a counsellor cannot write in a chat someone else took over. Enter sends, Shift+Enter starts a new line, 1000 characters at most.
+- **WhatsApp's 24-hour rule is enforced.** Free text is allowed only within 24 hours of the lead's last message; after that the box closes and says why (approved templates are not set up yet). Outside 9 AM to 8 PM
+  the screen warns but still sends. (Both are my reading of your answers.)
+- **Safe sending.** A message is saved as Queued, and the background worker sends it through a WhatsApp adapter (`apps/api/src/whatsapp`): Queued, Sent, or Failed with the reason and a
+  "Try again" button (the sender, or a manager). A double click saves one message; a failed send waits and retries up to five times, then tells the sender; messages to a lead go out in the order written.
+- **Unread is per person**: reading a conversation changes only that person's count. Every send is in the audit log (who wrote to whom, never the text). 20 messages a minute at most per person.
+- **API added**: `GET /inbox`, `GET /inbox/:leadId`, `POST /inbox/:leadId/messages`, `POST /inbox/:leadId/read`, `POST /messages/:id/retry`.
+- **The real WhatsApp provider is not wired.** `WHATSAPP_MODE=mock` (default) pretends to send and marks the message "Simulated"; the simulated lead then answers through the mock engine, so the demo has a conversation.
+  `WHATSAPP_MODE=live` uses a stub that refuses to send until the provider's details are given.
+- 143 API tests (20 new), 66 shared and 3 admin tests, all passing. Seen working in a real browser: the list and tabs, opening and reading, taking over (Escape cancels, then confirm), writing,
+  Enter and Shift+Enter, one message per send, Queued then Sent, the simulated reply arriving without a reload, a failed message and Try again, the 24-hour closed box, a counsellor's limits,
+  the profile link, and the phone layout. Thirteen rule breaks were tried on purpose and each was caught by a test.
+- Not built: photos, brochures and file sending, internal notes on a chat, search inside message text, handing a chat back to automation, delivery ticks from a real provider, a sidebar unread badge.
+- Not verified: the migrations have run only on plain Postgres with a small stand-in for Supabase, never on a real Supabase project.
+
 ## Not built yet
-Bolify-specific webhook (waiting on Bolify's details), WhatsApp and Inbox,
+Bolify-specific webhook (waiting on Bolify's details), the real WhatsApp provider,
 Follow-up cycle, Counselling, Courses, Lead sources screen, Reports, Live demo screen, sign-in screens.
 
 ## Waiting on the owner
-Design images (screens are built from the written description until they arrive); WhatsApp provider; Bolify API and webhook details; where the existing automation engine lives and its API.
+Design images (screens are built from the written description until they arrive); WhatsApp provider (and its approved templates); Bolify API and webhook details; where the existing automation engine lives and its API.
 To confirm (my reading, easy to change): "up to 3 retries" means the first call plus 3 retries (4 calls in 48 hours); "a reply moves the lead on" means any
 reply other than 1 or 2 moves a New/Nurture lead to Qualified, tells the counsellor and stops the cycle; a lead silent after the cycle goes to Lost.

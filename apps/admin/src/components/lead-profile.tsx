@@ -6,6 +6,7 @@ import { api, ApiFailure } from '@/lib/api';
 import { CALL_STATUS_LABEL, OUTCOME_LABEL, TEMPLATE_LABEL, ago, fmtDate, fmtDateTime, fmtDuration, languageLabel, sourceLabel } from '@/lib/format';
 import type { Call, Cycle, LeadProfile, Message, Session, TimelineItem } from '@/lib/types';
 import { useMe } from './shell';
+import { MessageBubble } from './message-bubble';
 import { Transcript } from './transcript';
 import { Avatar, Button, Card, EmptyState, ErrorNote, Modal, SampleBadge, SimulatedBadge, Skeleton, StageChip, TempChip, cx } from './ui';
 
@@ -96,7 +97,7 @@ export function LeadProfileScreen({ id }: { id: string }) {
         <div className="p-4 sm:p-5" role="tabpanel">
           {tab === 'timeline' && <Timeline items={timeline} />}
           {tab === 'calls' && <Calls calls={calls} />}
-          {tab === 'whatsapp' && <Chat messages={messages} />}
+          {tab === 'whatsapp' && <Chat messages={messages} leadId={lead.id} />}
         </div>
       </Card>
     </div>
@@ -180,17 +181,11 @@ function Calls({ calls }: { calls: Call[] }) {
   </li>)}</ul>;
 }
 
-const SLOT_STATE: Record<string, string> = { offered: 'Waiting for a reply', confirmed: 'Confirmed', change_requested: 'Change requested' };
-function Chat({ messages }: { messages: Message[] }) {
+function Chat({ messages, leadId }: { messages: Message[]; leadId: string }) {
   if (!messages.length) return <EmptyState icon={<MessageCircle size={22} />} title="No WhatsApp messages yet">A thank-you with the brochure goes out after the call ends.</EmptyState>;
   return <div>
     {messages.some((m) => m.simulated) && <p className="mb-4 rounded-xl bg-slate-50 px-3 py-2 text-xs text-muted">These messages were made by the simulated engine. Nothing was sent to a real phone.</p>}
-    <ul className="space-y-3">{messages.map((m) => <li key={m.id} className={cx('flex', m.direction === 'out' ? 'justify-end' : 'justify-start')}>
-      <div className={cx('max-w-[85%] rounded-2xl px-4 py-2.5 text-sm', m.direction === 'out' ? 'rounded-br-md bg-brand-soft' : 'rounded-bl-md border border-line bg-white')}>
-        {m.template && <p className="mb-1 text-[11px] font-medium uppercase tracking-wide text-brand">{TEMPLATE_LABEL[m.template] ?? m.template}</p>}
-        <p className="whitespace-pre-wrap break-words">{m.body}</p>
-        <p className="mt-1 flex flex-wrap items-center gap-x-2 text-[11px] text-faint">{fmtDateTime(m.at)}{m.sender === 'human' && ' · by a person'}{m.simulated && ' · simulated'}
-          {m.template === 'slot_offer' && typeof m.meta.state === 'string' && <span className="rounded bg-white px-1.5 py-0.5 text-muted">{SLOT_STATE[m.meta.state] ?? m.meta.state}</span>}</p>
-      </div></li>)}</ul>
+    <p className="mb-4 text-sm"><Link href={`/inbox?lead=${leadId}`} className="font-medium text-brand hover:underline">Open in the Inbox</Link><span className="text-muted"> to reply.</span></p>
+    <ul className="space-y-3">{messages.map((m) => <MessageBubble key={m.id} m={m} />)}</ul>
   </div>;
 }

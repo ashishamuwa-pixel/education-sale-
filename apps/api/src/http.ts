@@ -10,6 +10,7 @@ export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
 export function fromDb(e: unknown, what: string): Error {
   const err = e as { code?: string; message?: string };
   if (err.code === '42501') return new ApiError(403, 'FORBIDDEN', err.message ?? 'Not allowed');
+  if (err.code === '54000') return new ApiError(429, 'RATE_LIMITED', err.message ?? 'Slow down');
   if (err.code === '22023') return new ApiError(422, 'INVALID', err.message ?? 'Invalid');
   return new Error(`${what} failed: ${err.code ?? err.message}`);
 }

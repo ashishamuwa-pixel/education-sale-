@@ -1,13 +1,16 @@
 import { dispatchHandoffs } from './engine/dispatcher';
 import { getEngine } from './engine';
 import { MockEngine } from './engine/mock/engine';
+import { dispatchMessages } from './whatsapp/dispatcher';
+import { getWhatsApp } from './whatsapp';
 
-/** One pass: send pending hand-offs, then (mock only) run the simulated engine's steps that are due. */
+/** One pass: send pending hand-offs and people's queued WhatsApp messages, then (mock only) run the simulated engine's steps that are due. */
 export async function workerTick() {
   const engine = getEngine();
   const out = await dispatchHandoffs(engine);
+  const messages = await dispatchMessages(getWhatsApp());
   const mockSteps = engine instanceof MockEngine ? await engine.runDue() : 0;
-  return { ...out, mockSteps };
+  return { ...out, messages, mockSteps };
 }
 
 export function startWorker(intervalMs: number) {

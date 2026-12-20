@@ -15,7 +15,11 @@ export interface Lead {
 export interface LeadList { items: Lead[]; total: number; page: number; pageSize: number; stageCounts: Record<string, number> }
 export interface Call { id: string; attempt: number; status: 'in_progress' | 'answered' | 'not_answered' | 'failed'; outcome: string | null; temperature: Temperature | null; language: string | null;
   startedAt: string | null; endedAt: string | null; durationSec: number | null; transcript: string | null; summary: string | null; simulated: boolean }
-export interface Message { id: string; direction: 'in' | 'out'; template: string | null; body: string; sender: 'automation' | 'lead' | 'human'; meta: Record<string, unknown>; simulated: boolean; at: string }
+export type MessageStatus = 'queued' | 'sending' | 'sent' | 'failed';
+export interface Message {
+  id: string; direction: 'in' | 'out'; template: string | null; body: string; sender: 'automation' | 'lead' | 'human'; senderName?: string | null;
+  status?: MessageStatus; error?: string | null; canRetry?: boolean; meta: Record<string, unknown>; simulated: boolean; at: string;
+}
 export interface TimelineItem { id: string; kind: string; actorName: string; title: string; body: string | null; at: string }
 export interface Session { id: string; kind: 'counselling' | 'demo_lecture'; startsAt: string; durationMin: number; status: string; bookedVia: string; simulated: boolean; note: string | null; counsellorName: string | null; courseName: string | null }
 export interface Cycle { startedAt: string; closedAt: string | null; closeReason: string | null; lastDaySent: number | null; repliedAt: string | null }
@@ -29,3 +33,17 @@ export interface CallRow { id: string; leadId: string; leadName: string; leadSta
   endedAt: string | null; durationSec: number | null; summary: string | null; transcript: string | null; simulated: boolean }
 export interface CallsList { items: CallRow[]; total: number; page: number; pageSize: number;
   summary: { calls: number; answered: number; avgDurationSec: number; hot: number; leads: number; simulated: number } }
+
+export type InboxTab = 'all' | 'unread' | 'needs_reply' | 'with_person';
+export interface InboxItem {
+  leadId: string; name: string; phone: string; phoneMasked: boolean; stage: StageId; temperature: Temperature | null; isSample: boolean; courseName: string | null;
+  ownerId: string | null; ownerName: string | null; takenOverBy: string | null; takenOverByName: string | null; unread: number;
+  last: { direction: 'in' | 'out'; sender: 'automation' | 'lead' | 'human'; preview: string; template: string | null; status: MessageStatus; at: string };
+}
+export interface InboxList { items: InboxItem[]; total: number; page: number; pageSize: number; counts: { all: number; unread: number; needsReply: number; withPerson: number } }
+export type ComposeBlock = 'not_taken_over' | 'someone_else' | 'window_closed';
+export interface Thread {
+  lead: { id: string; name: string; phone: string; phoneMasked: boolean; stage: StageId; temperature: Temperature | null; isSample: boolean; courseName: string | null; ownerName: string | null; takenOverBy: string | null; takenOverByName: string | null };
+  messages: Message[];
+  compose: { canSend: boolean; blockedBy: ComposeBlock | null; canTakeOver: boolean; windowClosesAt: string | null; outsideHours: boolean; hours: { start: string; end: string } | null };
+}

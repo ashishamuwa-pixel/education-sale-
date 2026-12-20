@@ -118,7 +118,7 @@ export const leadsRead = {
       if (!lead.rows[0]) return null;
       const [calls, messages, timeline, sessions, cycles] = await Promise.all([
         tx.query(`select id, attempt, status, outcome, temperature, language, started_at, ended_at, duration_sec, transcript, summary, simulated from public.ai_calls where lead_id = $1 order by attempt`, [id]),
-        tx.query(`select id, direction, template, body, sender, meta, simulated, at from public.messages where lead_id = $1 order by at, created_at`, [id]),
+        tx.query(`select m.id, m.direction, m.template, m.body, m.sender, m.status, m.meta, m.simulated, m.at, p.full_name as sender_name from public.messages m left join public.profiles p on p.id = m.sent_by where m.lead_id = $1 order by m.at, m.created_at`, [id]),
         tx.query(`select id, kind, actor_name, title, body, at from public.timeline_events where lead_id = $1 order by at desc, id limit 200`, [id]),
         tx.query(`select s.id, s.kind, s.starts_at, s.duration_min, s.status, s.booked_via, s.simulated, s.note, p.full_name as counsellor_name, c.name as course_name
                   from public.counselling_sessions s left join public.profiles p on p.id = s.counsellor_id left join public.courses c on c.id = s.course_id
@@ -133,7 +133,7 @@ export const leadsRead = {
       lead: shapeLead(out.lead),
       calls: out.calls.map((r) => ({ id: r.id, attempt: r.attempt, status: r.status, outcome: r.outcome, temperature: r.temperature, language: r.language, startedAt: r.started_at,
         endedAt: r.ended_at, durationSec: r.duration_sec, transcript: r.transcript, summary: r.summary, simulated: r.simulated })),
-      messages: out.messages.map((r) => ({ id: r.id, direction: r.direction, template: r.template, body: r.body, sender: r.sender, meta: r.meta, simulated: r.simulated, at: r.at })),
+      messages: out.messages.map((r) => ({ id: r.id, direction: r.direction, template: r.template, body: r.body, sender: r.sender, senderName: r.sender_name, status: r.status, meta: r.meta, simulated: r.simulated, at: r.at })),
       timeline: out.timeline.map((r) => ({ id: r.id, kind: r.kind, actorName: r.actor_name, title: r.title, body: r.body, at: r.at })),
       sessions: out.sessions.map((r) => ({ id: r.id, kind: r.kind, startsAt: r.starts_at, durationMin: r.duration_min, status: r.status, bookedVia: r.booked_via,
         simulated: r.simulated, note: r.note, counsellorName: r.counsellor_name, courseName: r.course_name })),

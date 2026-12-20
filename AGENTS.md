@@ -47,6 +47,9 @@ projects → courses, site visits → counselling sessions, units → batches. W
   A phone number is shown only as the API returns it (whole for the owner, masked otherwise); the screens never fetch or store a raw number elsewhere.
 - A person moving a lead to Counselling booked, Admitted or Lost stops automation (open cycle closed, one `stopped` hand-off queued, `STAGES_THAT_STOP_AUTOMATION`),
   and the screen asks first. A counsellor may move only their own leads. Both rules live in `move_lead_stage`, not in the screen.
+- A person's WhatsApp message is written only through `send_human_message` (lead taken over by the sender or a manager, inside WhatsApp's 24-hour window, 1 to 1000 characters,
+  20 a minute), queued, and sent only by the worker through the `WhatsAppProvider` adapter. `WHATSAPP_MODE=mock` until the owner says go; the live adapter refuses to send.
+  The audit log never holds message text. "Read" is per person.
 - Call totals on AI Calls are for the filters chosen, never split by person.
 - Team performance screens show what each person did, never a score or ranking of people.
 - The development sign-in (`DEV_LOGIN`) must stay closed unless the flag is on, closed in production, and limited to sample people.

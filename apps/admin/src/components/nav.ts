@@ -8,7 +8,7 @@ export const NAV: { href: string; label: string; icon: LucideIcon; built: boolea
   { href: '/follow-ups', label: 'Follow-ups', icon: CalendarClock, built: false, blurb: 'The Day 1, 3, 7, 15 and 21 WhatsApp cycle for each lead.' },
   { href: '/ai-calls', label: 'AI Calls', icon: PhoneCall, built: true, blurb: 'Every AI call with its transcript, length and outcome.' },
   { href: '/automations', label: 'Automations', icon: Zap, built: false, blurb: 'The call window, retry rules and demo speed.' },
-  { href: '/inbox', label: 'Inbox', icon: Inbox, built: false, blurb: 'WhatsApp conversations, with take-over by a person.' },
+  { href: '/inbox', label: 'Inbox', icon: Inbox, built: true, blurb: 'WhatsApp conversations, with take-over by a person.' },
   { href: '/counselling', label: 'Counselling', icon: CalendarCheck, built: false, blurb: 'Counselling sessions and demo lectures.' },
   { href: '/courses', label: 'Courses', icon: GraduationCap, built: false, blurb: 'The courses and their batches.' },
   { href: '/lead-sources', label: 'Lead sources', icon: Plug, built: false, blurb: 'Where leads come from, with each source\'s address and secret.' },

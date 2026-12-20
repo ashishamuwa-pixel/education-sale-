@@ -12,6 +12,9 @@ const schema = z.object({
   ENGINE_MODE: z.enum(['mock', 'live']).default('mock'),
   /** Signs and checks result webhooks from the engine (HMAC-SHA256). 32+ characters. Without it the webhook refuses everything. */
   ENGINE_WEBHOOK_SECRET: z.string().min(32).optional(),
+  /** "mock" pretends to send what a person writes (nothing real is sent). "live" uses the real WhatsApp provider once its adapter is wired. */
+  WHATSAPP_MODE: z.enum(['mock', 'live']).default('mock'),
+  WHATSAPP_API_TOKEN: z.string().min(1).optional(),
   ENGINE_BASE_URL: z.string().url().optional(),
   ENGINE_API_KEY: z.string().min(1).optional(),
   /** How often the worker sends pending hand-offs (and runs the mock engine's due steps). 0 turns the worker off. */
