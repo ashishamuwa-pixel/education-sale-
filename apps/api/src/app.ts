@@ -5,6 +5,8 @@ import { cors } from 'hono/cors';
 import { secureHeaders } from 'hono/secure-headers';
 import { authenticate } from './auth/authenticate';
 import { capture } from './capture/controller';
+import { engineWebhook } from './hooks/controller';
+import { leads } from './leads/controller';
 import { env } from './env';
 import { ApiError } from './http';
 import { rateLimit } from './rateLimit';
@@ -31,6 +33,9 @@ export function createApp() {
     rateLimit(() => env().CAPTURE_RATE_PER_MINUTE, (c) => `${c.req.param('sourceId')}|${c.req.header('x-forwarded-for')?.split(',')[0]?.trim() ?? 'direct'}`),
     capture);
 
+  // Public: the automation engine's results. Signed by the engine; the adapter checks it.
+  app.post('/api/v1/hooks/engine', rateLimit(() => 600, (c) => c.req.header('x-forwarded-for')?.split(',')[0]?.trim() ?? 'direct'), engineWebhook);
+
   // Signed in.
   app.use('/api/v1/sources/*', authenticate);
   app.use('/api/v1/sources', authenticate);
@@ -39,6 +44,8 @@ export function createApp() {
   app.post('/api/v1/sources/:id/rotate', sources.rotate);
   app.delete('/api/v1/sources/:id', sources.deactivate);
   app.post('/api/v1/sources/:id/import', sources.importRows);
+  app.use('/api/v1/leads/*', authenticate);
+  app.post('/api/v1/leads/:id/takeover', leads.takeOver);
 
   app.onError((e, c) => {
     if (e instanceof ApiError) return c.json({ success: false, error: { code: e.code, message: e.message, field: e.field } }, e.status);

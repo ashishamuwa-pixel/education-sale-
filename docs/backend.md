@@ -5,7 +5,7 @@ Needs Node 22 and a local PostgreSQL 16 with a superuser `crm_test` / `crm_test`
 ```bash
 npm install
 npm test                      # rebuilds database crm_test from supabase/migrations, then runs every test
-cp .env.example .env          # fill DATABASE_URL, CAPTURE_SECRET (32+ chars), SUPABASE_JWT_SECRET
+cp .env.example .env          # fill DATABASE_URL, CAPTURE_SECRET and ENGINE_WEBHOOK_SECRET (32+ chars each), SUPABASE_JWT_SECRET
 npm run db:reset              # rebuilds crm_dev (DATABASE_URL, default crm_dev)
 npm run db:seed               # SAMPLE data: business, people, courses, five sources; prints each source's address and secret once
 npm run dev:api               # http://localhost:8787
@@ -20,6 +20,19 @@ curl -X POST http://localhost:8787/api/v1/capture/<SOURCE_ID> \
 Answers: `202` for a new lead and for a known one (the same answer on purpose), `422` for a bad phone, `401` for a wrong or missing secret,
 `429` over the rate limit. Fields: `name`, `phone` (required), `email`, `course` (name, code or alias), `language` (English, Hindi, Marathi), `message`.
 Meta Lead Ads, Google Business Profile and WhatsApp click-to-chat do not post in this shape themselves: a small relay (or the existing engine) maps theirs to it.
+
+## The automation (mock engine)
+With `ENGINE_MODE=mock` (the default) the API's worker hands each new lead to a simulated engine and the simulated results come back through the signed webhook,
+so the whole flow runs on your machine. Nothing is sent to anyone. Set `demo_speed` on the business to run a whole follow-up cycle in about a minute:
+```bash
+psql "$DATABASE_URL" -c "update public.businesses set demo_speed = true"
+```
+Pick what a given phone number's lead will do (the Live demo screen will do this for you): `presetScenario(phone, scenario)` in `apps/api/src/engine/mock/engine.ts`.
+Scenarios: hot_confirms, warm_changes_slot, warm_engages, answers_second_try, never_answers, cool_silent, silent_to_close, replies_midway, wrong_number.
+When the real engine is connected, drop the mock with `drop schema mock_engine cascade` and fill in `apps/api/src/engine/live.ts`.
+
+The result webhook expects `x-engine-timestamp` (seconds) and `x-engine-signature: sha256=HMAC_SHA256(ENGINE_WEBHOOK_SECRET, "<timestamp>.<raw body>")`, within 5 minutes.
+Without `ENGINE_WEBHOOK_SECRET` it answers 503.
 
 ## Production (Supabase)
 Apply `supabase/migrations/*.sql` in order (not `shim.sql`). The API connects with `DATABASE_URL` and switches role per request

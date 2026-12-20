@@ -8,6 +8,14 @@ const schema = z.object({
   /** Supabase project JWT secret: how the API checks a signed-in person's token. */
   SUPABASE_JWT_SECRET: z.string().min(32, 'SUPABASE_JWT_SECRET must be at least 32 characters'),
   PORT: z.coerce.number().int().default(8787),
+  /** "mock" simulates the automation engine (nothing real is called or sent). "live" talks to the real engine, once its adapter is wired. */
+  ENGINE_MODE: z.enum(['mock', 'live']).default('mock'),
+  /** Signs and checks result webhooks from the engine (HMAC-SHA256). 32+ characters. Without it the webhook refuses everything. */
+  ENGINE_WEBHOOK_SECRET: z.string().min(32).optional(),
+  ENGINE_BASE_URL: z.string().url().optional(),
+  ENGINE_API_KEY: z.string().min(1).optional(),
+  /** How often the worker sends pending hand-offs (and runs the mock engine's due steps). 0 turns the worker off. */
+  WORKER_INTERVAL_MS: z.coerce.number().int().min(0).default(5000),
   API_ALLOWED_ORIGINS: z.string().default(''),
   /** Captured-lead posts allowed per minute for one source and address. */
   CAPTURE_RATE_PER_MINUTE: z.coerce.number().int().min(1).default(120),

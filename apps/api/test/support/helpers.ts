@@ -67,3 +67,44 @@ export const api = async (userId: string, method: string, path: string, body?: u
 
 export const leadsOf = (businessId: string) =>
   admin.query(`select * from public.leads where business_id = $1 order by created_at`, [businessId]).then((r) => r.rows);
+
+// ── Automation journeys ──
+import { MockEngine, type Clock } from '../../src/engine/mock/engine';
+import { dispatchHandoffs } from '../../src/engine/dispatcher';
+import { setEngineForTests } from '../../src/engine';
+import type { ScenarioName } from '../../src/engine/mock/scenarios';
+import type { Scenario } from '../../src/engine/mock/scenarios';
+
+/** India time written the way people read it. */
+export const ist = (s: string) => new Date(s + '+05:30');
+export class FakeClock implements Clock {
+  constructor(public t: Date) {}
+  now() { return new Date(this.t); }
+  set(d: Date) { this.t = d; }
+}
+
+let phoneSeq = 0;
+export const nextPhone = () => `9${String(7000000 + ++phoneSeq + Math.floor(Math.random() * 1000) * 1000).padStart(9, '0')}`.slice(0, 10);
+
+export interface Journey { w: World; clock: FakeClock; engine: MockEngine; leadId: string; phone: string; run: (until: Date) => Promise<void>; at: (s: string) => Date }
+
+/** Starts the app's own flow: a lead is POSTed to the capture endpoint, handed to the mock engine, and the clock is moved by `run`. */
+export async function startJourney(w: World, scenario: ScenarioName | Scenario, startIST: string, body: Record<string, unknown> = {}): Promise<Journey> {
+  const clock = new FakeClock(ist(startIST));
+  const engine = new MockEngine(clock);
+  setEngineForTests(engine);
+  const phone = nextPhone();
+  await engine.presetScenario('+91' + phone, scenario);
+  const res = await post(w.source, { name: 'Journey Lead', phone, course: 'CA', language: 'English', ...body });
+  if (res.status !== 202) throw new Error('capture failed ' + res.status);
+  const leadId = (await admin.query<{ id: string }>(`select id from public.leads where business_id = $1 and phone_e164 = $2`, [w.businessId, '+91' + phone])).rows[0]!.id;
+  await dispatchHandoffs(engine);
+  const run = async (until: Date) => { clock.set(until); await dispatchHandoffs(engine); await engine.runDue(); };
+  return { w, clock, engine, leadId, phone, run, at: ist };
+}
+
+export const q = <T = any>(sql: string, args: unknown[] = []) => admin.query(sql, args).then((r) => r.rows as T[]);
+export const leadRow = (id: string) => q(`select * from public.leads where id = $1`, [id]).then((r) => r[0]);
+export const msgs = (id: string) => q(`select direction, template, body, meta, at, sender, simulated from public.messages where lead_id = $1 order by at, created_at`, [id]);
+export const calls = (id: string) => q(`select * from public.ai_calls where lead_id = $1 order by attempt`, [id]);
+export const timeline = (id: string) => q(`select kind, title, actor_name, at from public.timeline_events where lead_id = $1 order by at, id`, [id]);

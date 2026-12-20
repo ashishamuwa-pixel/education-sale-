@@ -10,7 +10,8 @@ projects → courses, site visits → counselling sessions, units → batches. W
 | Path | What |
 | --- | --- |
 | `apps/api` | Hono API (`/api/v1`). Runs on Node today; the app is `createApp()` so it can be mounted in Next.js later. |
-| `packages/shared` | Types, phone rules, stages, capture schema. Used by the API and (later) the screens. |
+| `packages/shared` | Types, phone rules, stages, capture schema, call-window and follow-up timing, scoring and reply rules, the engine's event contract. Used by the API and (later) the screens. |
+| `apps/api/src/engine` | The adapter: `captureLead` out, one result webhook in. `mock/` is the simulated engine, `live.ts` is a stub until the real engine's details arrive. |
 | `supabase/migrations` | One SQL file per change. The database is the security boundary (row level security on every table). |
 | `supabase/tests/shim.sql` | Stands in for Supabase's roles and `auth` schema so migrations run on plain Postgres in tests and CI. |
 | `scripts` | `db-reset.ts` (rebuild a local database), `seed-sample.ts` (sample data, local only). |
@@ -36,6 +37,10 @@ projects → courses, site visits → counselling sessions, units → batches. W
   then WhatsApp anyway.
 - The footer line "Powered by AI Studio by Amuwa Corporation" is a business setting (`businesses.footer_text`), default in `FOOTER_TEXT`.
 - Any change to an SQL function must keep `apps/api/test/phone-parity.test.ts` green (SQL and TypeScript phone rules agree).
+
+- Automation talks to the engine only through `AutomationEngine` (`captureLead`, `handleResultWebhook`). Results are written by `apply_engine_event` only; the
+  engine tables are closed to signed-in roles. Anything the mock produces is flagged `simulated`. Automation never moves a lead a person has taken over.
+- The result webhook fails closed: no secret means 503, a bad or stale signature means 401, and a repeated `event_id` changes nothing.
 
 ## Checks before you push
 ```bash

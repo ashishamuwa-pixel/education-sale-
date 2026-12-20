@@ -10,6 +10,9 @@ export default defineConfig({
       DATABASE_URL: 'postgres://crm_test:crm_test@127.0.0.1:5432/crm_test',
       CAPTURE_SECRET: 'test-capture-secret-test-capture-secret',
       SUPABASE_JWT_SECRET: 'test-jwt-secret-test-jwt-secret-test-jwt',
+      ENGINE_WEBHOOK_SECRET: 'test-engine-secret-test-engine-secret',
+      ENGINE_MODE: 'mock',
+      WORKER_INTERVAL_MS: '0',
     },
   },
 });
