@@ -1,0 +1,121 @@
+import type { Context } from 'hono';
+import { z } from 'zod';
+import { STAGE_IDS, TEMPERATURES, SOURCE_IDS } from '@crm/shared';
+import { asCaller } from '../db';
+import { ApiError, UUID, fromDb, ok } from '../http';
+
+const query = z.object({
+  q: z.string().trim().max(80).optional(),
+  stage: z.enum(STAGE_IDS).optional(),
+  temperature: z.enum(TEMPERATURES).optional(),
+  source: z.enum(SOURCE_IDS).optional(),
+  courseId: z.string().regex(UUID).optional(),
+  owner: z.union([z.literal('me'), z.literal('unassigned'), z.string().regex(UUID)]).optional(),
+  page: z.coerce.number().int().min(1).max(10_000).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(25),
+});
+
+const likeEscape = (s: string) => s.replace(/[\\%_]/g, (m) => '\\' + m);
+
+/** The columns every lead row carries. The phone is whole only for the lead's owner: the view decides, not this code. */
+const LEAD_COLUMNS = `ll.id, ll.customer_name, ll.phone, ll.phone_masked, ll.email, ll.language, ll.source, ll.stage, ll.temperature,
+  ll.owner_id, ll.taken_over_by, ll.taken_over_at, ll.call_attempts, ll.last_call_at, ll.last_call_outcome, ll.last_call_duration_sec,
+  ll.next_step, ll.enquiry, ll.last_activity_at, ll.is_sample, ll.created_at, ll.course_id,
+  c.name as course_name, c.code as course_code, o.full_name as owner_name, t.full_name as taken_over_by_name`;
+const LEAD_JOINS = `from public.lead_list ll
+  left join public.courses c on c.id = ll.course_id
+  left join public.profiles o on o.id = ll.owner_id
+  left join public.profiles t on t.id = ll.taken_over_by`;
+
+const shapeLead = (r: Record<string, any>) => ({
+  id: r.id, name: r.customer_name, phone: r.phone, phoneMasked: r.phone_masked, email: r.email, language: r.language, source: r.source,
+  stage: r.stage, temperature: r.temperature, ownerId: r.owner_id, ownerName: r.owner_name, takenOverBy: r.taken_over_by, takenOverByName: r.taken_over_by_name,
+  takenOverAt: r.taken_over_at, callAttempts: r.call_attempts, lastCallAt: r.last_call_at, lastCallOutcome: r.last_call_outcome,
+  lastCallDurationSec: r.last_call_duration_sec, nextStep: r.next_step, enquiry: r.enquiry, lastActivityAt: r.last_activity_at,
+  isSample: r.is_sample, createdAt: r.created_at, courseId: r.course_id, courseName: r.course_name, courseCode: r.course_code,
+});
+
+export const leadsRead = {
+  /** GET /leads: one page of leads the caller may see, newest activity first, with the count per stage for the tabs. */
+  list: async (c: Context) => {
+    const p = query.safeParse(Object.fromEntries(new URL(c.req.url).searchParams));
+    if (!p.success) { const i = p.error.issues[0]!; throw new ApiError(422, 'INVALID', i.message, String(i.path[0] ?? '')); }
+    const f = p.data;
+    const { claims, userId } = c.get('caller');
+
+    const args: unknown[] = []; const where: string[] = [];
+    const add = (sql: string, v: unknown) => { args.push(v); where.push(sql.replace('?', `$${args.length}`)); };
+    if (f.q) { args.push('%' + likeEscape(f.q) + '%'); where.push(`(ll.customer_name ilike $${args.length} or ll.email ilike $${args.length} or ll.phone ilike $${args.length})`); }
+    if (f.temperature) add('ll.temperature = ?', f.temperature);
+    if (f.source) add('ll.source = ?', f.source);
+    if (f.courseId) add('ll.course_id = ?', f.courseId);
+    if (f.owner === 'me') add('ll.owner_id = ?', userId);
+    else if (f.owner === 'unassigned') where.push('ll.owner_id is null');
+    else if (f.owner) add('ll.owner_id = ?', f.owner);
+    const base = where.length ? 'where ' + where.join(' and ') : '';
+    const withStage = f.stage ? (where.length ? base + ' and ' : 'where ') + `ll.stage = $${args.length + 1}` : base;
+
+    const out = await asCaller(claims, async (tx) => {
+      const rows = await tx.query(
+        `select ${LEAD_COLUMNS}, count(*) over() as total ${LEAD_JOINS} ${withStage}
+         order by ll.last_activity_at desc, ll.id limit $${args.length + (f.stage ? 2 : 1)} offset $${args.length + (f.stage ? 3 : 2)}`,
+        [...args, ...(f.stage ? [f.stage] : []), f.pageSize, (f.page - 1) * f.pageSize]);
+      const counts = await tx.query(`select ll.stage, count(*)::int as n ${LEAD_JOINS} ${base} group by ll.stage`, args);
+      return { rows: rows.rows, counts: counts.rows };
+    }).catch((e) => { throw fromDb(e, 'list leads'); });
+
+    const stageCounts: Record<string, number> = Object.fromEntries(STAGE_IDS.map((s) => [s, 0]));
+    for (const r of out.counts) stageCounts[r.stage] = r.n;
+    return ok(c, { items: out.rows.map(shapeLead), total: Number(out.rows[0]?.total ?? 0), page: f.page, pageSize: f.pageSize, stageCounts });
+  },
+
+  /** GET /leads/:id: the lead and everything automation and people did with it. */
+  get: async (c: Context) => {
+    const id = c.req.param('id') ?? '';
+    if (!UUID.test(id)) throw new ApiError(404, 'NOT_FOUND', 'Lead not found');
+    const out = await asCaller(c.get('caller').claims, async (tx) => {
+      const lead = await tx.query(`select ${LEAD_COLUMNS} ${LEAD_JOINS} where ll.id = $1`, [id]);
+      if (!lead.rows[0]) return null;
+      const [calls, messages, timeline, sessions, cycles] = await Promise.all([
+        tx.query(`select id, attempt, status, outcome, temperature, language, started_at, ended_at, duration_sec, transcript, summary, simulated from public.ai_calls where lead_id = $1 order by attempt`, [id]),
+        tx.query(`select id, direction, template, body, sender, meta, simulated, at from public.messages where lead_id = $1 order by at, created_at`, [id]),
+        tx.query(`select id, kind, actor_name, title, body, at from public.timeline_events where lead_id = $1 order by at desc, id limit 200`, [id]),
+        tx.query(`select s.id, s.kind, s.starts_at, s.duration_min, s.status, s.booked_via, s.simulated, s.note, p.full_name as counsellor_name, c.name as course_name
+                  from public.counselling_sessions s left join public.profiles p on p.id = s.counsellor_id left join public.courses c on c.id = s.course_id
+                  where s.lead_id = $1 order by s.starts_at`, [id]),
+        tx.query(`select started_at, closed_at, close_reason, last_day_sent, replied_at from public.follow_up_cycles where lead_id = $1 order by started_at desc limit 1`, [id]),
+      ]);
+      return { lead: lead.rows[0], calls: calls.rows, messages: messages.rows, timeline: timeline.rows, sessions: sessions.rows, cycle: cycles.rows[0] ?? null };
+    }).catch((e) => { throw fromDb(e, 'read lead'); });
+    if (!out) throw new ApiError(404, 'NOT_FOUND', 'Lead not found');   // not there, or not yours to see: the same answer
+    const cy = out.cycle;
+    return ok(c, {
+      lead: shapeLead(out.lead),
+      calls: out.calls.map((r) => ({ id: r.id, attempt: r.attempt, status: r.status, outcome: r.outcome, temperature: r.temperature, language: r.language, startedAt: r.started_at,
+        endedAt: r.ended_at, durationSec: r.duration_sec, transcript: r.transcript, summary: r.summary, simulated: r.simulated })),
+      messages: out.messages.map((r) => ({ id: r.id, direction: r.direction, template: r.template, body: r.body, sender: r.sender, meta: r.meta, simulated: r.simulated, at: r.at })),
+      timeline: out.timeline.map((r) => ({ id: r.id, kind: r.kind, actorName: r.actor_name, title: r.title, body: r.body, at: r.at })),
+      sessions: out.sessions.map((r) => ({ id: r.id, kind: r.kind, startsAt: r.starts_at, durationMin: r.duration_min, status: r.status, bookedVia: r.booked_via,
+        simulated: r.simulated, note: r.note, counsellorName: r.counsellor_name, courseName: r.course_name })),
+      cycle: cy ? { startedAt: cy.started_at, closedAt: cy.closed_at, closeReason: cy.close_reason, lastDaySent: cy.last_day_sent, repliedAt: cy.replied_at } : null,
+    });
+  },
+
+  /** POST /leads/:id/reveal-phone: the whole number. An owner needs no reveal; a manager's or admin's look is logged. */
+  revealPhone: async (c: Context) => {
+    const id = c.req.param('id') ?? '';
+    if (!UUID.test(id)) throw new ApiError(404, 'NOT_FOUND', 'Lead not found');
+    const phone = await asCaller(c.get('caller').claims, (tx) => tx.query<{ p: string }>('select public.reveal_phone($1) as p', [id])).then((r) => r.rows[0]!.p)
+      .catch((e) => { throw fromDb(e, 'show number'); });
+    return ok(c, { phone });
+  },
+
+  /** GET /leads/filters: what the filter drop-downs offer. */
+  filters: async (c: Context) => {
+    const out = await asCaller(c.get('caller').claims, async (tx) => ({
+      courses: (await tx.query(`select id, name, code from public.courses where active order by sort_order, name`)).rows,
+      people: (await tx.query(`select id, full_name, role from public.profiles where status = 'active' order by full_name`)).rows,
+    })).catch((e) => { throw fromDb(e, 'filters'); });
+    return ok(c, { courses: out.courses, people: out.people.map((r) => ({ id: r.id, name: r.full_name, role: r.role })) });
+  },
+};

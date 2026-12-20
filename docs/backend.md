@@ -11,6 +11,13 @@ npm run db:seed               # SAMPLE data: business, people, courses, five sou
 npm run dev:api               # http://localhost:8787
 ```
 
+## The screens
+In a second terminal (with `DEV_LOGIN=1` set for the API, so the sign-in page can list the sample people):
+```bash
+npm run dev:admin             # http://127.0.0.1:3000 , passes /api/v1 on to the API at API_URL (default http://127.0.0.1:8787)
+```
+The sign-in page lists only **sample** people (from `npm run db:seed`). With `DEV_LOGIN` off it says sign-in is not set up yet. Real sign-in arrives with Supabase.
+
 ## Post a lead
 ```bash
 curl -X POST http://localhost:8787/api/v1/capture/<SOURCE_ID> \

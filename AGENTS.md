@@ -11,6 +11,7 @@ projects → courses, site visits → counselling sessions, units → batches. W
 | --- | --- |
 | `apps/api` | Hono API (`/api/v1`). Runs on Node today; the app is `createApp()` so it can be mounted in Next.js later. |
 | `packages/shared` | Types, phone rules, stages, capture schema, call-window and follow-up timing, scoring and reply rules, the engine's event contract. Used by the API and (later) the screens. |
+| `apps/admin` | The screens (Next.js, Tailwind). Talks only to `/api/v1` through its own address; no database keys in it. `AGENTS.md` inside it is written by Next itself. |
 | `apps/api/src/engine` | The adapter: `captureLead` out, one result webhook in. `mock/` is the simulated engine, `live.ts` is a stub until the real engine's details arrive. |
 | `supabase/migrations` | One SQL file per change. The database is the security boundary (row level security on every table). |
 | `supabase/tests/shim.sql` | Stands in for Supabase's roles and `auth` schema so migrations run on plain Postgres in tests and CI. |
@@ -42,8 +43,14 @@ projects → courses, site visits → counselling sessions, units → batches. W
   engine tables are closed to signed-in roles. Anything the mock produces is flagged `simulated`. Automation never moves a lead a person has taken over.
 - The result webhook fails closed: no secret means 503, a bad or stale signature means 401, and a repeated `event_id` changes nothing.
 
+- Screens never invent data. Seeded rows say "Sample", anything the mock engine made says "Simulated", and a screen whose step is not built says so plainly.
+  A phone number is shown only as the API returns it (whole for the owner, masked otherwise); the screens never fetch or store a raw number elsewhere.
+- Team performance screens show what each person did, never a score or ranking of people.
+- The development sign-in (`DEV_LOGIN`) must stay closed unless the flag is on, closed in production, and limited to sample people.
+
 ## Checks before you push
 ```bash
 npm run typecheck
 npm test            # needs the local Postgres in docs/backend.md
+npm run build -w @crm/admin
 ```

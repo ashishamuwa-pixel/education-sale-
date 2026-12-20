@@ -17,6 +17,7 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+      - run: npm run build -w @crm/admin
       - name: No secrets in tracked files
         run: |
           if git grep -nE 'eyJhbGciOi[A-Za-z0-9_-]{10,}|sb_secret_[A-Za-z0-9_-]{10,}|service_role[^a-zA-Z_ ]*[=:] *[A-Za-z0-9]{20,}' -- . ':!package-lock.json' ':!apps/api/test' ':!.github/workflows/ci.yml' ; then echo "Secret-looking text in tracked files"; exit 1; fi

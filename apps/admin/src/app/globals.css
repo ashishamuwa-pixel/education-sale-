@@ -1,0 +1,34 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+
+/* Colours and type from the written brief: indigo and purple, Inter, white cards on a light grey-blue page. */
+@theme {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --color-page: #f3f5fb;
+  --color-card: #ffffff;
+  --color-line: #e4e8f3;
+  --color-ink: #1c2040;
+  --color-muted: #687091;
+  --color-faint: #98a0bd;
+  --color-brand: #4f46e5;
+  --color-brand-dark: #4338ca;
+  --color-brand-soft: #eef0ff;
+  --color-violet: #7c3aed;
+  --color-violet-soft: #f3ecff;
+  --color-hot: #e5484d;
+  --color-hot-soft: #fdebec;
+  --color-warm: #d9822b;
+  --color-warm-soft: #fdf1e2;
+  --color-cool: #2f7de1;
+  --color-cool-soft: #e8f1fd;
+  --color-good: #1f9d6b;
+  --color-good-soft: #e3f6ee;
+  --shadow-card: 0 1px 2px rgb(28 32 64 / 0.04), 0 4px 16px rgb(28 32 64 / 0.04);
+}
+
+html, body { height: 100%; }
+body { background: var(--color-page); color: var(--color-ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+@keyframes shimmer { 0% { opacity: 1 } 50% { opacity: .5 } 100% { opacity: 1 } }
+.skeleton { animation: shimmer 1.4s ease-in-out infinite; background: #e9edf7; border-radius: 8px; }

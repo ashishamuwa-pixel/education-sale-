@@ -1,0 +1,23 @@
+import type { StageId, Temperature } from '@crm/shared/stages';
+
+export interface Me {
+  id: string; name: string; role: 'admin' | 'manager' | 'counsellor'; isSample: boolean;
+  business: { name: string; isSample: boolean; demoSpeed: boolean; footerText: string };
+  engineMode: 'mock' | 'live';
+}
+export interface Lead {
+  id: string; name: string; phone: string; phoneMasked: boolean; email: string | null; language: 'en' | 'hi' | 'mr' | null; source: string;
+  stage: StageId; temperature: Temperature | null; ownerId: string | null; ownerName: string | null; takenOverBy: string | null; takenOverByName: string | null;
+  takenOverAt: string | null; callAttempts: number; lastCallAt: string | null; lastCallOutcome: string | null; lastCallDurationSec: number | null;
+  nextStep: string | null; enquiry: { message?: string; course?: string } | null; lastActivityAt: string; isSample: boolean; createdAt: string;
+  courseId: string | null; courseName: string | null; courseCode: string | null;
+}
+export interface LeadList { items: Lead[]; total: number; page: number; pageSize: number; stageCounts: Record<string, number> }
+export interface Call { id: string; attempt: number; status: 'in_progress' | 'answered' | 'not_answered' | 'failed'; outcome: string | null; temperature: Temperature | null; language: string | null;
+  startedAt: string | null; endedAt: string | null; durationSec: number | null; transcript: string | null; summary: string | null; simulated: boolean }
+export interface Message { id: string; direction: 'in' | 'out'; template: string | null; body: string; sender: 'automation' | 'lead' | 'human'; meta: Record<string, unknown>; simulated: boolean; at: string }
+export interface TimelineItem { id: string; kind: string; actorName: string; title: string; body: string | null; at: string }
+export interface Session { id: string; kind: 'counselling' | 'demo_lecture'; startsAt: string; durationMin: number; status: string; bookedVia: string; simulated: boolean; note: string | null; counsellorName: string | null; courseName: string | null }
+export interface Cycle { startedAt: string; closedAt: string | null; closeReason: string | null; lastDaySent: number | null; repliedAt: string | null }
+export interface LeadProfile { lead: Lead; calls: Call[]; messages: Message[]; timeline: TimelineItem[]; sessions: Session[]; cycle: Cycle | null }
+export interface Filters { courses: { id: string; name: string; code: string }[]; people: { id: string; name: string; role: string }[] }

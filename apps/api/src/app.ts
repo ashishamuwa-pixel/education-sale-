@@ -6,7 +6,10 @@ import { secureHeaders } from 'hono/secure-headers';
 import { authenticate } from './auth/authenticate';
 import { capture } from './capture/controller';
 import { engineWebhook } from './hooks/controller';
+import { dev } from './dev/controller';
 import { leads } from './leads/controller';
+import { leadsRead } from './leads/read';
+import { me } from './me/controller';
 import { env } from './env';
 import { ApiError } from './http';
 import { rateLimit } from './rateLimit';
@@ -36,6 +39,10 @@ export function createApp() {
   // Public: the automation engine's results. Signed by the engine; the adapter checks it.
   app.post('/api/v1/hooks/engine', rateLimit(() => 600, (c) => c.req.header('x-forwarded-for')?.split(',')[0]?.trim() ?? 'direct'), engineWebhook);
 
+  // Development only: sign in as a sample person. Answers 404 unless DEV_LOGIN=1 and not in production.
+  app.get('/api/v1/dev/people', dev.people);
+  app.post('/api/v1/dev/token', dev.token);
+
   // Signed in.
   app.use('/api/v1/sources/*', authenticate);
   app.use('/api/v1/sources', authenticate);
@@ -45,6 +52,13 @@ export function createApp() {
   app.delete('/api/v1/sources/:id', sources.deactivate);
   app.post('/api/v1/sources/:id/import', sources.importRows);
   app.use('/api/v1/leads/*', authenticate);
+  app.use('/api/v1/leads', authenticate);
+  app.use('/api/v1/me', authenticate);
+  app.get('/api/v1/me', me);
+  app.get('/api/v1/leads', leadsRead.list);
+  app.get('/api/v1/leads/filters', leadsRead.filters);   // before :id so "filters" is not read as an id
+  app.get('/api/v1/leads/:id', leadsRead.get);
+  app.post('/api/v1/leads/:id/reveal-phone', leadsRead.revealPhone);
   app.post('/api/v1/leads/:id/takeover', leads.takeOver);
 
   app.onError((e, c) => {

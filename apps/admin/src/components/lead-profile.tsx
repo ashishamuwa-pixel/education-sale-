@@ -1,0 +1,198 @@
+'use client';
+import Link from 'next/link';
+import { useCallback, useEffect, useState } from 'react';
+import { ArrowLeft, CalendarCheck, Eye, FileText, Hand, Languages, MessageCircle, Phone, PhoneCall, UserRound } from 'lucide-react';
+import { api, ApiFailure } from '@/lib/api';
+import { CALL_STATUS_LABEL, OUTCOME_LABEL, TEMPLATE_LABEL, ago, fmtDate, fmtDateTime, fmtDuration, languageLabel, sourceLabel } from '@/lib/format';
+import type { Call, Cycle, LeadProfile, Message, Session, TimelineItem } from '@/lib/types';
+import { useMe } from './shell';
+import { Avatar, Button, Card, EmptyState, ErrorNote, Modal, SampleBadge, SimulatedBadge, Skeleton, StageChip, TempChip, cx } from './ui';
+
+type Tab = 'timeline' | 'calls' | 'whatsapp';
+
+export function LeadProfileScreen({ id }: { id: string }) {
+  const me = useMe();
+  const [data, setData] = useState<LeadProfile | null>(null);
+  const [error, setError] = useState<{ status: number; message: string } | null>(null);
+  const [tab, setTab] = useState<Tab>('timeline');
+  const [revealed, setRevealed] = useState<string | null>(null);
+  const [revealError, setRevealError] = useState<string | null>(null);
+  const [confirmTakeover, setConfirmTakeover] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  const load = useCallback(() => {
+    setError(null);
+    api<LeadProfile>(`/leads/${id}`).then(setData).catch((e: ApiFailure) => setError({ status: e.status, message: e.message }));
+  }, [id]);
+  useEffect(load, [load]);
+
+  if (error) return <div className="mx-auto max-w-xl pt-10">
+    {error.status === 404
+      ? <Card><EmptyState icon={<UserRound size={22} />} title="Lead not found" action={<Link href="/leads"><Button>Back to leads</Button></Link>}>It may not exist, or it belongs to someone else.</EmptyState></Card>
+      : <ErrorNote message={error.message} onRetry={load} />}</div>;
+  if (!data) return <div className="mx-auto max-w-[1400px] space-y-4"><Skeleton className="h-32 w-full" /><div className="grid gap-4 lg:grid-cols-3"><Skeleton className="h-96" /><Skeleton className="h-96 lg:col-span-2" /></div></div>;
+
+  const { lead, calls, messages, timeline, sessions, cycle } = data;
+  const mine = lead.ownerId === me.id;
+  const canTakeOver = !lead.takenOverBy && (me.role !== 'counsellor' || mine);
+  const canReveal = lead.phoneMasked && me.role !== 'counsellor';
+  const phone = revealed ?? lead.phone;
+
+  const reveal = async () => {
+    setRevealError(null);
+    try { setRevealed((await api<{ phone: string }>(`/leads/${id}/reveal-phone`, { method: 'POST' })).phone); }
+    catch (e) { setRevealError((e as Error).message); }
+  };
+  const takeOver = async () => {
+    setBusy(true); setActionError(null);
+    try { await api(`/leads/${id}/takeover`, { method: 'POST' }); setConfirmTakeover(false); load(); }
+    catch (e) { setConfirmTakeover(false); setActionError((e as Error).message); }
+    finally { setBusy(false); }
+  };
+
+  return <div className="mx-auto max-w-[1400px]">
+    <Link href="/leads" className="mb-4 inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink"><ArrowLeft size={16} /> Leads</Link>
+
+    <Card className="p-5">
+      <div className="flex flex-wrap items-start gap-4">
+        <Avatar name={lead.name} size={56} />
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl font-semibold">{lead.name}</h1>{lead.isSample && <SampleBadge />}</div>
+          <div className="mt-2 flex flex-wrap items-center gap-2"><StageChip stage={lead.stage} /><TempChip temperature={lead.temperature} />
+            {lead.courseName && <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">{lead.courseName}</span>}</div>
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
+            <span className="inline-flex items-center gap-1.5"><Phone size={14} aria-hidden /><span className="tabular-nums text-ink">{phone}</span></span>
+            {canReveal && !revealed && <Button size="sm" onClick={reveal} title="Showing a number is recorded in the audit log"><Eye size={14} /> Show number</Button>}
+            {revealed && <span className="text-xs text-faint">Shown and logged</span>}
+            {lead.phoneMasked && !canReveal && !revealed && <span className="text-xs text-faint">Only the lead's owner sees the number</span>}
+          </div>
+          {revealError && <p role="alert" className="mt-2 text-sm text-hot">{revealError}</p>}
+        </div>
+        <div className="flex flex-col items-end gap-2">
+          {canTakeOver && <Button variant="primary" onClick={() => setConfirmTakeover(true)}><Hand size={16} /> Take over</Button>}
+          <p className="text-xs text-muted">Owner: <span className="font-medium text-ink">{lead.ownerName ?? 'Unassigned'}</span></p>
+        </div>
+      </div>
+      {lead.takenOverBy && <div className="mt-4 flex items-center gap-2 rounded-xl bg-violet-soft px-4 py-3 text-sm text-violet">
+        <Hand size={16} aria-hidden /><span><strong>{lead.takenOverByName ?? 'A person'}</strong> took over{lead.takenOverAt ? ` ${ago(lead.takenOverAt)}` : ''}. Automatic calls and WhatsApp messages to this lead have stopped.</span></div>}
+      {actionError && <div className="mt-4"><ErrorNote message={actionError} /></div>}
+    </Card>
+
+    <div className="mt-4 grid items-start gap-4 lg:grid-cols-3">
+      <div className="space-y-4">
+        <DetailsCard data={data} />
+        <SessionsCard sessions={sessions} />
+        <CycleCard cycle={cycle} />
+      </div>
+      <Card className="lg:col-span-2">
+        <div role="tablist" aria-label="Activity" className="flex gap-1 border-b border-line px-3 pt-2">
+          {([['timeline', 'Timeline', timeline.length], ['calls', 'AI calls', calls.length], ['whatsapp', 'WhatsApp', messages.length]] as const).map(([k, label, n]) =>
+            <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
+              className={cx('flex items-center gap-2 border-b-2 px-3 py-2.5 text-sm font-medium transition', tab === k ? 'border-brand text-brand' : 'border-transparent text-muted hover:text-ink')}>
+              {label}<span className={cx('rounded-full px-2 py-0.5 text-xs', tab === k ? 'bg-brand-soft text-brand' : 'bg-slate-100 text-muted')}>{n}</span></button>)}
+        </div>
+        <div className="p-4 sm:p-5" role="tabpanel">
+          {tab === 'timeline' && <Timeline items={timeline} />}
+          {tab === 'calls' && <Calls calls={calls} />}
+          {tab === 'whatsapp' && <Chat messages={messages} />}
+        </div>
+      </Card>
+    </div>
+
+    {confirmTakeover && <Modal title={`Take over ${lead.name}?`} onClose={() => !busy && setConfirmTakeover(false)}
+      footer={<><Button onClick={() => setConfirmTakeover(false)} disabled={busy}>Cancel</Button><Button variant="primary" onClick={takeOver} disabled={busy}>{busy ? 'Taking over…' : 'Take over'}</Button></>}>
+      Automatic calls and WhatsApp messages to this lead will stop, and the lead stays with you from here. This can't be undone from the app.
+    </Modal>}
+  </div>;
+}
+
+function Row({ icon, label, children }: { icon: React.ReactNode; label: string; children: React.ReactNode }) {
+  return <div className="flex gap-3 py-2.5"><span className="mt-0.5 text-faint" aria-hidden>{icon}</span>
+    <div className="min-w-0 flex-1"><dt className="text-xs text-muted">{label}</dt><dd className="mt-0.5 break-words text-sm">{children}</dd></div></div>;
+}
+function DetailsCard({ data }: { data: LeadProfile }) {
+  const l = data.lead;
+  return <Card className="p-5"><h2 className="mb-1 font-semibold">Details</h2>
+    <dl className="divide-y divide-line/70">
+      <Row icon={<FileText size={16} />} label="Enquiry">{l.enquiry?.message ? <>“{l.enquiry.message}”</> : <span className="text-faint">No message</span>}{l.enquiry?.course && !l.courseName && <span className="block text-xs text-muted">Asked about: {l.enquiry.course}</span>}</Row>
+      <Row icon={<Languages size={16} />} label="Language">{languageLabel(l.language)}</Row>
+      <Row icon={<UserRound size={16} />} label="Source">{sourceLabel(l.source)}</Row>
+      <Row icon={<PhoneCall size={16} />} label="Calls">{l.callAttempts ? `${l.callAttempts} ${l.callAttempts === 1 ? 'try' : 'tries'}${l.lastCallOutcome ? ` · last: ${OUTCOME_LABEL[l.lastCallOutcome] ?? 'Not answered'}` : ''}` : 'Not called yet'}</Row>
+      <Row icon={<CalendarCheck size={16} />} label="Next step">{l.nextStep ?? '—'}</Row>
+      <Row icon={<UserRound size={16} />} label="Email">{l.email ?? <span className="text-faint">Not given</span>}</Row>
+      <Row icon={<CalendarCheck size={16} />} label="Created">{fmtDate(l.createdAt)}</Row>
+    </dl></Card>;
+}
+
+const SESSION_STATUS: Record<string, string> = { scheduled: 'Scheduled', confirmed: 'Confirmed', completed: 'Completed', no_show: 'No show', cancelled: 'Cancelled' };
+const BOOKED_VIA: Record<string, string> = { whatsapp_reply: 'by WhatsApp reply', ai_call: 'on the AI call', counsellor: 'by a counsellor' };
+function SessionsCard({ sessions }: { sessions: Session[] }) {
+  return <Card className="p-5"><h2 className="mb-3 font-semibold">Counselling</h2>
+    {sessions.length === 0 ? <p className="text-sm text-muted">No session booked yet.</p> :
+      <ul className="space-y-3">{sessions.map((s) => <li key={s.id} className="rounded-xl border border-line p-3">
+        <div className="flex flex-wrap items-center gap-2"><span className="text-sm font-medium">{s.kind === 'demo_lecture' ? 'Demo lecture' : 'Counselling session'}</span>
+          <span className="rounded-full bg-cool-soft px-2 py-0.5 text-xs font-medium text-cool">{SESSION_STATUS[s.status] ?? s.status}</span>{s.simulated && <SimulatedBadge />}</div>
+        <p className="mt-1 text-sm">{fmtDateTime(s.startsAt)} · {s.durationMin} min</p>
+        <p className="text-xs text-muted">{s.counsellorName ? `With ${s.counsellorName}` : 'Counsellor not set'} · booked {BOOKED_VIA[s.bookedVia] ?? s.bookedVia}</p>
+      </li>)}</ul>}
+  </Card>;
+}
+
+const DAYS = [1, 3, 7, 15, 21];
+const CLOSE_LABEL: Record<string, string> = { booked: 'Closed: counselling booked', replied: 'Closed: the lead replied', silent: 'Closed: no reply after Day 21', taken_over: 'Closed: a person took over' };
+function CycleCard({ cycle }: { cycle: Cycle | null }) {
+  return <Card className="p-5"><h2 className="mb-3 font-semibold">Follow-up cycle</h2>
+    {!cycle ? <p className="text-sm text-muted">The cycle starts after the first WhatsApp messages go out.</p> : <>
+      <ol className="flex items-center justify-between gap-1" aria-label="Follow-up days">{DAYS.map((d) => {
+        const sent = (cycle.lastDaySent ?? 0) >= d;
+        return <li key={d} className="flex flex-1 flex-col items-center gap-1.5">
+          <span className={cx('flex size-9 items-center justify-center rounded-full text-xs font-semibold', sent ? 'bg-gradient-to-br from-brand to-violet text-white' : 'border border-dashed border-faint text-faint')}
+            aria-label={`Day ${d}: ${sent ? 'sent' : 'not sent'}`}>{d}</span><span className="text-[11px] text-muted">Day</span></li>;
+      })}</ol>
+      <p className="mt-3 text-sm text-muted">{cycle.closedAt ? <>{CLOSE_LABEL[cycle.closeReason ?? ''] ?? 'Closed'} · {ago(cycle.closedAt)}</> : 'Running. The next message goes out on schedule.'}</p></>}
+  </Card>;
+}
+
+const KIND_ICON: Record<string, React.ReactNode> = { ai_call: <PhoneCall size={14} />, call: <Phone size={14} />, whatsapp: <MessageCircle size={14} />, counselling: <CalendarCheck size={14} />, takeover: <Hand size={14} /> };
+function Timeline({ items }: { items: TimelineItem[] }) {
+  if (!items.length) return <EmptyState title="Nothing has happened yet">Every call, message and change shows up here.</EmptyState>;
+  return <ol className="relative space-y-5 border-l border-line pl-6">{items.map((t) => <li key={t.id} className="relative">
+    <span className="absolute -left-[34px] top-0.5 flex size-5 items-center justify-center rounded-full border border-line bg-white text-brand" aria-hidden>{KIND_ICON[t.kind] ?? <span className="size-1.5 rounded-full bg-current" />}</span>
+    <p className="text-sm font-medium">{t.title}</p>{t.body && <p className="mt-0.5 text-sm text-muted">{t.body}</p>}
+    <p className="mt-0.5 text-xs text-faint">{t.actorName} · {fmtDateTime(t.at)}</p></li>)}</ol>;
+}
+
+function Calls({ calls }: { calls: Call[] }) {
+  const [open, setOpen] = useState<string | null>(null);
+  if (!calls.length) return <EmptyState icon={<PhoneCall size={22} />} title="No AI calls yet">The first call goes out about 2 minutes after the lead arrives, between 9 AM and 8 PM.</EmptyState>;
+  return <ul className="space-y-3">{calls.map((c) => <li key={c.id} className="rounded-xl border border-line p-4">
+    <div className="flex flex-wrap items-center gap-2">
+      <span className="text-sm font-semibold">Call {c.attempt}</span>
+      <span className={cx('rounded-full px-2 py-0.5 text-xs font-medium', c.status === 'answered' ? 'bg-good-soft text-good' : 'bg-slate-100 text-slate-600')}>{CALL_STATUS_LABEL[c.status] ?? c.status}</span>
+      {c.temperature && <TempChip temperature={c.temperature} />}{c.simulated && <SimulatedBadge />}
+    </div>
+    <p className="mt-1.5 text-sm text-muted">{c.startedAt ? fmtDateTime(c.startedAt) : ''}{c.durationSec ? ` · ${fmtDuration(c.durationSec)}` : ''}{c.outcome ? ` · ${OUTCOME_LABEL[c.outcome] ?? c.outcome}` : ''}{c.language ? ` · ${languageLabel(c.language)}` : ''}</p>
+    {c.summary && <p className="mt-2 text-sm">{c.summary}</p>}
+    {c.transcript && <><Button size="sm" variant="ghost" className="mt-2 -ml-2" onClick={() => setOpen(open === c.id ? null : c.id)} aria-expanded={open === c.id}>{open === c.id ? 'Hide transcript' : 'Show transcript'}</Button>
+      {open === c.id && <div className="mt-2 space-y-1.5 rounded-xl bg-page p-3 text-sm" aria-label="Transcript">{c.transcript.split('\n').filter(Boolean).map((line, i) => {
+        const m = /^([^:]{1,24}):\s*(.*)$/.exec(line);
+        return <p key={i}>{m ? <><span className={cx('font-semibold', m[1] === 'AI' ? 'text-brand' : 'text-ink')}>{m[1]}:</span> {m[2]}</> : line}</p>;
+      })}</div>}</>}
+  </li>)}</ul>;
+}
+
+const SLOT_STATE: Record<string, string> = { offered: 'Waiting for a reply', confirmed: 'Confirmed', change_requested: 'Change requested' };
+function Chat({ messages }: { messages: Message[] }) {
+  if (!messages.length) return <EmptyState icon={<MessageCircle size={22} />} title="No WhatsApp messages yet">A thank-you with the brochure goes out after the call ends.</EmptyState>;
+  return <div>
+    {messages.some((m) => m.simulated) && <p className="mb-4 rounded-xl bg-slate-50 px-3 py-2 text-xs text-muted">These messages were made by the simulated engine. Nothing was sent to a real phone.</p>}
+    <ul className="space-y-3">{messages.map((m) => <li key={m.id} className={cx('flex', m.direction === 'out' ? 'justify-end' : 'justify-start')}>
+      <div className={cx('max-w-[85%] rounded-2xl px-4 py-2.5 text-sm', m.direction === 'out' ? 'rounded-br-md bg-brand-soft' : 'rounded-bl-md border border-line bg-white')}>
+        {m.template && <p className="mb-1 text-[11px] font-medium uppercase tracking-wide text-brand">{TEMPLATE_LABEL[m.template] ?? m.template}</p>}
+        <p className="whitespace-pre-wrap break-words">{m.body}</p>
+        <p className="mt-1 flex flex-wrap items-center gap-x-2 text-[11px] text-faint">{fmtDateTime(m.at)}{m.sender === 'human' && ' · by a person'}{m.simulated && ' · simulated'}
+          {m.template === 'slot_offer' && typeof m.meta.state === 'string' && <span className="rounded bg-white px-1.5 py-0.5 text-muted">{SLOT_STATE[m.meta.state] ?? m.meta.state}</span>}</p>
+      </div></li>)}</ul>
+  </div>;
+}

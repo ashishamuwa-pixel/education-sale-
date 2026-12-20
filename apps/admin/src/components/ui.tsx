@@ -1,0 +1,92 @@
+'use client';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { X } from 'lucide-react';
+import { STAGES, type StageId, type Temperature } from '@crm/shared/stages';
+import { initials } from '@/lib/format';
+
+export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
+
+export function Card({ children, className, ...rest }: { children: ReactNode; className?: string } & React.HTMLAttributes<HTMLDivElement>) {
+  return <div {...rest} className={cx('rounded-2xl border border-line bg-card shadow-card', className)}>{children}</div>;
+}
+
+const STAGE_STYLE: Record<StageId, string> = {
+  new_lead: 'bg-slate-100 text-slate-700', ai_calling: 'bg-violet-soft text-violet', qualified: 'bg-brand-soft text-brand',
+  counselling_booked: 'bg-cool-soft text-cool', admitted: 'bg-good-soft text-good', lost: 'bg-hot-soft text-hot', nurture: 'bg-warm-soft text-warm',
+};
+export function StageChip({ stage }: { stage: StageId }) {
+  return <span className={cx('inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium', STAGE_STYLE[stage])}>{STAGES.find((s) => s.id === stage)?.label ?? stage}</span>;
+}
+const TEMP_STYLE: Record<Temperature, string> = { hot: 'bg-hot-soft text-hot', warm: 'bg-warm-soft text-warm', cool: 'bg-cool-soft text-cool' };
+export function TempChip({ temperature }: { temperature: Temperature | null }) {
+  if (!temperature) return <span className="text-xs text-faint">Not scored</span>;
+  return <span className={cx('inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium capitalize', TEMP_STYLE[temperature])}>
+    <span className="size-1.5 rounded-full bg-current" aria-hidden />{temperature}</span>;
+}
+
+/** Made-up data is always labelled: "Sample" for seeded rows, "Simulated" for what the mock engine produced. */
+export function SampleBadge({ label = 'Sample data', title }: { label?: string; title?: string }) {
+  return <span title={title ?? 'This is made-up data, not a real person or event'} className="inline-flex items-center whitespace-nowrap rounded-md border border-dashed border-faint/70 bg-white px-1.5 py-0.5 text-[11px] font-medium uppercase tracking-wide text-muted">{label}</span>;
+}
+export const SimulatedBadge = () => <SampleBadge label="Simulated" title="Produced by the simulated engine. Nothing was really sent or called." />;
+
+export function Avatar({ name, size = 36 }: { name: string; size?: number }) {
+  return <span aria-hidden style={{ width: size, height: size, fontSize: size * 0.36 }}
+    className="inline-flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand to-violet font-semibold text-white">{initials(name)}</span>;
+}
+
+type BtnProps = { variant?: 'primary' | 'secondary' | 'danger' | 'ghost'; size?: 'sm' | 'md' } & React.ButtonHTMLAttributes<HTMLButtonElement>;
+export function Button({ variant = 'secondary', size = 'md', className, ...p }: BtnProps) {
+  const v = {
+    primary: 'bg-gradient-to-r from-brand to-violet text-white hover:opacity-95 shadow-sm',
+    secondary: 'border border-line bg-white text-ink hover:bg-brand-soft/60',
+    danger: 'bg-hot text-white hover:opacity-95',
+    ghost: 'text-muted hover:bg-brand-soft/60 hover:text-ink',
+  }[variant];
+  return <button {...p} className={cx('inline-flex items-center justify-center gap-2 rounded-xl font-medium transition disabled:cursor-not-allowed disabled:opacity-50', size === 'sm' ? 'h-8 px-3 text-sm' : 'h-10 px-4 text-sm', v, className)} />;
+}
+
+export const Skeleton = ({ className }: { className?: string }) => <div className={cx('skeleton', className)} aria-hidden />;
+
+export function EmptyState({ icon, title, children, action }: { icon?: ReactNode; title: string; children?: ReactNode; action?: ReactNode }) {
+  return <div className="flex flex-col items-center px-6 py-14 text-center">
+    {icon && <div className="mb-3 flex size-12 items-center justify-center rounded-2xl bg-brand-soft text-brand">{icon}</div>}
+    <p className="text-base font-semibold">{title}</p>
+    {children && <p className="mt-1 max-w-sm text-sm text-muted">{children}</p>}
+    {action && <div className="mt-4">{action}</div>}
+  </div>;
+}
+
+export function ErrorNote({ message, onRetry }: { message: string; onRetry?: () => void }) {
+  return <div role="alert" className="flex items-center justify-between gap-3 rounded-xl border border-hot/30 bg-hot-soft px-4 py-3 text-sm text-hot">
+    <span>{message}</span>{onRetry && <Button size="sm" onClick={onRetry}>Try again</Button>}</div>;
+}
+
+/** A plain dialog: closes on Escape and on the backdrop, keeps focus inside while open, and gives focus back. */
+export function Modal({ title, children, onClose, footer }: { title: string; children: ReactNode; onClose: () => void; footer: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const prev = document.activeElement as HTMLElement | null;
+    ref.current?.querySelector<HTMLElement>('button, [href], input, select')?.focus();
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+      if (e.key === 'Tab' && ref.current) {
+        const f = [...ref.current.querySelectorAll<HTMLElement>('button, [href], input, select, textarea')].filter((x) => !x.hasAttribute('disabled'));
+        if (!f.length) return;
+        const first = f[0]!, last = f[f.length - 1]!;
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
+    };
+    document.addEventListener('keydown', key);
+    return () => { document.removeEventListener('keydown', key); prev?.focus(); };
+  }, [onClose]);
+  return <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <div ref={ref} role="dialog" aria-modal="true" aria-label={title} className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+      <div className="mb-3 flex items-start justify-between gap-4"><h2 className="text-lg font-semibold">{title}</h2>
+        <button onClick={onClose} aria-label="Close" className="rounded-lg p-1 text-muted hover:bg-brand-soft"><X size={18} /></button></div>
+      <div className="text-sm text-muted">{children}</div>
+      <div className="mt-6 flex justify-end gap-2">{footer}</div>
+    </div>
+  </div>;
+}

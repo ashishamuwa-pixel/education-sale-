@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 21 December 2026.
+Last updated: 21 December 2026 (step 3).
 
 ## Built and tested (step 1: schema and capture)
 - Database: businesses (with call window, retry rules, demo speed, footer text), people (admin, manager, counsellor), courses,
@@ -26,12 +26,26 @@ Last updated: 21 December 2026.
 - 91 API tests (journeys with a controllable clock, webhook security, take-over rules, retries, row visibility) and 66 shared tests, all passing.
   Seen working by hand: a real server on a local database, leads posted over HTTP, a hot lead booked, a silent lead closed at demo speed.
 
+## Built and tested (step 3: app shell, Leads, Lead profile)
+- **Admin app** (`apps/admin`, Next.js): sidebar in the order from the brief, top bar, configurable footer line (business setting, else `FOOTER_TEXT`), sign-in page.
+  Built from the **written description only** (indigo and purple, Inter, white cards on a light grey-blue page): the design images were never supplied, so
+  spacing, icons and details will differ from them. Sidebar entries for later steps open a plain "not built yet" page.
+- **Leads list**: stage tabs with counts, search (name, email, number), filters (temperature, course, source, owner), paging, filters kept in the address,
+  table on large screens and cards on phones. **Lead profile**: details, counselling sessions, follow-up cycle (Day 1/3/7/15/21), timeline, AI calls with
+  transcript, WhatsApp thread, Take over (with confirmation), Show number (managers and admins; logged).
+- **Rules visible on screen**: a number is whole only on the person's own leads; a counsellor sees only their own leads and the unassigned pool; sample rows
+  say "Sample", engine-made calls, messages and sessions say "Simulated"; the top bar shows "Sample business" and "Demo speed" when they apply.
+- **API added**: `GET /leads`, `GET /leads/:id`, `GET /leads/filters`, `POST /leads/:id/reveal-phone`, `GET /me`; development-only sign-in as a **sample** person
+  (`DEV_LOGIN=1`, answers 404 otherwise and always in production). Leads captured into a sample business are marked sample.
+- 108 API tests (17 new for reading leads) and 3 admin tests, all passing. Seen working by hand in a real browser: sign-in, tabs, filters, search, Back button,
+  Show number (audit row written), Take over, a counsellor's view, phone-sized layout, sign-out. The checks were scripted, so they can be re-run.
+- Not done: real sign-in (needs the Supabase project), editing a lead, adding a note, assigning an owner, CSV import screen.
+
 ## Not built yet
-Leads and Lead profile screens, Pipeline, AI Calls and Bolify webhook, WhatsApp and Inbox,
+Pipeline, AI Calls and Bolify webhook, WhatsApp and Inbox,
 Follow-up cycle, Counselling, Courses, Lead sources screen, Reports, Live demo screen, sign-in screens.
-**No screen exists yet: the design images (`design/`) are not in the repository.**
 
 ## Waiting on the owner
-Design images; WhatsApp provider; Bolify API and webhook details; where the existing automation engine lives and its API.
+Design images (screens are built from the written description until they arrive); WhatsApp provider; Bolify API and webhook details; where the existing automation engine lives and its API.
 To confirm (my reading, easy to change): "up to 3 retries" means the first call plus 3 retries (4 calls in 48 hours); "a reply moves the lead on" means any
 reply other than 1 or 2 moves a New/Nurture lead to Qualified, tells the counsellor and stops the cycle; a lead silent after the cycle goes to Lost.

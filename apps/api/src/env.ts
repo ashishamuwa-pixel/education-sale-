@@ -16,6 +16,10 @@ const schema = z.object({
   ENGINE_API_KEY: z.string().min(1).optional(),
   /** How often the worker sends pending hand-offs (and runs the mock engine's due steps). 0 turns the worker off. */
   WORKER_INTERVAL_MS: z.coerce.number().int().min(0).default(5000),
+  /** The line in the screens' footer when the business has not set its own. */
+  FOOTER_TEXT: z.string().max(200).default('Powered by AI Studio by Amuwa Corporation'),
+  /** "1" lets a developer sign in as a SAMPLE person. Ignored in production. Never set it on a real deployment. */
+  DEV_LOGIN: z.enum(['0', '1', 'true', 'false']).default('0').transform((v) => v === '1' || v === 'true'),
   API_ALLOWED_ORIGINS: z.string().default(''),
   /** Captured-lead posts allowed per minute for one source and address. */
   CAPTURE_RATE_PER_MINUTE: z.coerce.number().int().min(1).default(120),
