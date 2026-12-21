@@ -132,6 +132,7 @@ export function createApp() {
   app.get('/api/v1/leads/:id', leadsRead.get);
   app.put('/api/v1/leads/:id', leadsManage.update);
   app.post('/api/v1/leads/:id/owner', leadsManage.setOwner);
+  app.post('/api/v1/leads/:id/notes', leadsManage.addNote);
   app.post('/api/v1/leads/:id/reveal-phone', leadsRead.revealPhone);
   app.post('/api/v1/leads/:id/takeover', leads.takeOver);
 

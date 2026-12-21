@@ -1,10 +1,11 @@
 'use client';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
+import { NOTE_MAX } from '@crm/shared/domain';
 import { ArrowLeft, CalendarCheck, Eye, FileText, Hand, Languages, MessageCircle, Pencil, Phone, PhoneCall, UserPlus, UserRound } from 'lucide-react';
 import { api, ApiFailure } from '@/lib/api';
 import { CALL_STATUS_LABEL, OUTCOME_LABEL, TEMPLATE_LABEL, ago, fmtDate, fmtDateTime, fmtDuration, languageLabel, sourceLabel } from '@/lib/format';
-import type { Call, Cycle, Lead, LeadProfile, Message, Session, TimelineItem } from '@/lib/types';
+import type { Call, Cycle, Lead, LeadNote, LeadProfile, Message, Session, TimelineItem } from '@/lib/types';
 import { useMe } from './shell';
 import { MessageBubble } from './message-bubble';
 import { DayDots } from './day-dots';
@@ -14,7 +15,7 @@ import { AssignModal, EditLeadModal } from './lead-dialogs';
 import { Transcript } from './transcript';
 import { Avatar, Button, Card, EmptyState, ErrorNote, Modal, SampleBadge, SimulatedBadge, Skeleton, StageChip, TempChip, cx } from './ui';
 
-type Tab = 'timeline' | 'calls' | 'whatsapp';
+type Tab = 'timeline' | 'notes' | 'calls' | 'whatsapp';
 
 export function LeadProfileScreen({ id }: { id: string }) {
   const me = useMe();
@@ -29,6 +30,7 @@ export function LeadProfileScreen({ id }: { id: string }) {
   const [assigning, setAssigning] = useState(false);
   const [editing, setEditing] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [draft, setDraft] = useState('');   // kept here so switching tabs does not lose a half-written note
 
   const load = useCallback(() => {
     setError(null);
@@ -42,7 +44,7 @@ export function LeadProfileScreen({ id }: { id: string }) {
       : <ErrorNote message={error.message} onRetry={load} />}</div>;
   if (!data) return <div className="mx-auto max-w-[1400px] space-y-4"><Skeleton className="h-32 w-full" /><div className="grid gap-4 lg:grid-cols-3"><Skeleton className="h-96" /><Skeleton className="h-96 lg:col-span-2" /></div></div>;
 
-  const { lead, calls, messages, timeline, sessions, cycle } = data;
+  const { lead, calls, messages, timeline, sessions, cycle, notes } = data;
   const mine = lead.ownerId === me.id;
   const canTakeOver = !lead.takenOverBy && (me.role !== 'counsellor' || mine);
   const canReveal = lead.phoneMasked && me.role !== 'counsellor';
@@ -103,21 +105,22 @@ export function LeadProfileScreen({ id }: { id: string }) {
       {actionError && <div className="mt-4"><ErrorNote message={actionError} /></div>}
     </Card>
 
-    <div className="mt-4 grid items-start gap-4 lg:grid-cols-3">
+    <div className="mt-4 grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
       <div className="space-y-4">
         <DetailsCard data={data} />
         <SessionsCard sessions={sessions} lead={lead} onChanged={load} />
         <CycleCard cycle={cycle} />
       </div>
-      <Card className="lg:col-span-2">
-        <div role="tablist" aria-label="Activity" className="flex gap-1 border-b border-line px-3 pt-2">
-          {([['timeline', 'Timeline', timeline.length], ['calls', 'AI calls', calls.length], ['whatsapp', 'WhatsApp', messages.length]] as const).map(([k, label, n]) =>
+      <Card className="min-w-0 lg:col-span-2">
+        <div role="tablist" aria-label="Activity" className="flex gap-1 overflow-x-auto border-b border-line px-3 pt-2">
+          {([['timeline', 'Timeline', timeline.length], ['notes', 'Notes', notes.length], ['calls', 'AI calls', calls.length], ['whatsapp', 'WhatsApp', messages.length]] as const).map(([k, label, n]) =>
             <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
-              className={cx('flex items-center gap-2 border-b-2 px-3 py-2.5 text-sm font-medium transition', tab === k ? 'border-brand text-brand' : 'border-transparent text-muted hover:text-ink')}>
+              className={cx('flex items-center gap-2 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium transition', tab === k ? 'border-brand text-brand' : 'border-transparent text-muted hover:text-ink')}>
               {label}<span className={cx('rounded-full px-2 py-0.5 text-xs', tab === k ? 'bg-brand-soft text-brand' : 'bg-slate-100 text-muted')}>{n}</span></button>)}
         </div>
         <div className="p-4 sm:p-5" role="tabpanel">
           {tab === 'timeline' && <Timeline items={timeline} />}
+          {tab === 'notes' && <Notes notes={notes} leadId={lead.id} canWrite={isLead || mine} unowned={!lead.ownerId} draft={draft} setDraft={setDraft} onAdded={load} />}
           {tab === 'calls' && <Calls calls={calls} />}
           {tab === 'whatsapp' && <Chat messages={messages} leadId={lead.id} />}
         </div>
@@ -193,6 +196,36 @@ function Timeline({ items }: { items: TimelineItem[] }) {
     <span className="absolute -left-[34px] top-0.5 flex size-5 items-center justify-center rounded-full border border-line bg-white text-brand" aria-hidden>{KIND_ICON[t.kind] ?? <span className="size-1.5 rounded-full bg-current" />}</span>
     <p className="text-sm font-medium">{t.title}</p>{t.body && <p className="mt-0.5 text-sm text-muted">{t.body}</p>}
     <p className="mt-0.5 text-xs text-faint">{t.actorName} · {fmtDateTime(t.at)}</p></li>)}</ol>;
+}
+
+function Notes({ notes, leadId, canWrite, unowned, draft, setDraft, onAdded }: { notes: LeadNote[]; leadId: string; canWrite: boolean; unowned: boolean; draft: string; setDraft: (v: string) => void; onAdded: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const empty = draft.trim().length === 0;
+  const save = async () => {
+    if (empty || busy) return;
+    setBusy(true); setError(null);
+    try { await api(`/leads/${leadId}/notes`, { method: 'POST', body: { body: draft } }); setDraft(''); onAdded(); }
+    catch (e) { setError((e as Error).message); }   // the text stays in the box, so nothing typed is lost
+    finally { setBusy(false); }
+  };
+  return <div>
+    {canWrite ? <div className="mb-5">
+      <label htmlFor="note-text" className="mb-1 block text-xs font-medium text-ink">Add a note</label>
+      <textarea id="note-text" value={draft} onChange={(e) => setDraft(e.target.value)} rows={3} maxLength={NOTE_MAX} placeholder="What should the next person know about this lead?"
+        onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); void save(); } }}
+        className="w-full rounded-xl border border-line bg-white px-3 py-2 text-sm text-ink outline-none focus:border-brand" />
+      <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs text-muted">Everyone who can see this lead can read the note. Don't paste phone numbers or passwords.<span className="ml-2 tabular-nums text-faint">{draft.length}/{NOTE_MAX}</span></p>
+        <Button size="sm" variant="primary" onClick={save} disabled={empty || busy}>{busy ? 'Saving…' : 'Add note'}</Button>
+      </div>
+      {error && <p role="alert" className="mt-2 text-sm text-hot">{error}</p>}
+    </div> : <p className="mb-5 rounded-xl bg-slate-50 px-3 py-2 text-xs text-muted">{unowned ? 'Take this lead to add notes.' : 'Only the lead\'s owner, managers and admins can add notes.'}</p>}
+    {notes.length === 0 ? <EmptyState icon={<FileText size={22} />} title="No notes yet">Notes are a place for what a person learned that the automatic messages cannot know. They cannot be edited or deleted, so add a correcting note if something changes.</EmptyState>
+      : <ul className="space-y-3" aria-label="Notes">{notes.map((n) => <li key={n.id} className="rounded-xl border border-line p-4">
+        <p className="whitespace-pre-wrap text-sm [overflow-wrap:anywhere]">{n.body}</p>
+        <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-faint">{n.authorName} · {fmtDateTime(n.at)}{n.isSample && <SampleBadge label="Sample" />}</p></li>)}</ul>}
+  </div>;
 }
 
 function Calls({ calls }: { calls: Call[] }) {

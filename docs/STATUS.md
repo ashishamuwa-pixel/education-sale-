@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 31 December 2026 (step 16).
+Last updated: 31 December 2026 (step 17).
 
 ## Built and tested (step 1: schema and capture)
 - Database: businesses (with call window, retry rules, demo speed, footer text), people (admin, manager, counsellor), courses,
@@ -94,6 +94,17 @@ Last updated: 31 December 2026 (step 16).
   A review while testing found one real slip in my own work (the API answered `days` with the list of follow-up days instead of the period asked for); it is fixed and now has a test.
 - Not built: a human to-do list of follow-ups (planned with Counselling), editing the cycle's timing, pausing one lead's cycle, an export.
 - Not verified: the migrations have run only on plain Postgres with a small stand-in for Supabase, never on a real Supabase project. The expected times were checked against the shared schedule code, not against a live engine.
+
+## Built and tested (step 17: Notes on a lead)
+- **A Notes tab on the lead page** (between Timeline and AI calls, with a count). A person writes plain text, 1 to 1,000 characters, up to 200 notes per lead; Enter makes a new line and Ctrl+Enter (or the button) saves. Notes show newest first with the author and time, line breaks kept, and a half-written note survives switching tabs. If saving fails, the text stays in the box.
+- **Who can write:** managers and admins on any lead; a counsellor only on their own (on a pooled lead the tab says "Take this lead to add notes"). Anyone who can see the lead can read its notes, so a note follows the lead to its new owner and the old owner loses sight of it.
+- **Never edited or deleted** by the app's users; a mistaken note gets a correcting note. The screen says so in the empty state.
+- **Privacy:** the note text lives only in the notes table. The history gets one line "Added a note" and the audit log gets "Added a note" with the lead's name; neither ever holds the text. A hint under the box says not to paste phone numbers or passwords (a number in a note would not be masked). Writing a note changes nothing else on the lead (no stage, owner, activity time or notification) and sends nothing to the engine, WhatsApp or the lead.
+- **Rules the database holds** (migration `20261231000400_lead_notes.sql`): the only way in is `add_lead_note` (active person, lead visible, counsellor only on own leads, trimmed text of 1 to 1,000 characters without control characters, 200 per lead, Windows line breaks turned into plain ones); the table is read-only for app users (no insert, update or delete) and the function is closed to signed-out callers. A note on a sample lead is marked sample.
+- 12 new API tests (384 API, 98 admin, 69 shared, all passing). Seen working in Chromium against the stand-in sign-in service (32 checks): the empty state; typing by keyboard keeps focus; Enter does not send; the draft survives a tab switch; saving by Ctrl+Enter; newest first; the Timeline line without the text; an owner counsellor seeing and adding notes; "Take this lead to add notes" on a pooled lead and the box appearing after taking it; a manager seeing all notes; a phone-size layout including a 300-character word (this found and fixed a real sideways-scroll bug caused by the page grid and the new fourth tab); no console errors.
+  Twenty-five rule breaks were tried on purpose. One was first missed and now has a test (the table's own length check, which the function normally hides). One cannot be reached: the "active person" check inside the function sits behind the "can see this lead" check, which already refuses a switched-off person; it is kept as a second lock.
+- **Not verified:** against a real Supabase project (same stand-in as steps 14 to 16).
+- **Not built:** editing or deleting notes, pinned notes, mentions, attachments, notifying the owner when someone else writes a note, notes on sessions or courses, searching inside notes.
 
 ## Built and tested (step 16: Assign an owner and edit a lead)
 - **Who can own a lead:** any active admin, manager or counsellor. Round-robin on capture still picks only counsellors under the open-lead limit.
@@ -275,7 +286,7 @@ Last updated: 31 December 2026 (step 16).
 
 ## Not built yet
 Bolify-specific webhook (waiting on Bolify's details), the real WhatsApp provider,
-alerts outside the app, lead-sharing settings, a footer editor, notes on a lead, adding a lead by hand, merging duplicates.
+alerts outside the app, lead-sharing settings, a footer editor, adding a lead by hand, merging duplicates, the human follow-up to-do list.
 
 ## Waiting on the owner
 Design images (screens are built from the written description until they arrive); a real Supabase project, and which token kind it uses; WhatsApp provider (and its approved templates); Bolify API and webhook details; where the existing automation engine lives and its API.

@@ -32,3 +32,7 @@ export type Role = (typeof ROLES)[number];
 
 /** Default text of the footer line. The app reads the real one from settings / FOOTER_TEXT so it can change. */
 export const DEFAULT_FOOTER_TEXT = 'Powered by AI Studio by Amuwa Corporation';
+
+/** Notes on a lead: plain text, 1 to 1000 characters, at most 200 per lead. */
+export const NOTE_MAX = 1000;
+export const NOTES_PER_LEAD_MAX = 200;

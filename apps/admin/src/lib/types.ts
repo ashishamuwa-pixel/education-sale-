@@ -25,7 +25,8 @@ export interface Message {
 export interface TimelineItem { id: string; kind: string; actorName: string; title: string; body: string | null; at: string }
 export interface Session { id: string; kind: 'counselling' | 'demo_lecture'; startsAt: string; durationMin: number; status: string; bookedVia: string; simulated: boolean; note: string | null; counsellorId: string | null; counsellorName: string | null; courseName: string | null }
 export interface Cycle { startedAt: string; closedAt: string | null; closeReason: string | null; lastDaySent: number | null; repliedAt: string | null }
-export interface LeadProfile { lead: Lead; calls: Call[]; messages: Message[]; timeline: TimelineItem[]; sessions: Session[]; cycle: Cycle | null }
+export interface LeadNote { id: string; authorName: string; body: string; isSample: boolean; at: string }
+export interface LeadProfile { lead: Lead; calls: Call[]; messages: Message[]; timeline: TimelineItem[]; sessions: Session[]; cycle: Cycle | null; notes: LeadNote[] }
 export interface Assignee { id: string; name: string; role: string; isSample: boolean; atLimit: boolean }
 export interface AssignResult { changed: number; unchanged: number; blocked: number }
 export interface Filters { courses: { id: string; name: string; code: string }[]; people: { id: string; name: string; role: string }[] }

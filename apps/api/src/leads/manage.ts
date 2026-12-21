@@ -1,6 +1,6 @@
 import type { Context } from 'hono';
 import { z } from 'zod';
-import { LANGUAGES, emailProblem, personNameProblem } from '@crm/shared';
+import { LANGUAGES, NOTE_MAX, emailProblem, personNameProblem } from '@crm/shared';
 import { asCaller } from '../db';
 import { ApiError, UUID, fromDb, ok } from '../http';
 
@@ -19,6 +19,7 @@ const Details = z.object({
   language: z.enum(LANGUAGES.map((l) => l.id) as [string, ...string[]], { message: 'Choose English, Hindi, Marathi or not known' }).nullish(),
   courseId: uuid('Choose a course, or none').nullish(),
 });
+const Note = z.object({ body: z.string({ message: 'Write something first' }).refine((v) => v.trim().length > 0, 'Write something first').refine((v) => v.trim().length <= NOTE_MAX, `A note can be up to ${NOTE_MAX} characters`) });
 const db = <T>(c: Context, what: string, fn: Parameters<typeof asCaller<T>>[1]) => asCaller(c.get('caller').claims, fn).catch((e) => { throw fromDb(e, what); });
 
 /**
@@ -52,5 +53,12 @@ export const leadsManage = {
     const id = idOf(c); const v = parse(Details, await body(c));
     const changed = await db(c, 'save the lead', (tx) => tx.query<{ c: boolean }>('select public.update_lead_details($1, $2, $3, $4, $5) as c', [id, v.name, v.email ?? null, v.language ?? null, v.courseId ?? null])).then((r) => r.rows[0]!.c);
     return ok(c, { changed });
+  },
+
+  /** POST /leads/:id/notes { body }: a manager or admin on any lead, a counsellor on their own. The text is kept only in the notes table. */
+  addNote: async (c: Context) => {
+    const id = idOf(c); const v = parse(Note, await body(c));
+    const noteId = await db(c, 'add the note', (tx) => tx.query<{ id: string }>('select public.add_lead_note($1, $2) as id', [id, v.body])).then((r) => r.rows[0]!.id);
+    return ok(c, { id: noteId });
   },
 };
