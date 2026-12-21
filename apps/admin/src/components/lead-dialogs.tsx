@@ -1,11 +1,12 @@
 'use client';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { TriangleAlert } from 'lucide-react';
 import { LANGUAGES, NOTE_MAX } from '@crm/shared/domain';
+import { stageLabel } from '@crm/shared/stages';
 import { emailProblem, personNameProblem } from '@crm/shared/team';
 import { api } from '@/lib/api';
-import type { Assignee, AssignResult, Filters } from '@/lib/types';
+import type { Assignee, AssignResult, Filters, Lead, MergeCandidate } from '@/lib/types';
 import { useMe } from './shell';
 import { SampleBadge, Button, Modal } from './ui';
 
@@ -161,6 +162,79 @@ export function AddLeadModal({ onClose, onCreated }: { onClose: () => void; onCr
         {dup.visible && dup.leadId
           ? <>A lead with this number{courseId ? ' and course' : ''} already exists. <Link href={`/leads/${dup.leadId}`} className="font-medium text-brand hover:underline">Open that lead</Link> instead.</>
           : <>This number{courseId ? ' and course' : ''} is already with another counsellor. Ask a manager.</>}</div>}
+      {error && <p role="alert" className="mt-3 text-sm text-hot">{error}</p>}
+      <button type="submit" className="hidden" aria-hidden tabIndex={-1} />
+    </form>
+  </Modal>;
+}
+
+/**
+ * Merges this lead with another one that is the same person. Managers and admins only (the server checks too).
+ * Nothing is deleted: the lead that does not stay is hidden, its automatic calls and messages stop, and the merge can be undone.
+ */
+export function MergeModal({ lead, onClose, onDone }: { lead: Pick<Lead, 'id' | 'name' | 'createdAt' | 'isSample'>; onClose: () => void; onDone: (keepId: string, keepName: string) => void }) {
+  const [q, setQ] = useState('');
+  const [found, setFound] = useState<MergeCandidate[] | null>(null);
+  const [other, setOther] = useState<MergeCandidate | null>(null);
+  const [keepOther, setKeepOther] = useState(false);
+  const [confirmed, setConfirmed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const seq = useRef(0);
+  const qRef = useRef<HTMLInputElement>(null);
+  useEffect(() => { const t = setTimeout(() => qRef.current?.focus(), 0); return () => clearTimeout(t); }, []);   // after the dialog's own first-focus, so typing starts right away
+  // Search as the person types (a short pause first). The same-number leads come back without typing anything.
+  useEffect(() => {
+    const n = ++seq.current;
+    const t = setTimeout(() => {
+      api<{ candidates: MergeCandidate[] }>(`/leads/${lead.id}/merge-candidates?q=${encodeURIComponent(q.trim())}`)
+        .then((r) => { if (n === seq.current) { setFound(r.candidates); setError(null); } })
+        .catch((e) => { if (n === seq.current) setError(errText(e)); });
+    }, q ? 250 : 0);
+    return () => clearTimeout(t);
+  }, [q, lead.id]);
+
+  const pick = (c: MergeCandidate) => { setOther(c); setConfirmed(false); setError(null); setKeepOther(new Date(c.createdAt).getTime() < new Date(lead.createdAt).getTime()); };
+  const keep = other ? (keepOther ? { id: other.id, name: other.name } : { id: lead.id, name: lead.name }) : null;
+  const drop = other ? (keepOther ? { id: lead.id, name: lead.name } : { id: other.id, name: other.name }) : null;
+  const submit = async () => {
+    if (!keep || !drop) return;
+    setBusy(true); setError(null);
+    try { await api('/leads/merge', { method: 'POST', body: { keepId: keep.id, mergeId: drop.id } }); onDone(keep.id, keep.name); }
+    catch (e) { setError(errText(e)); setBusy(false); }
+  };
+  return <Modal title={`Merge ${lead.name} with another lead`} onClose={() => !busy && onClose()}
+    footer={<><Button onClick={onClose} disabled={busy}>Cancel</Button><Button variant="primary" onClick={submit} disabled={busy || !other || !confirmed}>{busy ? 'Merging…' : 'Merge leads'}</Button></>}>
+    <form onSubmit={(e) => { e.preventDefault(); if (other && confirmed && !busy) void submit(); }}>
+      <div className="max-h-[calc(100dvh-17rem)] space-y-3 overflow-y-auto pr-1">
+        <div><label className={LABEL} htmlFor="mg-q">Find the other lead by name</label>
+          <input id="mg-q" ref={qRef} className={FIELD} value={q} maxLength={80} onChange={(e) => setQ(e.target.value)} autoComplete="off" placeholder="Type at least 2 letters" disabled={busy} /></div>
+        <fieldset disabled={busy} className="space-y-1">
+          <legend className="sr-only">Leads that may be the same person</legend>
+          {!found && !error && <p>Looking…</p>}
+          {found && !found.length && <p>{q.trim().length < 2 ? 'No other lead has the same phone number. Type a name to search.' : 'No other lead matches.'}</p>}
+          {found?.map((c) => <label key={c.id} className="flex cursor-pointer items-start gap-3 rounded-xl border border-line px-3 py-2 has-[:checked]:border-brand has-[:checked]:bg-brand-soft/40">
+            <input type="radio" name="merge-other" className="mt-1" checked={other?.id === c.id} onChange={() => pick(c)} />
+            <span className="min-w-0 flex-1"><span className="flex flex-wrap items-center gap-2 text-sm text-ink">{c.name}{c.isSample && <SampleBadge label="Sample" />}
+              {c.samePhone && <span className="rounded-full bg-warm-soft px-2 py-0.5 text-xs font-medium text-warm">Same phone number</span>}</span>
+              <span className="block text-xs text-muted">{c.courseName ?? 'No course'} · {stageLabel(c.stage)} · {c.ownerName ?? 'Unassigned'} · {c.phone}</span></span></label>)}
+        </fieldset>
+        {other && keep && drop && <div className="space-y-3 border-t border-line pt-3">
+          <fieldset className="space-y-1" disabled={busy}>
+            <legend className="mb-1 text-xs font-medium text-ink">Which lead stays?</legend>
+            {[{ id: lead.id, name: lead.name, other: false, older: new Date(lead.createdAt) <= new Date(other.createdAt) },
+              { id: other.id, name: other.name, other: true, older: new Date(other.createdAt) < new Date(lead.createdAt) }].map((o) =>
+              <label key={o.id} className="flex cursor-pointer items-start gap-3 rounded-xl border border-line px-3 py-2 has-[:checked]:border-brand has-[:checked]:bg-brand-soft/40">
+                <input type="radio" name="merge-keep" className="mt-1" checked={keepOther === o.other} onChange={() => { setKeepOther(o.other); setConfirmed(false); }} />
+                <span className="text-sm text-ink">{o.name}{o.older && <span className="ml-2 text-xs text-muted">older lead</span>}</span></label>)}
+          </fieldset>
+          <label className="flex cursor-pointer items-start gap-2 rounded-xl border border-line px-3 py-2 text-sm text-ink">
+            <input type="checkbox" className="mt-0.5" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} disabled={busy} />
+            <span>I know these two are the same person. Hide <strong>{drop.name}</strong> and keep <strong>{keep.name}</strong>.</span></label>
+          <p className="text-xs text-muted">Nothing is deleted or moved. The hidden lead keeps its calls, chats and notes, which managers and admins can still open from {keep.name}. Its automatic calls and WhatsApp messages stop. If you undo the merge later, they stay stopped.</p>
+        </div>}
+      </div>
+      {/* Outside the scrolling part, so a refusal is always in view next to the buttons. */}
       {error && <p role="alert" className="mt-3 text-sm text-hot">{error}</p>}
       <button type="submit" className="hidden" aria-hidden tabIndex={-1} />
     </form>

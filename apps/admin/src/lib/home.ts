@@ -15,7 +15,7 @@ export function greeting(now: number, fullName: string): string {
 export const todayLong = (now: number): string => longDate.format(new Date(now));
 
 export const NOTIFICATION_LABEL: Record<NotificationKind, string> = {
-  hot_lead: 'Hot lead', lead_replied: 'Reply', counselling_booked: 'Booked', slot_change_requested: 'Slot change', handoff_failed: 'Hand-off failed', message_failed: 'Not sent', lead_assigned: 'Assigned to you',
+  hot_lead: 'Hot lead', lead_replied: 'Reply', counselling_booked: 'Booked', slot_change_requested: 'Slot change', handoff_failed: 'Hand-off failed', message_failed: 'Not sent', lead_assigned: 'Assigned to you', lead_merged: 'Lead merged',
 };
 
 /** The width of a bar as a whole percent of the largest count. A non-zero count always shows at least a sliver; zero shows none. */

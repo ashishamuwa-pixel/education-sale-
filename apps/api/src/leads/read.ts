@@ -1,7 +1,7 @@
 import type { Context } from 'hono';
 import { z } from 'zod';
 import { STAGE_IDS, TEMPERATURES, SOURCE_IDS } from '@crm/shared';
-import { asCaller } from '../db';
+import { asCaller, type Tx } from '../db';
 import { ApiError, UUID, fromDb, ok } from '../http';
 
 const query = z.object({
@@ -56,6 +56,41 @@ const parseQuery = (c: Context): Filter => {
 };
 const PIPELINE_CARDS = 30;
 
+/** Everything that belongs to one lead, read by whoever calls it (the caller's own rights, or the service role for a merged lead). */
+async function profileRows(tx: Tx, id: string) {
+  const [calls, messages, timeline, sessions, cycles, notes, todos] = await Promise.all([
+    tx.query(`select id, attempt, status, outcome, temperature, language, started_at, ended_at, duration_sec, transcript, summary, simulated from public.ai_calls where lead_id = $1 order by attempt`, [id]),
+    tx.query(`select m.id, m.direction, m.template, m.body, m.sender, m.status, m.meta, m.simulated, m.at, p.full_name as sender_name from public.messages m left join public.profiles p on p.id = m.sent_by where m.lead_id = $1 order by m.at, m.created_at`, [id]),
+    tx.query(`select id, kind, actor_name, title, body, at from public.timeline_events where lead_id = $1 order by at desc, id limit 200`, [id]),
+    tx.query(`select s.id, s.kind, s.starts_at, s.duration_min, s.status, s.booked_via, s.simulated, s.note, s.counsellor_id, p.full_name as counsellor_name, c.name as course_name
+              from public.counselling_sessions s left join public.profiles p on p.id = s.counsellor_id left join public.courses c on c.id = s.course_id
+              where s.lead_id = $1 order by s.starts_at`, [id]),
+    tx.query(`select started_at, closed_at, close_reason, last_day_sent, replied_at from public.follow_up_cycles where lead_id = $1 order by started_at desc limit 1`, [id]),
+    tx.query(`select id, author_name, body, is_sample, created_at from public.lead_notes where lead_id = $1 order by created_at desc, id limit 200`, [id]),
+    tx.query(`select id, kind, body, due_at, status, created_by_name, closed_by_name, closed_at, is_sample, created_at from public.lead_todos where lead_id = $1
+              order by (status = 'open') desc, case when status = 'open' then due_at end asc nulls last, closed_at desc nulls last, id limit 100`, [id]),
+  ]);
+  return { calls: calls.rows, messages: messages.rows, timeline: timeline.rows, sessions: sessions.rows, cycle: cycles.rows[0] ?? null, notes: notes.rows, todos: todos.rows };
+}
+
+type Profile = Awaited<ReturnType<typeof profileRows>> & { lead: Record<string, any>; merged: unknown; mergedLeads: unknown };
+const shapeProfile = (out: Profile) => {
+  const cy = out.cycle;
+  return {
+    lead: shapeLead(out.lead),
+    calls: out.calls.map((r) => ({ id: r.id, attempt: r.attempt, status: r.status, outcome: r.outcome, temperature: r.temperature, language: r.language, startedAt: r.started_at,
+      endedAt: r.ended_at, durationSec: r.duration_sec, transcript: r.transcript, summary: r.summary, simulated: r.simulated })),
+    messages: out.messages.map((r) => ({ id: r.id, direction: r.direction, template: r.template, body: r.body, sender: r.sender, senderName: r.sender_name, status: r.status, meta: r.meta, simulated: r.simulated, at: r.at })),
+    timeline: out.timeline.map((r) => ({ id: r.id, kind: r.kind, actorName: r.actor_name, title: r.title, body: r.body, at: r.at })),
+    sessions: out.sessions.map((r) => ({ id: r.id, kind: r.kind, startsAt: r.starts_at, durationMin: r.duration_min, status: r.status, bookedVia: r.booked_via,
+      simulated: r.simulated, note: r.note, counsellorId: r.counsellor_id, counsellorName: r.counsellor_name, courseName: r.course_name })),
+    todos: out.todos.map((r) => ({ id: r.id, kind: r.kind, body: r.body, dueAt: r.due_at, status: r.status, createdByName: r.created_by_name, closedByName: r.closed_by_name, closedAt: r.closed_at, isSample: r.is_sample })),
+    notes: out.notes.map((r) => ({ id: r.id, authorName: r.author_name, body: r.body, isSample: r.is_sample, at: r.created_at })),
+    cycle: cy ? { startedAt: cy.started_at, closedAt: cy.closed_at, closeReason: cy.close_reason, lastDaySent: cy.last_day_sent, repliedAt: cy.replied_at } : null,
+    merged: out.merged, mergedLeads: out.mergedLeads,
+  };
+};
+
 export const leadsRead = {
   /** GET /leads: one page of leads the caller may see, newest activity first, with the count per stage for the tabs. */
   list: async (c: Context) => {
@@ -109,41 +144,28 @@ export const leadsRead = {
     return ok(c, { id, stage: b.data.stage });
   },
 
-  /** GET /leads/:id: the lead and everything automation and people did with it. */
+  /**
+   * GET /leads/:id: the lead and everything automation and people did with it.
+   * A merged lead is hidden from the caller's own rights like any other lookup; managers and admins can still read it here, read only,
+   * with the number masked, and the answer says what it was merged into (`merged`). Everyone who can see a lead gets what was merged into it (`mergedLeads`).
+   */
   get: async (c: Context) => {
     const id = c.req.param('id') ?? '';
     if (!UUID.test(id)) throw new ApiError(404, 'NOT_FOUND', 'Lead not found');
     const out = await asCaller(c.get('caller').claims, async (tx) => {
       const lead = await tx.query(`select ${LEAD_COLUMNS} ${LEAD_JOINS} where ll.id = $1`, [id]);
       if (!lead.rows[0]) return null;
-      const [calls, messages, timeline, sessions, cycles, notes, todos] = await Promise.all([
-        tx.query(`select id, attempt, status, outcome, temperature, language, started_at, ended_at, duration_sec, transcript, summary, simulated from public.ai_calls where lead_id = $1 order by attempt`, [id]),
-        tx.query(`select m.id, m.direction, m.template, m.body, m.sender, m.status, m.meta, m.simulated, m.at, p.full_name as sender_name from public.messages m left join public.profiles p on p.id = m.sent_by where m.lead_id = $1 order by m.at, m.created_at`, [id]),
-        tx.query(`select id, kind, actor_name, title, body, at from public.timeline_events where lead_id = $1 order by at desc, id limit 200`, [id]),
-        tx.query(`select s.id, s.kind, s.starts_at, s.duration_min, s.status, s.booked_via, s.simulated, s.note, s.counsellor_id, p.full_name as counsellor_name, c.name as course_name
-                  from public.counselling_sessions s left join public.profiles p on p.id = s.counsellor_id left join public.courses c on c.id = s.course_id
-                  where s.lead_id = $1 order by s.starts_at`, [id]),
-        tx.query(`select started_at, closed_at, close_reason, last_day_sent, replied_at from public.follow_up_cycles where lead_id = $1 order by started_at desc limit 1`, [id]),
-        tx.query(`select id, author_name, body, is_sample, created_at from public.lead_notes where lead_id = $1 order by created_at desc, id limit 200`, [id]),
-        tx.query(`select id, kind, body, due_at, status, created_by_name, closed_by_name, closed_at, is_sample, created_at from public.lead_todos where lead_id = $1
-                  order by (status = 'open') desc, case when status = 'open' then due_at end asc nulls last, closed_at desc nulls last, id limit 100`, [id]),
-      ]);
-      return { lead: lead.rows[0], calls: calls.rows, messages: messages.rows, timeline: timeline.rows, sessions: sessions.rows, cycle: cycles.rows[0] ?? null, notes: notes.rows, todos: todos.rows };
+      const merged = await tx.query<{ r: unknown[] }>('select public.merged_leads_of($1) as r', [id]);
+      return { lead: lead.rows[0], ...(await profileRows(tx, id)), merged: null, mergedLeads: merged.rows[0]!.r };
     }).catch((e) => { throw fromDb(e, 'read lead'); });
-    if (!out) throw new ApiError(404, 'NOT_FOUND', 'Lead not found');   // not there, or not yours to see: the same answer
-    const cy = out.cycle;
-    return ok(c, {
-      lead: shapeLead(out.lead),
-      calls: out.calls.map((r) => ({ id: r.id, attempt: r.attempt, status: r.status, outcome: r.outcome, temperature: r.temperature, language: r.language, startedAt: r.started_at,
-        endedAt: r.ended_at, durationSec: r.duration_sec, transcript: r.transcript, summary: r.summary, simulated: r.simulated })),
-      messages: out.messages.map((r) => ({ id: r.id, direction: r.direction, template: r.template, body: r.body, sender: r.sender, senderName: r.sender_name, status: r.status, meta: r.meta, simulated: r.simulated, at: r.at })),
-      timeline: out.timeline.map((r) => ({ id: r.id, kind: r.kind, actorName: r.actor_name, title: r.title, body: r.body, at: r.at })),
-      sessions: out.sessions.map((r) => ({ id: r.id, kind: r.kind, startsAt: r.starts_at, durationMin: r.duration_min, status: r.status, bookedVia: r.booked_via,
-        simulated: r.simulated, note: r.note, counsellorId: r.counsellor_id, counsellorName: r.counsellor_name, courseName: r.course_name })),
-      todos: out.todos.map((r) => ({ id: r.id, kind: r.kind, body: r.body, dueAt: r.due_at, status: r.status, createdByName: r.created_by_name, closedByName: r.closed_by_name, closedAt: r.closed_at, isSample: r.is_sample })),
-      notes: out.notes.map((r) => ({ id: r.id, authorName: r.author_name, body: r.body, isSample: r.is_sample, at: r.created_at })),
-      cycle: cy ? { startedAt: cy.started_at, closedAt: cy.closed_at, closeReason: cy.close_reason, lastDaySent: cy.last_day_sent, repliedAt: cy.replied_at } : null,
-    });
+    if (out) return ok(c, shapeProfile(out));
+    // Not visible as an ordinary lead: a merged one may still be read, read only, by a manager or admin of the same business.
+    const head = await asCaller(c.get('caller').claims, (tx) => tx.query<{ h: Record<string, any> | null }>('select public.merged_lead_head($1) as h', [id]))
+      .then((r) => r.rows[0]!.h).catch((e) => { throw fromDb(e, 'read lead'); });
+    if (!head) throw new ApiError(404, 'NOT_FOUND', 'Lead not found');   // not there, or not yours to see: the same answer
+    const { lead, calls, messages, timeline, sessions, cycle, notes, todos, ...merged } = head;
+    const old = { lead, calls, messages, timeline, sessions, cycle, notes, todos, merged, mergedLeads: [] } as Profile;
+    return ok(c, shapeProfile(old));
   },
 
   /** POST /leads/:id/reveal-phone: the whole number. An owner needs no reveal; a manager's or admin's look is logged. */

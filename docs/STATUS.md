@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 31 December 2026 (step 19).
+Last updated: 31 December 2026 (step 20).
 
 ## Built and tested (step 1: schema and capture)
 - Database: businesses (with call window, retry rules, demo speed, footer text), people (admin, manager, counsellor), courses,
@@ -94,6 +94,21 @@ Last updated: 31 December 2026 (step 19).
   A review while testing found one real slip in my own work (the API answered `days` with the list of follow-up days instead of the period asked for); it is fixed and now has a test.
 - Not built: a human to-do list of follow-ups (planned with Counselling), editing the cycle's timing, pausing one lead's cycle, an export.
 - Not verified: the migrations have run only on plain Postgres with a small stand-in for Supabase, never on a real Supabase project. The expected times were checked against the shared schedule code, not against a live engine.
+
+## Built and tested (step 20: Merging duplicate leads)
+- **Who and where:** managers and admins only (not counsellors, even on their own leads). A **"Merge with another lead"** button on the lead page opens a box: it lists leads with the same phone number first (marked "Same phone number"), you can search others by name (2 letters or more), pick which lead stays (the older one by default) and tick a confirmation. The phone numbers in the list are masked. After the merge you land on the lead that stayed.
+- **What a merge does:** nothing is deleted, moved or copied. The other lead is marked "merged into" the one that stays and is **hidden from Leads, Pipeline, Inbox, Follow-ups, To-dos, Home, Reports, Lead sources and the Team open-lead counts**, so every count drops by one. Its automation stops: the open follow-up cycle closes and one "stopped" hand-off is queued (none if a person had already taken over). Its calls, chats, notes and history stay on it; the lead that stays keeps its own details, owner and stage. If the hidden lead had an owner who is not the person merging, that owner gets a Home notice.
+- **Seeing what was merged:** the lead that stays has a **Merged leads** card (name, course, stage, Sample mark, when and by whom). Everyone who can see that lead sees the card; managers and admins also get **View (read-only)**, which opens the hidden lead with a banner ("Merged into ... by ... on ...") and no buttons to change anything (no Assign, Edit, Take over, Merge, notes, to-dos, booking or reply). The phone stays masked there. A counsellor who opens a hidden lead gets "Lead not found".
+- **Undo:** managers and admins can **Undo merge** (on the banner or on the Merged leads card, after a confirmation). The lead returns exactly as it was. **Its automatic calls and messages stay stopped** (the box says so), so someone has to follow up by hand.
+- **Refused, in words:** the same lead; a lead that is already merged (either one); a sample lead with a real one; the lead to hide has a booked (scheduled or confirmed) session, an open to-do, or a message still being sent; the lead that stays already has 20 merged into it; more than 30 merges an hour by one person.
+- **Chains and later enquiries:** leads merged into a lead follow it if it is merged later. A capture, import or hand-added lead whose phone matches a merged lead lands on the lead that stayed (it counts as an enquiry again, nothing new is created).
+- **History and privacy:** a Timeline line on both leads and one audit line with the lead names. **No phone number or email is written to the history, the audit log or a notification.**
+- **Rules the database holds** (migration `20261231000700_merge_leads.sql`): `merge_leads` and `unmerge_lead` are the only way to merge (closed to signed-out callers); the leads read rule and the `lead_list` view skip merged leads; trigger guards refuse every write a person makes to a merged lead or its calls, messages, cycle, sessions, notes, to-dos and timeline, whichever function it comes through (the service role's own sending and hand-off plumbing is not blocked); the engine's results for a merged lead are kept but marked "ignored"; both leads are locked in id order, so two people merging at once cannot clash or deadlock.
+- **Deliberately not done:** automatic duplicate detection, bulk merge, combining fields or chats, merging across businesses, a delete button.
+- 31 new API tests (462 API, 98 admin, 69 shared, all passing). Seen working in Chromium against the stand-in sign-in service (44 checks): the dialog by keyboard with focus in the search box; the same-phone lead listed first with a masked number; a refusal (open to-do) shown in the box and in view, then the merge going through once it is closed; the Merged leads card; the hidden lead gone from Leads and Pipeline; the read-only page (banner, no change buttons, masked phone, merge line in its Timeline); a counsellor getting "Lead not found" and the owner a Home notice; Undo with its warning; no Merge button for a counsellor; a 390 px phone with no sideways scroll and the buttons in view; no console errors.
+  Seventy-five rule breaks were tried on purpose. Eighteen were first missed; sixteen now have tests (the suspended-manager and 30-an-hour window, confirmed sessions and messages being sent, the lock order and the lock on the lead that stays, the same phone kept first past the limit of 8, a percent sign or underscore in the search, the open-lead limit, Team and source counts, the notification text and the re-merge not queuing a second stop). Two stay uncaught because they are equivalent: the separate "is active" check in `merge_leads` (the role check right after it already refuses a suspended person), and the "not taken over" condition before queuing the stop (taking over already queued a human hand-off, so none is added anyway).
+- **Not verified:** against a real Supabase project (same stand-in as steps 14 to 19).
+- **Not built:** see "Deliberately not done".
 
 ## Built and tested (step 19: To-dos for human follow-ups)
 - **Where it lives:** a switch at the top of **Follow-ups**, "Automatic cycle" | "To-dos" (the address keeps the choice, for example `?view=todos&tab=today`); a **To-dos card on the lead page**; and a **"To-dos due" tile on Home** (overdue plus today, linking to the right tab).
@@ -313,7 +328,7 @@ Last updated: 31 December 2026 (step 19).
 
 ## Not built yet
 Bolify-specific webhook (waiting on Bolify's details), the real WhatsApp provider,
-alerts outside the app, lead-sharing settings, a footer editor, merging duplicates.
+alerts outside the app, lead-sharing settings, a footer editor.
 
 ## Waiting on the owner
 Design images (screens are built from the written description until they arrive); a real Supabase project, and which token kind it uses; WhatsApp provider (and its approved templates); Bolify API and webhook details; where the existing automation engine lives and its API.

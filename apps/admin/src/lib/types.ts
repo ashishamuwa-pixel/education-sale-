@@ -27,7 +27,11 @@ export interface Session { id: string; kind: 'counselling' | 'demo_lecture'; sta
 export interface Cycle { startedAt: string; closedAt: string | null; closeReason: string | null; lastDaySent: number | null; repliedAt: string | null }
 export interface LeadNote { id: string; authorName: string; body: string; isSample: boolean; at: string }
 export interface LeadTodo { id: string; kind: 'call' | 'whatsapp' | 'other'; body: string; dueAt: string; status: 'open' | 'done' | 'cancelled'; createdByName: string; closedByName: string | null; closedAt: string | null; isSample: boolean }
-export interface LeadProfile { lead: Lead; calls: Call[]; messages: Message[]; timeline: TimelineItem[]; sessions: Session[]; cycle: Cycle | null; notes: LeadNote[]; todos: LeadTodo[] }
+export interface MergedLead { id: string; name: string; courseName: string | null; stage: StageId; isSample: boolean; mergedAt: string; mergedByName: string | null }
+export interface MergedInto { intoId: string; intoName: string; mergedAt: string; mergedByName: string | null }
+export interface MergeCandidate { id: string; name: string; courseName: string | null; stage: StageId; ownerName: string | null; phone: string; isSample: boolean; samePhone: boolean; createdAt: string }
+export interface LeadProfile { lead: Lead; calls: Call[]; messages: Message[]; timeline: TimelineItem[]; sessions: Session[]; cycle: Cycle | null; notes: LeadNote[]; todos: LeadTodo[];
+  merged: MergedInto | null; mergedLeads: MergedLead[] }
 export type TodoTab = 'overdue' | 'today' | 'upcoming' | 'done';
 export interface TodoItem { id: string; leadId: string; leadName: string; leadStage: StageId; leadIsSample: boolean; courseName: string | null; ownerName: string | null; kind: LeadTodo['kind']; body: string;
   dueAt: string; status: LeadTodo['status']; createdByName: string; closedByName: string | null; closedAt: string | null }
@@ -130,7 +134,7 @@ export interface DemoScenario { id: string; label: string; detail: string }
 export interface DemoStatus { available: boolean; canStart: boolean; demoSpeed: boolean; workerRunning: boolean; scenarios: DemoScenario[] }
 export interface DemoStart { leadId: string; outcome: 'created' | 'duplicate' }
 
-export type NotificationKind = 'hot_lead' | 'lead_replied' | 'counselling_booked' | 'slot_change_requested' | 'handoff_failed' | 'message_failed' | 'lead_assigned';
+export type NotificationKind = 'hot_lead' | 'lead_replied' | 'counselling_booked' | 'slot_change_requested' | 'handoff_failed' | 'message_failed' | 'lead_assigned' | 'lead_merged';
 export interface HomeNotification { id: string; kind: NotificationKind; title: string; body: string | null; createdAt: string; leadId: string | null; leadVisible: boolean }
 export interface HomeSession { id: string; kind: SessionKind; startsAt: string; durationMin: number; status: string; needsOutcome: boolean; simulated: boolean; leadId: string; leadName: string; leadIsSample: boolean; counsellorName: string | null }
 export interface HomeData {

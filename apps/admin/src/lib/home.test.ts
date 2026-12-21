@@ -48,6 +48,6 @@ describe('sessionState', () => {
 
 describe('NOTIFICATION_LABEL', () => {
   it('has a plain label for every kind the database can write', () => {
-    expect(Object.keys(NOTIFICATION_LABEL).sort()).toEqual(['counselling_booked', 'handoff_failed', 'hot_lead', 'lead_assigned', 'lead_replied', 'message_failed', 'slot_change_requested']);
+    expect(Object.keys(NOTIFICATION_LABEL).sort()).toEqual(['counselling_booked', 'handoff_failed', 'hot_lead', 'lead_assigned', 'lead_merged', 'lead_replied', 'message_failed', 'slot_change_requested']);
   });
 });
