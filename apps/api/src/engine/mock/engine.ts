@@ -153,7 +153,7 @@ export class MockEngine implements AutomationEngine {
           };
         }
         const more = n < st.attemptTimes.length;
-        const nextAt = more ? new Date(Math.max(new Date(st.attemptTimes[n]!).getTime(), plus(60_000).getTime())) : null;
+        const nextAt = more ? new Date(Math.max(new Date(st.attemptTimes[n]!).getTime(), plus(demo ? 3_000 : 60_000).getTime())) : null;   // never sooner than a pause after the last try (a short one at demo speed)
         return {
           events: [{ type: 'call.completed', attempt: n, status: 'not_answered', duration_sec: 0 }],
           // After the last try the WhatsApp message goes out anyway.

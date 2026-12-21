@@ -148,6 +148,7 @@ describe('sample data stays marked', () => {
   it('a lead captured into a real business is not', async () => {
     const real = await makeWorld({ counsellors: 1 });
     await admin.query(`update public.businesses set is_sample = false where id = $1`, [real.businessId]);
+    await admin.query(`update public.lead_sources set is_sample = false where business_id = $1`, [real.businessId]);   // a real business has real sources (a sample source marks its leads as sample)
     await post(real.source, { name: 'Real Parent', phone: '9488888881' });
     expect((await q(`select is_sample from public.leads where business_id = $1`, [real.businessId]))[0].is_sample).toBe(false);
   });

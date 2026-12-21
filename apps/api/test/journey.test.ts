@@ -236,6 +236,20 @@ describe('demo speed', () => {
   });
 });
 
+describe('demo speed: retries', () => {
+  it('a lead that never picks up is retried 8 seconds apart, not a minute apart', async () => {
+    await admin.query(`update public.businesses set demo_speed = true where id = $1`, [w.businessId]);
+    try {
+      const j = await startJourney(w, 'never_answers', '2026-12-21T11:00:00');
+      await j.run(j.at('2026-12-21T11:03:00'));
+      const starts = (await calls(j.leadId)).map((c) => c.started_at.getTime());
+      expect(starts).toHaveLength(4);                                       // the first try and three retries
+      expect(starts.slice(1).map((t, i) => t - starts[i]!)).toEqual([8000, 8000, 8000]);
+      expect((await msgs(j.leadId)).map((m) => m.template)).toContain('thank_you_brochure');   // after the last try the WhatsApp goes anyway
+    } finally { await admin.query(`update public.businesses set demo_speed = false where id = $1`, [w.businessId]); }
+  });
+});
+
 describe('languages', () => {
   it.each([['en', /thank you for speaking/i], ['hi', /धन्यवाद/], ['mr', /धन्यवाद/]] as const)('talks and writes in %s when the lead chose it', async (lang, re) => {
     const j = await startJourney(w, 'hot_confirms', '2026-12-21T11:00:00', { language: lang === 'en' ? 'English' : lang === 'hi' ? 'Hindi' : 'Marathi' });

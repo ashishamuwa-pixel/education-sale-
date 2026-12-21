@@ -1,7 +1,8 @@
-import { BarChart3, CalendarCheck, CalendarClock, GraduationCap, House, Inbox, Kanban, PhoneCall, Plug, Users, Zap, type LucideIcon } from 'lucide-react';
+import { BarChart3, CalendarCheck, CalendarClock, GraduationCap, House, Inbox, Kanban, PhoneCall, Plug, Radio, Users, Zap, type LucideIcon } from 'lucide-react';
 
 /** The sidebar, in the order from the brief. `built` is false for screens that come in later steps: they open a clear "not built yet" page. */
-export const NAV: { href: string; label: string; icon: LucideIcon; built: boolean; blurb: string }[] = [
+export const NAV: { href: string; label: string; icon: LucideIcon; built: boolean; blurb: string; /** Shown only while the engine and WhatsApp are simulated. */ demoOnly?: boolean }[] = [
+  { href: '/live-demo', label: 'Live demo', icon: Radio, built: true, blurb: 'Send a made-up lead in and watch the whole flow.', demoOnly: true },
   { href: '/', label: 'Home', icon: House, built: false, blurb: 'Today at a glance: new leads, hot leads, sessions today.' },
   { href: '/pipeline', label: 'Pipeline', icon: Kanban, built: true, blurb: 'Leads as cards in their stages, from New lead to Admitted.' },
   { href: '/leads', label: 'Leads', icon: Users, built: true, blurb: '' },
