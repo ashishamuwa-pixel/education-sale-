@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 27 December 2026 (step 9).
+Last updated: 28 December 2026 (step 10).
 
 ## Built and tested (step 1: schema and capture)
 - Database: businesses (with call window, retry rules, demo speed, footer text), people (admin, manager, counsellor), courses,
@@ -95,6 +95,26 @@ Last updated: 27 December 2026 (step 9).
 - Not built: a human to-do list of follow-ups (planned with Counselling), editing the cycle's timing, pausing one lead's cycle, an export.
 - Not verified: the migrations have run only on plain Postgres with a small stand-in for Supabase, never on a real Supabase project. The expected times were checked against the shared schedule code, not against a live engine.
 
+## Built and tested (step 10: Reports)
+- **Reports screen** with a period bar (Last 7 days, Last 30 days, Last 90 days, This month, or Pick dates; India days, at most 366) and two filters (course, source). It shows: five headline tiles; the **funnel** of the leads that arrived in the period
+  (how many ever reached each step or went past it, as plain bars with the numbers beside them; a lead that was Qualified and later Lost still counts as Qualified; Lost and Nurture are shown as where those same leads are now); leads by source and by course
+  (fixed order, a "No course named" row, zero rows kept); AI calls (made, answered, not answered, failed, average answered length, how answered calls ended, temperature, and the median time from arrival to first call with a note that leads arriving outside 9 AM to 8 PM wait on purpose);
+  WhatsApp messages (by automation, by a person, replies) and follow-up cycles (how they ended); counselling sessions and demo lectures by status; and **what each person did**.
+- **No ranking, by construction.** The people table lists everyone alphabetically (the database orders them, the screen never re-sorts), has no sort controls, no colours, no averages and no comparisons, and its columns are plain counts: messages sent, stage moves, take-overs, sessions booked, sessions completed, no-shows recorded,
+  plus open leads as a snapshot of today. A counsellor sees only their own row ("What you did"). The data itself holds no score or rank, and tests check the order, the exact set of fields and the absence of ranking words.
+- **Who sees what.** Managers and admins see the whole business. Counsellors see the same sections over the leads they can already see (their own and the unassigned ones). The report runs with the caller's own rights (the database function is `security invoker`), so row-level security decides what is counted.
+  No phone numbers appear anywhere in Reports.
+- **Sample and simulated data** is counted and labelled: a note above the numbers says how many sample leads, simulated calls and simulated messages are in them (no switch to hide them).
+- **Worked out live, nothing stored** (migration `20261228000100_reports.sql`, one read-only function `report_summary`; no new tables). API: `GET /reports?from&to&courseId&source` (last 30 India days when no dates are given).
+- **Two things to know when reading it.** The funnel counts what leads *ever reached* (from the stage history), whereas the Lead sources screen counts leads *currently* Qualified or better, so the two can differ. "Admissions made" counts moves to Admitted in the period, whereas the funnel's Admitted
+  counts leads that arrived in the period and were admitted, so they can differ too; both are labelled. The people counts for sessions booked, completed and no-shows are read from the wording of the timeline entries that booking and closing write; a test books and closes sessions for real, so a change to that wording breaks the test rather than the numbers silently.
+- 232 API tests (19 new), 66 shared and 22 admin tests (7 new, for the period and date rules), all passing. Seen working in a real browser as a manager and as a counsellor: every headline, funnel, source, course, call, message and people number compared with a separately written database count; the periods and date errors (no request sent for a bad range);
+  the filters; an empty period; the banner; the alphabetical people table with no sort controls and no ranking words anywhere; the counsellor's own-row view and scope; and the phone layout. A phone-width fault (two side-by-side cards stretching the page) was found by that run and fixed.
+  Twenty-four rule breaks were tried on purpose and each is now caught by a test; three were first missed, which showed gaps in my tests (an admission outside the period, an unanswered call in the average length) and one change that turned out to be equivalent (a repeated filter).
+- Not built: fees or revenue (none are stored), comparison with the previous period, emailed or scheduled reports, CSV download, charts beyond the funnel bars, any per-person score.
+- Not verified: the migration has run only on plain Postgres with a small stand-in for Supabase, never on a real Supabase project, so row-level security with real Supabase roles is untested. The mock engine made no calls during the browser run (the clock was outside its call window), so calls and messages in that run were inserted directly; the time to first call was therefore only checked by the API tests.
+  Date boxes were checked in Chromium only.
+
 ## Built and tested (step 9: Lead sources)
 - **Lead sources screen** for managers and admins: a card per source with its kind, Sample and Off marks, default course, leads in the last 30 days, the share that reached Qualified or better, the last lead, and how the last 30 days of arrivals ended
   (new, already known, without a usable phone, refused for a wrong secret; counts only, never the posted details), plus the address to post to with a copy button and a "How to connect" note per kind (the Meta, WhatsApp and Google notes say they have not been tried against real accounts).
@@ -164,7 +184,7 @@ Last updated: 27 December 2026 (step 9).
 
 ## Not built yet
 Bolify-specific webhook (waiting on Bolify's details), the real WhatsApp provider,
-Reports, Live demo screen, sign-in screens.
+Live demo screen, Home, Automations, sign-in screens.
 
 ## Waiting on the owner
 Design images (screens are built from the written description until they arrive); WhatsApp provider (and its approved templates); Bolify API and webhook details; where the existing automation engine lives and its API.

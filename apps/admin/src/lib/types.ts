@@ -93,3 +93,25 @@ export interface SourceItem {
 /** Shown once, when a source is made or its secret is changed. */
 export interface SourceSecret { id: string; secret: string; address?: string | null }
 export interface ImportResult { created: number; duplicate: number; invalid: number; invalidRows: number[] }
+
+export interface FunnelRow { leads: number; qualified: number; booked: number; admitted: number }
+export interface SessionCounts { notClosed: number; completed: number; noShow: number; cancelled: number }
+export interface TeamRow {
+  id: string; name: string; role: 'admin' | 'manager' | 'counsellor'; isSample: boolean; suspended: boolean;
+  messagesSent: number; stageMoves: number; takeOvers: number; sessionsBooked: number; sessionsCompleted: number; noShows: number; openLeads: number;
+}
+export interface ReportData {
+  range: { from: string; to: string };
+  tiles: { newLeads: number; callsMade: number; callsAnswered: number; sessionsCompleted: number; admissions: number };
+  funnel: { arrived: number; aiCalling: number; qualified: number; counsellingBooked: number; admitted: number; lost: number; nurture: number };
+  bySource: ({ source: string } & FunnelRow)[];
+  byCourse: ({ id: string; code: string; name: string; active: boolean } & FunnelRow)[];
+  noCourse: FunnelRow | null;
+  calls: { total: number; answered: number; notAnswered: number; failed: number; inProgress: number; avgAnsweredSec: number | null;
+    outcomes: Record<string, number>; temperatures: Record<string, number>; firstCall: { leads: number; withoutCall: number; medianMinutes: number | null } };
+  messages: { byAutomation: number; byPerson: number; replies: number };
+  cycles: { started: number; stillOpen: number; replied: number; booked: number; silent: number; takenOver: number; stageChanged: number };
+  sessions: { counselling: SessionCounts; demo_lecture: SessionCounts };
+  team: TeamRow[];
+  notes: { sampleLeads: number; simulatedCalls: number; simulatedMessages: number };
+}

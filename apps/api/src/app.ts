@@ -8,6 +8,7 @@ import { capture } from './capture/controller';
 import { engineWebhook } from './hooks/controller';
 import { counselling } from './counselling/controller';
 import { courses } from './courses/controller';
+import { reports } from './reports/controller';
 import { followUps } from './follow-ups/controller';
 import { inbox } from './inbox/controller';
 import { callsRead } from './calls/read';
@@ -65,6 +66,8 @@ export function createApp() {
   app.use('/api/v1/calls', authenticate);
   app.use('/api/v1/follow-ups', authenticate);
   app.use('/api/v1/settings/*', authenticate);
+  app.use('/api/v1/reports', authenticate);
+  app.get('/api/v1/reports', reports.summary);
   app.use('/api/v1/courses/*', authenticate);
   app.use('/api/v1/courses', authenticate);
   app.use('/api/v1/batches/*', authenticate);
