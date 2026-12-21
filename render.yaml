@@ -8,8 +8,9 @@ services:
     runtime: node
     # Frankfurt is the closest Render region to the database (Supabase eu-west-1, Ireland).
     region: frankfurt
-    # Not the free plan: a free service goes to sleep after 15 minutes, and the worker (calls, WhatsApp) must keep running.
-    plan: starter
+    # FREE FOR TESTING. A free service goes to sleep after about 15 minutes without a visit, and the worker (calls, WhatsApp) only runs while it is awake.
+    # Fine while the engine and WhatsApp are simulated and there are no real leads. Before real leads arrive, change this to "starter" (always on).
+    plan: free
     # Only what the API needs: it, the shared package and the root tools (tsx runs the TypeScript directly, so it must be installed).
     buildCommand: npm ci --include=dev --workspace @crm/api --workspace @crm/shared --include-workspace-root
     startCommand: npm run start -w @crm/api
