@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowLeft, CalendarCheck, Eye, FileText, Hand, Languages, MessageCircle, Phone, PhoneCall, UserRound } from 'lucide-react';
+import { ArrowLeft, CalendarCheck, Eye, FileText, Hand, Languages, MessageCircle, Pencil, Phone, PhoneCall, UserPlus, UserRound } from 'lucide-react';
 import { api, ApiFailure } from '@/lib/api';
 import { CALL_STATUS_LABEL, OUTCOME_LABEL, TEMPLATE_LABEL, ago, fmtDate, fmtDateTime, fmtDuration, languageLabel, sourceLabel } from '@/lib/format';
 import type { Call, Cycle, Lead, LeadProfile, Message, Session, TimelineItem } from '@/lib/types';
@@ -10,6 +10,7 @@ import { MessageBubble } from './message-bubble';
 import { DayDots } from './day-dots';
 import { BookModal } from './session-dialogs';
 import { BOOKED_VIA, SessionActions, StateChip, stateOf, useCanAct } from './session-actions';
+import { AssignModal, EditLeadModal } from './lead-dialogs';
 import { Transcript } from './transcript';
 import { Avatar, Button, Card, EmptyState, ErrorNote, Modal, SampleBadge, SimulatedBadge, Skeleton, StageChip, TempChip, cx } from './ui';
 
@@ -25,6 +26,9 @@ export function LeadProfileScreen({ id }: { id: string }) {
   const [confirmTakeover, setConfirmTakeover] = useState(false);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [assigning, setAssigning] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const load = useCallback(() => {
     setError(null);
@@ -43,6 +47,15 @@ export function LeadProfileScreen({ id }: { id: string }) {
   const canTakeOver = !lead.takenOverBy && (me.role !== 'counsellor' || mine);
   const canReveal = lead.phoneMasked && me.role !== 'counsellor';
   const phone = revealed ?? lead.phone;
+  const isLead = me.role !== 'counsellor';                                   // managers and admins assign any lead
+  const canTake = me.role === 'counsellor' && !lead.ownerId;                  // a counsellor can only take an unowned lead
+  const canEdit = isLead || mine;
+  const take = async () => {
+    setBusy(true); setActionError(null); setNotice(null);
+    try { await api(`/leads/${id}/owner`, { method: 'POST', body: { ownerId: me.id } }); setNotice('This lead is now yours.'); load(); }
+    catch (e) { setActionError((e as Error).message); }
+    finally { setBusy(false); }
+  };
 
   const reveal = async () => {
     setRevealError(null);
@@ -75,12 +88,18 @@ export function LeadProfileScreen({ id }: { id: string }) {
           {revealError && <p role="alert" className="mt-2 text-sm text-hot">{revealError}</p>}
         </div>
         <div className="flex flex-col items-end gap-2">
-          {canTakeOver && <Button variant="primary" onClick={() => setConfirmTakeover(true)}><Hand size={16} /> Take over</Button>}
+          <div className="flex flex-wrap justify-end gap-2">
+            {canTake && <Button variant="primary" onClick={take} disabled={busy}><UserPlus size={16} /> Take this lead</Button>}
+            {isLead && <Button onClick={() => setAssigning(true)}><UserPlus size={16} /> Assign</Button>}
+            {canEdit && <Button onClick={() => setEditing(true)}><Pencil size={16} /> Edit details</Button>}
+            {canTakeOver && <Button variant="primary" onClick={() => setConfirmTakeover(true)}><Hand size={16} /> Take over</Button>}
+          </div>
           <p className="text-xs text-muted">Owner: <span className="font-medium text-ink">{lead.ownerName ?? 'Unassigned'}</span></p>
         </div>
       </div>
       {lead.takenOverBy && <div className="mt-4 flex items-center gap-2 rounded-xl bg-violet-soft px-4 py-3 text-sm text-violet">
         <Hand size={16} aria-hidden /><span><strong>{lead.takenOverByName ?? 'A person'}</strong> took over{lead.takenOverAt ? ` ${ago(lead.takenOverAt)}` : ''}. Automatic calls and WhatsApp messages to this lead have stopped.</span></div>}
+      {notice && <p role="status" className="mt-4 rounded-xl bg-good-soft px-4 py-3 text-sm text-good">{notice}</p>}
       {actionError && <div className="mt-4"><ErrorNote message={actionError} /></div>}
     </Card>
 
@@ -105,6 +124,9 @@ export function LeadProfileScreen({ id }: { id: string }) {
       </Card>
     </div>
 
+    {assigning && <AssignModal leads={[{ id: lead.id, name: lead.name, ownerId: lead.ownerId, takenOver: !!lead.takenOverBy }]} onClose={() => setAssigning(false)}
+      onDone={(r) => { setAssigning(false); setNotice(r.changed ? `Assigned to ${r.to}.` : `${r.to === 'the unassigned pool' ? 'Already unassigned' : 'Already with ' + r.to}. Nothing changed.`); load(); }} />}
+    {editing && <EditLeadModal lead={lead} onClose={() => setEditing(false)} onDone={() => { setEditing(false); setNotice('Details saved.'); load(); }} />}
     {confirmTakeover && <Modal title={`Take over ${lead.name}?`} onClose={() => !busy && setConfirmTakeover(false)}
       footer={<><Button onClick={() => setConfirmTakeover(false)} disabled={busy}>Cancel</Button><Button variant="primary" onClick={takeOver} disabled={busy}>{busy ? 'Taking over…' : 'Take over'}</Button></>}>
       Automatic calls and WhatsApp messages to this lead will stop, and the lead stays with you from here. This can't be undone from the app.

@@ -26,6 +26,8 @@ export interface TimelineItem { id: string; kind: string; actorName: string; tit
 export interface Session { id: string; kind: 'counselling' | 'demo_lecture'; startsAt: string; durationMin: number; status: string; bookedVia: string; simulated: boolean; note: string | null; counsellorId: string | null; counsellorName: string | null; courseName: string | null }
 export interface Cycle { startedAt: string; closedAt: string | null; closeReason: string | null; lastDaySent: number | null; repliedAt: string | null }
 export interface LeadProfile { lead: Lead; calls: Call[]; messages: Message[]; timeline: TimelineItem[]; sessions: Session[]; cycle: Cycle | null }
+export interface Assignee { id: string; name: string; role: string; isSample: boolean; atLimit: boolean }
+export interface AssignResult { changed: number; unchanged: number; blocked: number }
 export interface Filters { courses: { id: string; name: string; code: string }[]; people: { id: string; name: string; role: string }[] }
 
 export interface PipelineColumn { stage: StageId; total: number; cards: Lead[] }
@@ -122,7 +124,7 @@ export interface DemoScenario { id: string; label: string; detail: string }
 export interface DemoStatus { available: boolean; canStart: boolean; demoSpeed: boolean; workerRunning: boolean; scenarios: DemoScenario[] }
 export interface DemoStart { leadId: string; outcome: 'created' | 'duplicate' }
 
-export type NotificationKind = 'hot_lead' | 'lead_replied' | 'counselling_booked' | 'slot_change_requested' | 'handoff_failed';
+export type NotificationKind = 'hot_lead' | 'lead_replied' | 'counselling_booked' | 'slot_change_requested' | 'handoff_failed' | 'message_failed' | 'lead_assigned';
 export interface HomeNotification { id: string; kind: NotificationKind; title: string; body: string | null; createdAt: string; leadId: string | null; leadVisible: boolean }
 export interface HomeSession { id: string; kind: SessionKind; startsAt: string; durationMin: number; status: string; needsOutcome: boolean; simulated: boolean; leadId: string; leadName: string; leadIsSample: boolean; counsellorName: string | null }
 export interface HomeData {

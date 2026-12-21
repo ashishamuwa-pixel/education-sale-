@@ -2,12 +2,13 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Phone, Search, SearchX, Users } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Phone, Search, SearchX, UserPlus, Users } from 'lucide-react';
 import { STAGES } from '@crm/shared/stages';
 import { SOURCES } from '@crm/shared/domain';
 import { api } from '@/lib/api';
 import { OUTCOME_LABEL, ago, fmtDuration, sourceLabel } from '@/lib/format';
 import type { Filters, Lead, LeadList } from '@/lib/types';
+import { AssignModal } from './lead-dialogs';
 import { useMe } from './shell';
 import { Avatar, Button, Card, EmptyState, ErrorNote, SampleBadge, Skeleton, StageChip, TempChip, cx } from './ui';
 
@@ -28,6 +29,10 @@ export function LeadsScreen() {
   const [filters, setFilters] = useState<Filters | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState(params.q ?? '');
+  const [picked, setPicked] = useState<Map<string, Lead>>(new Map());   // the leads ticked on this page (managers and admins only)
+  const [assigning, setAssigning] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const canBulk = me.role !== 'counsellor';
 
   const toQuery = (p: Record<string, string>) => { const u = new URLSearchParams(); for (const k of PARAMS) if (p[k]) u.set(k, p[k]!); return u.toString(); };
   useEffect(() => {
@@ -54,6 +59,8 @@ export function LeadsScreen() {
 
   const clearAll = () => { setSearch(''); latest.current = fromUrl(new URLSearchParams()); setParams(latest.current); written.current.add(''); router.replace('/leads'); };
 
+  useEffect(() => { setPicked(new Map()); }, [params]);   // a new filter or page starts a fresh selection
+  const toggle = useCallback((l: Lead) => setPicked((m) => { const n = new Map(m); if (n.has(l.id)) n.delete(l.id); else n.set(l.id, l); return n; }), []);
   const query = useMemo(() => toQuery(params), [params]);
   const load = useCallback(() => {
     setError(null);
@@ -62,6 +69,7 @@ export function LeadsScreen() {
   useEffect(load, [load]);
   useEffect(() => { api<Filters>('/leads/filters').then(setFilters).catch(() => undefined); }, []);
 
+  const allOnPage = !!data && data.items.length > 0 && data.items.every((l) => picked.has(l.id));
   const hasFilter = PARAMS.some((k) => k !== 'page' && params[k]);
   const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
   const page = Number(params.page) || 1;
@@ -100,6 +108,12 @@ export function LeadsScreen() {
         {hasFilter && <Button variant="ghost" size="sm" onClick={clearAll}>Clear filters</Button>}
       </div>
 
+      {notice && <p role="status" className="border-b border-line bg-good-soft px-4 py-2.5 text-sm text-good">{notice}</p>}
+      {canBulk && picked.size > 0 && <div className="flex flex-wrap items-center gap-2 border-b border-line bg-brand-soft/50 px-4 py-2.5 text-sm">
+        <span className="font-medium">{picked.size} selected</span>
+        <Button size="sm" variant="primary" onClick={() => setAssigning(true)}><UserPlus size={14} /> Assign to…</Button>
+        <Button size="sm" variant="ghost" onClick={() => setPicked(new Map())}>Clear selection</Button>
+        {picked.size >= 100 && <span className="text-xs text-muted">That is the most you can assign at once.</span>}</div>}
       {error ? <div className="p-4"><ErrorNote message={error} onRetry={load} /></div>
         : !data ? <div className="space-y-3 p-4">{Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-14" />)}</div>
         : data.items.length === 0 ? (hasFilter
@@ -109,11 +123,12 @@ export function LeadsScreen() {
           <div className="hidden overflow-x-auto md:block">
             <table className="w-full text-left text-sm">
               <thead className="text-xs uppercase tracking-wide text-faint"><tr className="border-b border-line">
+                {canBulk && <th scope="col" className="w-10 px-3 py-3"><input type="checkbox" aria-label="Select all leads on this page" checked={allOnPage} onChange={() => setPicked(allOnPage ? new Map() : new Map(data.items.slice(0, 100).map((l) => [l.id, l])))} /></th>}
                 {['Lead', 'Stage', 'Temperature', 'Source', 'Owner', 'Last call', 'Next step', 'Activity'].map((h) => <th key={h} scope="col" className={cx('px-3 py-3 font-medium whitespace-nowrap', h === 'Next step' && 'hidden 2xl:table-cell')}>{h}</th>)}</tr></thead>
-              <tbody>{data.items.map((l) => <Row key={l.id} lead={l} />)}</tbody>
+              <tbody>{data.items.map((l) => <Row key={l.id} lead={l} pick={canBulk ? { on: picked.has(l.id), toggle } : undefined} />)}</tbody>
             </table>
           </div>
-          <ul className="divide-y divide-line md:hidden">{data.items.map((l) => <CardRow key={l.id} lead={l} />)}</ul>
+          <ul className="divide-y divide-line md:hidden">{data.items.map((l) => <CardRow key={l.id} lead={l} pick={canBulk ? { on: picked.has(l.id), toggle } : undefined} />)}</ul>
           <div className="flex items-center justify-between border-t border-line px-4 py-3 text-sm text-muted">
             <span>Page {page} of {pages}</span>
             <div className="flex gap-2">
@@ -123,6 +138,14 @@ export function LeadsScreen() {
           </div>
         </>}
     </Card>
+    {assigning && <AssignModal leads={[...picked.values()].map((l) => ({ id: l.id, name: l.name, ownerId: l.ownerId, takenOver: !!l.takenOverBy }))} onClose={() => setAssigning(false)}
+      onDone={(r) => {
+        setAssigning(false); setPicked(new Map());
+        const parts = [r.changed ? `Assigned ${r.changed} ${r.changed === 1 ? 'lead' : 'leads'} to ${r.to}.` : `Nothing was changed.`];
+        if (r.unchanged) parts.push(`${r.unchanged} already ${r.unchanged === 1 ? 'was' : 'were'} there.`);
+        if (r.blocked) parts.push(`${r.blocked} could not be moved (a person has taken over the chat, or the lead is no longer available).`);
+        setNotice(parts.join(' ')); load();
+      }} />}
   </div>;
 }
 
@@ -141,11 +164,15 @@ const lastCall = (l: Lead) => l.lastCallAt
       <span className="whitespace-nowrap text-xs text-muted">{ago(l.lastCallAt)}{l.lastCallDurationSec ? ` · ${fmtDuration(l.lastCallDurationSec)}` : ''}{l.callAttempts > 1 ? ` · try ${l.callAttempts}` : ''}</span></>
   : <span className="text-faint">{l.callAttempts ? `${l.callAttempts} tries, no answer` : 'No call yet'}</span>;
 
-function Row({ lead: l }: { lead: Lead }) {
+type Pick = { on: boolean; toggle: (l: Lead) => void };
+const Tick = ({ lead, pick }: { lead: Lead; pick: Pick }) => <input type="checkbox" aria-label={`Select ${lead.name}`} checked={pick.on} onChange={() => pick.toggle(lead)} onClick={(e) => e.stopPropagation()} />;
+
+function Row({ lead: l, pick }: { lead: Lead; pick?: Pick }) {
   const router = useRouter();
   const owner = l.takenOverByName ? <span title="A person has taken over">{l.takenOverByName} <span className="text-xs text-violet">(took over)</span></span> : l.ownerName ?? <span className="text-faint">Unassigned</span>;
   // The whole row opens the lead; the name is still a real link, so the keyboard and "open in new tab" work.
   return <tr onClick={() => router.push(`/leads/${l.id}`)} className="cursor-pointer border-b border-line/70 last:border-0 hover:bg-brand-soft/30">
+    {pick && <td className="px-3 py-3" onClick={(e) => e.stopPropagation()}><Tick lead={l} pick={pick} /></td>}
     <td className="px-3 py-3"><Link href={`/leads/${l.id}`} className="block"><LeadName lead={l} /></Link></td>
     <td className="px-3 py-3"><StageChip stage={l.stage} /></td>
     <td className="px-3 py-3"><TempChip temperature={l.temperature} /></td>
@@ -156,8 +183,8 @@ function Row({ lead: l }: { lead: Lead }) {
     <td className="whitespace-nowrap px-3 py-3 text-muted">{ago(l.lastActivityAt)}</td>
   </tr>;
 }
-function CardRow({ lead: l }: { lead: Lead }) {
-  return <li><Link href={`/leads/${l.id}`} className="block space-y-2 p-4 hover:bg-brand-soft/30">
+function CardRow({ lead: l, pick }: { lead: Lead; pick?: Pick }) {
+  return <li className="flex items-start">{pick && <span className="pl-4 pt-5"><Tick lead={l} pick={pick} /></span>}<Link href={`/leads/${l.id}`} className="block min-w-0 flex-1 space-y-2 p-4 hover:bg-brand-soft/30">
     <LeadName lead={l} />
     <div className="flex flex-wrap items-center gap-2"><StageChip stage={l.stage} /><TempChip temperature={l.temperature} /><span className="text-xs text-muted">{ago(l.lastActivityAt)}</span></div>
   </Link></li>;

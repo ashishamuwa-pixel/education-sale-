@@ -1,0 +1,108 @@
+'use client';
+import { useEffect, useState } from 'react';
+import { TriangleAlert } from 'lucide-react';
+import { LANGUAGES } from '@crm/shared/domain';
+import { emailProblem, personNameProblem } from '@crm/shared/team';
+import { api } from '@/lib/api';
+import type { Assignee, AssignResult, Filters } from '@/lib/types';
+import { SampleBadge, Button, Modal } from './ui';
+
+const FIELD = 'h-10 w-full rounded-xl border border-line bg-white px-3 text-sm text-ink outline-none focus:border-brand disabled:bg-slate-50 disabled:text-muted';
+const LABEL = 'mb-1 block text-xs font-medium text-ink';
+const errText = (e: unknown) => (e instanceof Error ? e.message : 'Something went wrong. Please try again.');
+const POOL = '__pool__';
+
+export interface LeadRef { id: string; name: string; ownerId: string | null; takenOver?: boolean }
+
+/**
+ * Picks who a lead (or several leads) should go to. Managers and admins only: the server refuses everyone else.
+ * Shows a warning, never a count, when a person is already at the business's open-lead limit; choosing them is still allowed.
+ */
+export function AssignModal({ leads, onClose, onDone }: { leads: LeadRef[]; onClose: () => void; onDone: (r: AssignResult & { to: string }) => void }) {
+  const [people, setPeople] = useState<Assignee[] | null>(null);
+  const [choice, setChoice] = useState<string>('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const one = leads.length === 1 ? leads[0]! : null;
+  const lockedPool = !!one?.takenOver;   // a chat a person has taken over cannot go back to the pool
+  useEffect(() => { api<{ people: Assignee[] }>('/leads/assignees').then((r) => setPeople(r.people)).catch((e) => setError(errText(e))); }, []);
+
+  const picked = people?.find((p) => p.id === choice) ?? null;
+  const submit = async () => {
+    if (!choice) { setError('Pick a person first.'); return; }
+    setBusy(true); setError(null);
+    const ownerId = choice === POOL ? null : choice;
+    try {
+      const to = picked?.name ?? 'the unassigned pool';
+      if (one) { const r = await api<{ changed: boolean }>(`/leads/${one.id}/owner`, { method: 'POST', body: { ownerId } }); onDone({ changed: r.changed ? 1 : 0, unchanged: r.changed ? 0 : 1, blocked: 0, to }); }
+      else onDone({ ...(await api<AssignResult>('/leads/assign', { method: 'POST', body: { leadIds: leads.map((l) => l.id), ownerId } })), to });
+    } catch (e) { setError(errText(e)); setBusy(false); }
+  };
+  const title = one ? `Assign ${one.name}` : `Assign ${leads.length} leads`;
+  return <Modal title={title} onClose={() => !busy && onClose()}
+    footer={<><Button onClick={onClose} disabled={busy}>Cancel</Button><Button variant="primary" onClick={submit} disabled={busy || !people}>{busy ? 'Assigning…' : 'Assign'}</Button></>}>
+    <fieldset className="space-y-1" disabled={busy}>
+      <legend className="mb-2 text-xs font-medium text-ink">Who should own {one ? 'this lead' : 'these leads'}?</legend>
+      {!people && !error && <p>Loading people…</p>}
+      <div className="max-h-[55vh] space-y-1 overflow-y-auto pr-1">
+        {people?.map((p) => <label key={p.id} className="flex cursor-pointer items-start gap-3 rounded-xl border border-line px-3 py-2 has-[:checked]:border-brand has-[:checked]:bg-brand-soft/40">
+          <input type="radio" name="owner" className="mt-1" value={p.id} checked={choice === p.id} onChange={() => setChoice(p.id)} />
+          <span className="min-w-0 flex-1"><span className="flex flex-wrap items-center gap-2 text-sm text-ink">{p.name}{p.isSample && <SampleBadge label="Sample" />}<span className="text-xs capitalize text-muted">{p.role}</span></span>
+            {p.atLimit && <span className="mt-0.5 flex items-center gap-1 text-xs text-warm"><TriangleAlert size={12} aria-hidden /> Already at the open-lead limit. You can still assign.</span>}
+            {one?.ownerId === p.id && <span className="text-xs text-muted">Owns this lead now</span>}</span></label>)}
+        {people && <label className={`flex items-start gap-3 rounded-xl border border-line px-3 py-2 has-[:checked]:border-brand has-[:checked]:bg-brand-soft/40 ${lockedPool ? 'opacity-60' : 'cursor-pointer'}`}>
+          <input type="radio" name="owner" className="mt-1" value={POOL} checked={choice === POOL} disabled={lockedPool} onChange={() => setChoice(POOL)} />
+          <span className="text-sm text-ink">Nobody (unassigned pool)<span className="block text-xs text-muted">{lockedPool ? 'A person took over this chat, so it has to stay with a person.' : 'Any counsellor can then take the lead.'}</span></span></label>}
+      </div>
+    </fieldset>
+    {error && <p role="alert" className="mt-3 text-sm text-hot">{error}</p>}
+    {!one && <p className="mt-3 text-xs text-muted">Chats a person has taken over cannot go to the pool. Booked counselling sessions stay with the counsellor they were booked with.</p>}
+  </Modal>;
+}
+
+/** Edits a lead's name, email, language and course. The phone number is deliberately not here. */
+export function EditLeadModal({ lead, onClose, onDone }: {
+  lead: { id: string; name: string; email: string | null; language: string | null; courseId: string | null; courseName: string | null };
+  onClose: () => void; onDone: () => void;
+}) {
+  const [name, setName] = useState(lead.name);
+  const [email, setEmail] = useState(lead.email ?? '');
+  const [language, setLanguage] = useState(lead.language ?? '');
+  const [courseId, setCourseId] = useState(lead.courseId ?? '');
+  const [courses, setCourses] = useState<Filters['courses']>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [field, setField] = useState<string | null>(null);
+  useEffect(() => { api<Filters>('/leads/filters').then((f) => setCourses(f.courses)).catch(() => undefined); }, []);
+
+  const submit = async () => {
+    const bad = personNameProblem(name) ? ['name', personNameProblem(name)!] as const : email.trim() && emailProblem(email) ? ['email', emailProblem(email)!] as const : null;
+    if (bad) { setField(bad[0]); setError(bad[1]); return; }
+    setBusy(true); setError(null); setField(null);
+    try { await api(`/leads/${lead.id}`, { method: 'PUT', body: { name, email, language: language || null, courseId: courseId || null } }); onDone(); }
+    catch (e) { setError(errText(e)); setField((e as { field?: string }).field ?? null); setBusy(false); }
+  };
+  // A course that has since been switched off stays choosable for this lead, so saving other details never forces a change.
+  const hasCurrent = !lead.courseId || courses.some((c) => c.id === lead.courseId);
+  return <Modal title={`Edit ${lead.name}`} onClose={() => !busy && onClose()}
+    footer={<><Button onClick={onClose} disabled={busy}>Cancel</Button><Button variant="primary" onClick={submit} disabled={busy}>{busy ? 'Saving…' : 'Save'}</Button></>}>
+    <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
+      <div><label className={LABEL} htmlFor="ed-name">Name</label>
+        <input id="ed-name" className={FIELD} value={name} maxLength={80} onChange={(e) => setName(e.target.value)} aria-invalid={field === 'name'} /></div>
+      <div><label className={LABEL} htmlFor="ed-email">Email (optional)</label>
+        <input id="ed-email" type="email" className={FIELD} value={email} maxLength={200} onChange={(e) => setEmail(e.target.value)} aria-invalid={field === 'email'} /></div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div><label className={LABEL} htmlFor="ed-lang">Language</label>
+          <select id="ed-lang" className={FIELD} value={language} onChange={(e) => setLanguage(e.target.value)}>
+            <option value="">Not known</option>{LANGUAGES.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}</select></div>
+        <div><label className={LABEL} htmlFor="ed-course">Course</label>
+          <select id="ed-course" className={FIELD} value={courseId} onChange={(e) => setCourseId(e.target.value)}>
+            <option value="">No course</option>{!hasCurrent && <option value={lead.courseId!}>{lead.courseName ?? 'Current course'} (switched off)</option>}
+            {courses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
+      </div>
+      <p className="text-xs text-muted">The phone number can't be changed here. If this lead was already handed to the automation engine, it keeps the language and course it was given; the changes apply to this app only.</p>
+      {error && <p role="alert" className="text-sm text-hot">{error}</p>}
+      <button type="submit" className="hidden" aria-hidden tabIndex={-1} />
+    </form>
+  </Modal>;
+}

@@ -83,14 +83,15 @@ describe('secrets and the capture function', () => {
     await expect(asCaller(claims(w.people.c1!.id), (tx) => tx.query('select * from public.capture_events'))).rejects.toThrow(/permission denied/);
     expect((await asCaller(claims(w.people.c1!.id), (tx) => tx.query('select * from public.audit_events'))).rows).toHaveLength(0);
   });
-  it('lets a counsellor change only their own leads, and never reassign or score them', async () => {
+  it('lets a counsellor move only their own leads (through the checked function), and never write, reassign or score them directly', async () => {
     const mine = (await admin.query(`select id from public.leads where business_id = $1 and owner_id = $2 limit 1`, [w.businessId, w.people.c1!.id])).rows[0];
     const theirs = (await admin.query(`select id from public.leads where business_id = $1 and owner_id = $2 limit 1`, [w.businessId, w.people.c2!.id])).rows[0];
-    const upd = (id: string) => asCaller(claims(w.people.c1!.id), (tx) => tx.query(`update public.leads set stage = 'qualified' where id = $1`, [id])).then((r) => r.rowCount);
-    expect(await upd(mine.id)).toBe(1);
-    expect(await upd(theirs.id)).toBe(0);
-    await expect(asCaller(claims(w.people.c1!.id), (tx) => tx.query(`update public.leads set owner_id = $2 where id = $1`, [mine.id, w.people.c2!.id]))).rejects.toThrow(/permission denied/);
-    await expect(asCaller(claims(w.people.c1!.id), (tx) => tx.query(`update public.leads set temperature = 'hot' where id = $1`, [mine.id]))).rejects.toThrow(/permission denied/);
+    const move = (id: string) => asCaller(claims(w.people.c1!.id), (tx) => tx.query(`select public.move_lead_stage($1, 'qualified')`, [id]));
+    await move(mine.id);
+    await expect(move(theirs.id)).rejects.toThrow();
+    // Every direct write to a lead is refused: they all go through functions that check who is asking and leave a history line.
+    for (const set of [`stage = 'qualified'`, `owner_id = '${w.people.c2!.id}'`, `temperature = 'hot'`, `customer_name = 'Renamed Directly'`, `email = 'x@example.test'`, `course_id = null`, `next_step = 'x'`])
+      await expect(asCaller(claims(w.people.c1!.id), (tx) => tx.query(`update public.leads set ${set} where id = $1`, [mine.id])), set).rejects.toThrow(/permission denied/);
     const t = await admin.query(`select title, actor_name from public.timeline_events where lead_id = $1 and kind = 'stage'`, [mine.id]);
     expect(t.rows[0]).toMatchObject({ title: 'Moved to Qualified', actor_name: 'Sample c1' });
   });
