@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 30 December 2026 (step 12).
+Last updated: 31 December 2026 (step 13).
 
 ## Built and tested (step 1: schema and capture)
 - Database: businesses (with call window, retry rules, demo speed, footer text), people (admin, manager, counsellor), courses,
@@ -94,6 +94,21 @@ Last updated: 30 December 2026 (step 12).
   A review while testing found one real slip in my own work (the API answered `days` with the list of follow-up days instead of the period asked for); it is fixed and now has a test.
 - Not built: a human to-do list of follow-ups (planned with Counselling), editing the cycle's timing, pausing one lead's cycle, an export.
 - Not verified: the migrations have run only on plain Postgres with a small stand-in for Supabase, never on a real Supabase project. The expected times were checked against the shared schedule code, not against a live engine.
+
+## Built and tested (step 13: Automations)
+- **Automations screen.** One place to see, and for admins to change, the rules the automation follows. **Calling hours** (start and end, India time, between 9:00 am and 9:00 pm, at least one hour long), **First call** (0 to 30 minutes after the lead arrives) and **If nobody picks up** (1 to 5 retries after the first call, spread over 1 to 168 hours).
+  Below them a plain-words summary and a worked example ("a lead arrives at 10:00 am": first call 10:02 am, retries on Day 2 at 9:00 am, Day 2 at 6:02 pm, Day 3 at 10:02 am) that follows every edit and uses the same timing code as the engine. The follow-up days (1, 3, 7, 15, 21), the 3-day silence close, the three languages and "reply 1 or 2" are shown as fixed rules and cannot be edited here.
+  Demo speed moved onto this page too (same switch and "are you sure" as on Follow-ups). Managers and admins also see an **Engine** card: simulated or live for the engine and for WhatsApp, hand-overs waiting, hand-overs that failed (counts only, refreshed every 30 seconds).
+- **Who can do what.** Only admins change the rules. Managers and counsellors see them read-only, with a notice. Managers and admins change demo speed. Counsellors do not see the Engine card.
+- **How a change is made.** One database function, `save_automation_settings`, checks every value again (the screen and API use the same check from `@crm/shared`, and a test keeps all three in step), saves the three groups together, and writes one audit line with only what changed ("Calling hours 09:00-20:00 to 10:00-19:00; Retries 3 to 4"). Saving the same values changes nothing and logs nothing.
+  A confirmation lists each change first. **The direct-edit door is closed:** the app's users can no longer write the calling hours, first-call delay, retry columns or demo speed straight into the table (migration `20261231000100_automations.sql`); every change goes through an audited function.
+- **Who it reaches.** A lead handed to the engine after a change carries the new rules; a lead already with the engine keeps the ones it started with (seen in a real run, and tested).
+- **Retries are "after the first call".** The screen says so: 3 retries means 4 calls in all. This is still an interpretation of the brief's "up to 3 times over 2 days" and is waiting for the owner to confirm.
+- 297 API tests (18 new), 62 admin tests (13 new), 66 shared tests, all passing. Seen working in a real browser as admin, manager, counsellor and on a 390 px phone (46 checks): the stored rules shown, the example worked out by hand and matched after an edit, the confirmation listing each change, cancel saving nothing,
+  the saved rules and the audit line read back from the database, a reload keeping the rules, a new lead captured afterwards handed over with the new rules while earlier leads kept the old, each bad value refused in words with Save off, defaults restored through the screen, demo speed switched on and off and logged, read-only views for manager and counsellor, the Engine card matching the database (1 waiting, 2 failed), no sideways scrolling and no console errors.
+  Forty-one rule breaks were tried on purpose; seven were first missed. Two real gaps now have tests (a change to only the end of the hours, hand-over counts asked for straight through the database by a counsellor). Three are equivalent because the table's own checks already refuse delay 31, 6 retries and 169 hours; the function's checks are a second lock.
+- Not built: lead sharing (round-robin, open-lead limit), the footer line editor, changing the fixed follow-up days or languages, per-source or per-course rules, a history screen for rule changes (the audit lines exist), alerts when hand-overs fail beyond the existing notification.
+- Not verified: the migration has run only on plain Postgres with a small stand-in for Supabase, never on a real Supabase project, so the closed direct-edit door was tested with the app's own database role, not with real Supabase roles. With a real engine, whether it honours the retry and window rules the CRM sends depends on that engine.
 
 ## Built and tested (step 12: Home)
 - **Home screen** (first screen after sign-in). A greeting by India time with the first name only and today's India date; a note when the numbers include sample or simulated data; five tiles that are plain links (New leads today, Hot leads waiting, Sessions today, Waiting for a reply, Sessions to close);
@@ -215,7 +230,7 @@ Last updated: 30 December 2026 (step 12).
 
 ## Not built yet
 Bolify-specific webhook (waiting on Bolify's details), the real WhatsApp provider,
-Automations, sign-in screens, alerts outside the app.
+Sign-in screens, alerts outside the app, lead-sharing settings, a footer editor.
 
 ## Waiting on the owner
 Design images (screens are built from the written description until they arrive); WhatsApp provider (and its approved templates); Bolify API and webhook details; where the existing automation engine lives and its API.

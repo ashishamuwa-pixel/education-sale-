@@ -13,6 +13,7 @@ import { followUps } from './follow-ups/controller';
 import { inbox } from './inbox/controller';
 import { callsRead } from './calls/read';
 import { demo } from './demo/controller';
+import { automations } from './automations/controller';
 import { home } from './home/controller';
 import { dev } from './dev/controller';
 import { leads } from './leads/controller';
@@ -68,6 +69,9 @@ export function createApp() {
   app.use('/api/v1/calls', authenticate);
   app.use('/api/v1/follow-ups', authenticate);
   app.use('/api/v1/settings/*', authenticate);
+  app.use('/api/v1/automations', authenticate);
+  app.get('/api/v1/automations', automations.get);
+  app.put('/api/v1/automations', automations.save);
   app.use('/api/v1/home', authenticate);
   app.get('/api/v1/home', home.summary);
   app.use('/api/v1/notifications/*', authenticate);

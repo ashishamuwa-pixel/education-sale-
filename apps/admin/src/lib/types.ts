@@ -134,3 +134,13 @@ export interface HomeData {
   automation: { callsMade: number; callsAnswered: number; messagesSent: number; cyclesRunning: number } | null;
   notes: { sampleLeads: number; simulatedCalls: number; simulatedMessages: number };
 }
+
+export interface AutomationRulesData { callWindow: { start: string; end: string }; firstCallDelayMinutes: number; retries: { max: number; spanHours: number } }
+export interface AutomationsData {
+  settings: AutomationRulesData & { demoSpeed: boolean };
+  fixed: { followUpDays: number[]; silenceCloseDays: number; languages: string[] };
+  canEdit: boolean;
+  canChangeSpeed: boolean;
+  /** Managers and admins only. */
+  engine: { engine: 'simulated' | 'live'; whatsapp: 'simulated' | 'live'; handoffs: { waiting: number; failed: number } } | null;
+}
