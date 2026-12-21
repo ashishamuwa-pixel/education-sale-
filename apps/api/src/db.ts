@@ -4,7 +4,8 @@ import { env } from './env';
 let pool: pg.Pool | undefined;
 export const getPool = () => {
   if (!pool) {
-    pool = new pg.Pool({ connectionString: env().DATABASE_URL, max: 10 });
+    // A database that cannot be reached must fail within seconds with a readable error in the log, not leave every screen waiting forever.
+    pool = new pg.Pool({ connectionString: env().DATABASE_URL, max: 10, connectionTimeoutMillis: 10_000 });
     // An idle connection the database closed must not crash the server: the pool replaces it on the next query.
     pool.on('error', (e) => console.error(JSON.stringify({ level: 'error', message: 'idle database connection lost: ' + e.message })));
   }
