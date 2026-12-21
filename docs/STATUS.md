@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 31 December 2026 (step 14).
+Last updated: 31 December 2026 (step 15).
 
 ## Built and tested (step 1: schema and capture)
 - Database: businesses (with call window, retry rules, demo speed, footer text), people (admin, manager, counsellor), courses,
@@ -94,6 +94,17 @@ Last updated: 31 December 2026 (step 14).
   A review while testing found one real slip in my own work (the API answered `days` with the list of follow-up days instead of the period asked for); it is fixed and now has a test.
 - Not built: a human to-do list of follow-ups (planned with Counselling), editing the cycle's timing, pausing one lead's cycle, an export.
 - Not verified: the migrations have run only on plain Postgres with a small stand-in for Supabase, never on a real Supabase project. The expected times were checked against the shared schedule code, not against a live engine.
+
+## Built and tested (step 15: Team screen)
+- **Team** in the sidebar (admins and managers; counsellors do not see it, and opening `/team` directly gives a plain notice). The list shows each person's name, role, whether they are switched off, and when they were added, alphabetically. No counts, results or anything that compares people; no email addresses (those live only in Supabase and never reach the browser). A box at the bottom explains what each role can do.
+- **Admins can:** add a person (name, email, role: an invitation email lets them choose their own password), rename, change a role, switch off and on, and send a new password link. Managers see the list read-only. Nobody is ever deleted.
+- **Rules the database holds** (migration `20261231000200_team.sql`; the screen only mirrors them): only an admin changes anything; nobody changes their own role or switches themselves off; the business always keeps an active admin (team changes take turns on the business row, so two admins demoting or switching each other off at the same moment cannot both succeed, tested with two real simultaneous transactions); a person in another business can never be touched; same-value changes do nothing and write no audit line. Every change writes one audit line with a name and role, never an email address. Direct writes to the people table are still closed.
+- **Switching off** takes effect at once (the person gets the same "not set up" card as someone who was never added). Their leads stay with them and managers and admins can still see them; nobody new is assigned to them (round-robin skips them). The dialog says how many open leads they hold. Moving leads to someone else belongs to the later "assign an owner" step.
+- **Invitations from the screen** need `SUPABASE_SERVICE_ROLE_KEY` (and `SUPABASE_URL`) on the **API server only**. Without it the screen says so and points to `npm run add-person`, and everything else still works. At most 30 invitation emails an hour for the business. If the invitation goes out but the profile cannot be saved, the invitation is withdrawn. "Send password link" looks the address up on the server and never sends it to the browser. The Supabase calls are shared with `add-person` (`apps/api/src/team/supabase.ts`).
+- 23 new API tests, 3 new shared tests, 1 new admin test (349 API, 98 admin, 69 shared, all passing). Seen working in Chromium against the stand-in sign-in service (45 checks): the first admin sees only themselves with no role or switch-off buttons on their own row; adding a person by keyboard (typing keeps focus); a duplicate email refused in words; the new counsellor choosing a password, signing in and not seeing Team; a role change showing up for them with no sign-out; a manager seeing the list read-only; rename (Enter saves); the password link email sent from the server; switching off cutting access at once and switching on restoring it; sample people marked Sample, with no password-link button; the open-leads warning; alphabetical order; a 390 px phone with no sideways scrolling; no console errors. The audit lines were read back from the database.
+  Thirty-two rule breaks were tried on purpose. Two were first missed and now have tests: the database's own name and role checks when adding a person (the API checks first, so nothing exercised them), and the email being trimmed and lowercased before it is sent (the stand-in lowercases it itself, so the test now records what the API sends). One break attempt of mine did nothing, so I redid it as two real ones (the key appearing in an error message), and the tests now also check the key never shows up when Supabase is down. All are caught.
+- **Not verified:** against a real Supabase project (the same stand-in as step 14; real Supabase may word errors differently or limit emails). The invitation and password-link emails and their redirect address (`ADMIN_URL/reset-password`) need the owner's Supabase checklist from step 14.
+- **Not built:** changing someone's email address, deleting people, moving a switched-off person's leads (the "assign an owner" step), per-person permissions, signing a switched-off person out of Supabase itself (they lose all access in the CRM at once, and their sign-in expires within the hour), multi-factor sign-in.
 
 ## Built and tested (step 14: Real sign-in)
 - **Sign in with email and password** through Supabase Auth's own web endpoints (no extra library). A **Stay signed in on this device** box: ticked keeps the sign-in on this device (until you sign out), unticked keeps it in this browser tab only. The access token lasts about an hour and is renewed quietly a minute before it ends; two tabs renewing at once make only one request (a browser lock), because Supabase's refresh tokens work once. If renewal fails the person lands on the sign-in page with "Your sign-in ended" and, after signing in again, returns to the page they were on.
@@ -251,7 +262,7 @@ Last updated: 31 December 2026 (step 14).
 
 ## Not built yet
 Bolify-specific webhook (waiting on Bolify's details), the real WhatsApp provider,
-a Team screen (invite, change role, switch off), alerts outside the app, lead-sharing settings, a footer editor.
+alerts outside the app, lead-sharing settings, a footer editor.
 
 ## Waiting on the owner
 Design images (screens are built from the written description until they arrive); a real Supabase project, and which token kind it uses; WhatsApp provider (and its approved templates); Bolify API and webhook details; where the existing automation engine lives and its API.

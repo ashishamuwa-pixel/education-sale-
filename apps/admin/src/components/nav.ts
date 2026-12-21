@@ -1,7 +1,7 @@
-import { BarChart3, CalendarCheck, CalendarClock, GraduationCap, House, Inbox, Kanban, PhoneCall, Plug, Radio, Users, Zap, type LucideIcon } from 'lucide-react';
+import { BarChart3, CalendarCheck, CalendarClock, GraduationCap, House, Inbox, Kanban, PhoneCall, Plug, Radio, UserCog, Users, Zap, type LucideIcon } from 'lucide-react';
 
 /** The sidebar, in the order from the brief. `built` is false for screens that come in later steps: they open a clear "not built yet" page. */
-export const NAV: { href: string; label: string; icon: LucideIcon; built: boolean; blurb: string; /** Shown only while the engine and WhatsApp are simulated. */ demoOnly?: boolean }[] = [
+export const NAV: { href: string; label: string; icon: LucideIcon; built: boolean; blurb: string; /** Shown only while the engine and WhatsApp are simulated. */ demoOnly?: boolean; /** Shown only to these roles. */ roles?: ('admin' | 'manager' | 'counsellor')[] }[] = [
   { href: '/live-demo', label: 'Live demo', icon: Radio, built: true, blurb: 'Send a made-up lead in and watch the whole flow.', demoOnly: true },
   { href: '/', label: 'Home', icon: House, built: true, blurb: 'Today at a glance: new leads, hot leads, sessions today.' },
   { href: '/pipeline', label: 'Pipeline', icon: Kanban, built: true, blurb: 'Leads as cards in their stages, from New lead to Admitted.' },
@@ -14,4 +14,5 @@ export const NAV: { href: string; label: string; icon: LucideIcon; built: boolea
   { href: '/courses', label: 'Courses', icon: GraduationCap, built: true, blurb: 'The courses and their batches.' },
   { href: '/lead-sources', label: 'Lead sources', icon: Plug, built: true, blurb: 'Where leads come from, with each source\'s address and secret.' },
   { href: '/reports', label: 'Reports', icon: BarChart3, built: true, blurb: 'What was done and what came of it. Shows work done, never a ranking of people.' },
+  { href: '/team', label: 'Team', icon: UserCog, built: true, blurb: 'The people who can sign in, and what each may do.', roles: ['admin', 'manager'] },
 ];

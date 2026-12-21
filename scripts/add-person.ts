@@ -9,6 +9,7 @@
  * default http://localhost:3000). That address must be in the Supabase project's allowed redirect addresses. Nothing secret is printed.
  */
 import pg from 'pg';
+import { SupabaseError, inviteByEmail, withdrawUser, type SupabaseAdmin } from '../apps/api/src/team/supabase';
 
 export const ROLES = ['admin', 'manager', 'counsellor'] as const;
 export interface AddPersonInput { email: string; name: string; role: (typeof ROLES)[number]; businessName?: string }
@@ -38,17 +39,10 @@ export async function addPerson(raw: Partial<AddPersonInput>, e: AddPersonEnv): 
   if (real.length === 1 && i.businessName && i.businessName !== real[0]!.name) throw new AddPersonError(`The real business already exists as "${real[0]!.name}". Leave --business-name off.`);
 
   // 2. Invite: Supabase creates the account and emails a link where the person chooses their own password.
-  const base = e.supabaseUrl.replace(/\/+$/, '');
-  let res: Response;
-  try {
-    res = await f(`${base}/auth/v1/invite?redirect_to=${encodeURIComponent(e.adminUrl.replace(/\/+$/, '') + '/reset-password')}`, {
-      method: 'POST', headers: { apikey: e.serviceKey, Authorization: `Bearer ${e.serviceKey}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ email: i.email }),
-    });
-  } catch { throw new AddPersonError('Could not reach Supabase. Nothing was changed.'); }
-  const body = (await res.json().catch(() => ({}))) as { id?: string; error_code?: string };
-  if (res.status === 422 && body.error_code === 'email_exists') throw new AddPersonError('That email already has an account. Nothing was changed.');
-  if (!res.ok || !body.id) throw new AddPersonError(`Supabase refused the invite (status ${res.status}${body.error_code ? ', ' + body.error_code : ''}). Nothing was changed.`);
-  const userId = body.id;
+  const sb: SupabaseAdmin = { url: e.supabaseUrl, serviceKey: e.serviceKey, adminUrl: e.adminUrl, fetchFn: f };
+  let userId: string;
+  try { userId = await inviteByEmail(sb, i.email); }
+  catch (err) { throw new AddPersonError(`${err instanceof SupabaseError ? err.message : 'Supabase did not answer as expected.'} Nothing was changed.`); }
 
   // 3. The profile (and, the first time, the business) in one step. If this fails the invite is withdrawn, so no account is left without a profile.
   const tx = await e.db.connect();
@@ -67,7 +61,7 @@ export async function addPerson(raw: Partial<AddPersonInput>, e: AddPersonEnv): 
     return { userId, businessCreated: created, businessName };
   } catch (err) {
     await tx.query('rollback').catch(() => undefined);
-    await f(`${base}/auth/v1/admin/users/${userId}`, { method: 'DELETE', headers: { apikey: e.serviceKey, Authorization: `Bearer ${e.serviceKey}` } }).catch(() => undefined);
+    await withdrawUser(sb, userId);
     throw new AddPersonError('The invite was sent but the profile could not be saved, so the invite was withdrawn. Nothing was changed.');
   } finally { tx.release(); }
 }

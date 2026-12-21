@@ -144,3 +144,6 @@ export interface AutomationsData {
   /** Managers and admins only. */
   engine: { engine: 'simulated' | 'live'; whatsapp: 'simulated' | 'live'; handoffs: { waiting: number; failed: number } } | null;
 }
+
+export interface TeamPerson { id: string; name: string; role: 'admin' | 'manager' | 'counsellor'; active: boolean; isSample: boolean; createdAt: string }
+export interface TeamData { people: TeamPerson[]; me: string; canEdit: boolean; canInvite: boolean }

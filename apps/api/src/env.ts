@@ -12,6 +12,13 @@ const schema = z.object({
    */
   SUPABASE_JWT_SECRET: z.string().min(32, 'SUPABASE_JWT_SECRET must be at least 32 characters').optional().or(z.literal('').transform(() => undefined)),
   SUPABASE_URL: z.string().url().optional().or(z.literal('').transform(() => undefined)).transform((v) => v?.replace(/\/+$/, '')),
+  /**
+   * Lets the Team screen invite people and send password links. SERVER ONLY: it can do anything to your sign-in accounts, so never put it in the browser build,
+   * a log or a chat. Without it the Team screen still lists and changes people, and says to use `npm run add-person` for invites. Needs SUPABASE_URL too.
+   */
+  SUPABASE_SERVICE_ROLE_KEY: z.string().min(1).optional().or(z.literal('').transform(() => undefined)),
+  /** Where the admin app lives. Invite and password-link emails point at ADMIN_URL/reset-password, which must be an allowed redirect address in Supabase. */
+  ADMIN_URL: z.string().url().default('http://localhost:3000'),
   PORT: z.coerce.number().int().default(8787),
   /** "mock" simulates the automation engine (nothing real is called or sent). "live" talks to the real engine, once its adapter is wired. */
   ENGINE_MODE: z.enum(['mock', 'live']).default('mock'),

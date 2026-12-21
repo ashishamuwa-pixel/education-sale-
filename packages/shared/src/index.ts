@@ -7,3 +7,4 @@ export * from './schedule';
 export * from './engine';
 export * from './demo';
 export * from './automation';
+export * from './team';

@@ -22,6 +22,7 @@ The sign-in page has the real email-and-password form (shown when `NEXT_PUBLIC_S
 ## Real sign-in (Supabase Auth)
 People are invited, not self-registered: `npm run add-person -- --email asha@example.com --name "Asha Rao" --role admin --business-name "JK Shah Classes"` (needs `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `ADMIN_URL`; the business name only the first time). The person gets an email, chooses a password at `ADMIN_URL/reset-password` and signs in.
 The API checks tokens with `SUPABASE_JWT_SECRET` (shared-secret projects) and/or `SUPABASE_URL` (key-pair projects); see `.env.example`.
+The **Team** screen (admins) does the same from the app: add a person, change a role, rename, switch off and on, send a password link. For invitations the API needs `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and `ADMIN_URL`; without the key the screen says to use `add-person`.
 To try it without a Supabase project there is a stand-in sign-in service for development and tests only:
 ```bash
 export FAKE_AUTH_DB_URL=$DATABASE_URL SUPABASE_URL=http://127.0.0.1:54321       # for the API and add-person too

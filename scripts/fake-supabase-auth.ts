@@ -159,6 +159,10 @@ export async function createFakeAuth(o: FakeAuthOptions) {
     outbox.push({ to: u.email, kind: 'invite', link: await linkFor(u, 'invite', c.req.query('redirect_to')) });
     return c.json(publicUser(u));
   });
+  app.get('/auth/v1/admin/users/:id', (c) => {
+    if (!isService(c)) return send(c, fail(403, 'not_admin', 'User not allowed'));
+    const u = users.get(c.req.param('id')); return u ? c.json(publicUser(u)) : send(c, fail(404, 'user_not_found', 'User not found'));
+  });
   app.delete('/auth/v1/admin/users/:id', (c) => {
     if (!isService(c)) return send(c, fail(403, 'not_admin', 'User not allowed'));
     const u = users.get(c.req.param('id')); if (!u) return send(c, fail(404, 'user_not_found', 'User not found'));
