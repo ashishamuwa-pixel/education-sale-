@@ -15,6 +15,9 @@ Last updated: 21 December 2026 (first deployment: Vercel admin app and Supabase 
 - **API server: prepared for Render, not created yet.** The owner approved an always-on host (Render). `render.yaml` and `docs/DEPLOY.md` are in the repo; the build command and a production-mode start were tested
   from a clean copy against a throwaway local database (health answers, no-token calls get 401, an unknown website origin gets no cross-site permission, worker ran without errors).
   Until the service exists and `API_URL` is set on Vercel, the deployed admin app cannot load any data.
+- **First admin:** created on the owner's request directly in the database (not through `npm run add-person`): one confirmed sign-in account, the business "JK Shah Classes" (real, not sample) and one admin profile named "Admin" (rename it on the Team screen).
+  The password was stored only as Supabase's own bcrypt hash. It had been typed into a chat, so the owner should change it after the first sign-in (Change password in the app).
+  This path is not the tested invitation path; whether Supabase's sign-in endpoint accepts this account is still to be seen at the first real sign-in.
 - **Not tested on the real project:** real sign-in (which token kind Supabase issues), invitations, and the Supabase Auth redirect URL for `ADMIN_URL/reset-password` (a dashboard setting).
   The first admin and the business are still to be created (`npm run add-person`, which needs the service-role key on the machine running it, never in chat). Switch dev sign-in off in production (`DEV_LOGIN` unset).
 
