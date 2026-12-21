@@ -23,7 +23,7 @@ export function ago(iso: string, now = Date.now()): string {
 }
 export const fmtDuration = (sec: number | null) => (sec == null ? '' : sec < 60 ? `${sec}s` : `${Math.floor(sec / 60)}m ${String(sec % 60).padStart(2, '0')}s`);
 export const languageLabel = (id: string | null) => LANGUAGES.find((l) => l.id === id)?.label ?? 'Not known';
-export const sourceLabel = (id: string) => SOURCES.find((s) => s.id === id)?.label ?? id;
+export const sourceLabel = (id: string) => (id === 'manual' ? 'Added by hand' : SOURCES.find((s) => s.id === id)?.label ?? id);
 export const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]!.toUpperCase()).join('') || '?';
 
 export const OUTCOME_LABEL: Record<string, string> = {

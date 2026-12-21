@@ -126,6 +126,7 @@ export function createApp() {
   app.post('/api/v1/leads/:id/stage', leadsRead.moveStage);
   app.get('/api/v1/me', me);
   app.get('/api/v1/leads', leadsRead.list);
+  app.post('/api/v1/leads', leadsManage.create);
   app.get('/api/v1/leads/filters', leadsRead.filters);   // before :id so "filters" is not read as an id
   app.get('/api/v1/leads/assignees', leadsManage.assignees);   // before :id so "assignees" is not read as an id
   app.post('/api/v1/leads/assign', leadsManage.assignMany);

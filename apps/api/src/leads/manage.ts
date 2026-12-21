@@ -20,6 +20,14 @@ const Details = z.object({
   courseId: uuid('Choose a course, or none').nullish(),
 });
 const Note = z.object({ body: z.string({ message: 'Write something first' }).refine((v) => v.trim().length > 0, 'Write something first').refine((v) => v.trim().length <= NOTE_MAX, `A note can be up to ${NOTE_MAX} characters`) });
+const Create = z.object({
+  name: Details.shape.name,
+  phone: z.string({ message: 'Give a phone number' }).trim().min(1, 'Give a phone number').max(40, 'That phone number is too long'),
+  email: Details.shape.email, language: Details.shape.language, courseId: Details.shape.courseId,
+  message: z.string().max(1100, 'What they asked can be up to 1000 characters').nullish(),
+  ownerId: uuid('Choose a person').nullish(),
+  confirmed: z.boolean({ message: 'Confirm that this person asked to be contacted' }).refine((v) => v === true, 'Confirm that this person asked to be contacted'),
+});
 const db = <T>(c: Context, what: string, fn: Parameters<typeof asCaller<T>>[1]) => asCaller(c.get('caller').claims, fn).catch((e) => { throw fromDb(e, what); });
 
 /**
@@ -60,5 +68,13 @@ export const leadsManage = {
     const id = idOf(c); const v = parse(Note, await body(c));
     const noteId = await db(c, 'add the note', (tx) => tx.query<{ id: string }>('select public.add_lead_note($1, $2) as id', [id, v.body])).then((r) => r.rows[0]!.id);
     return ok(c, { id: noteId });
+  },
+
+  /** POST /leads: add a lead by hand. A duplicate (same phone and course) is refused with { created: false } and nothing changes. */
+  create: async (c: Context) => {
+    const v = parse(Create, await body(c));
+    const out = await db(c, 'add the lead', (tx) => tx.query<{ r: { created: boolean; id?: string; duplicate?: { visible: boolean; leadId: string | null } } }>(
+      'select public.add_lead_by_hand($1, $2, $3, $4, $5, $6, $7, $8) as r', [v.name, v.phone, v.email ?? null, v.language ?? null, v.courseId ?? null, v.message ?? null, v.ownerId ?? null, v.confirmed])).then((r) => r.rows[0]!.r);
+    return ok(c, out, out.created ? 201 : 200);
   },
 };

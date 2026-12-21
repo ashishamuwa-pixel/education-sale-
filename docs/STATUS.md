@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 31 December 2026 (step 17).
+Last updated: 31 December 2026 (step 18).
 
 ## Built and tested (step 1: schema and capture)
 - Database: businesses (with call window, retry rules, demo speed, footer text), people (admin, manager, counsellor), courses,
@@ -94,6 +94,19 @@ Last updated: 31 December 2026 (step 17).
   A review while testing found one real slip in my own work (the API answered `days` with the list of follow-up days instead of the period asked for); it is fixed and now has a test.
 - Not built: a human to-do list of follow-ups (planned with Counselling), editing the cycle's timing, pausing one lead's cycle, an export.
 - Not verified: the migrations have run only on plain Postgres with a small stand-in for Supabase, never on a real Supabase project. The expected times were checked against the shared schedule code, not against a live engine.
+
+## Built and tested (step 18: Add a lead by hand)
+- **An "Add lead" button on the Leads screen** for walk-ins, phone enquiries and referrals. Managers, admins and counsellors can all use it. Fields: name and phone (required), email, language, course, "what they asked" (all optional). Managers and admins can also choose the owner (default: the normal rotation between counsellors; a chosen person gets a "Lead assigned to you" notification unless it is themselves); a counsellor's lead is always their own. After saving, the new lead's page opens.
+- **It starts the automatic flow like any lead.** The existing trigger queues the hand-off to the engine, so an automatic call (9 AM to 8 PM India time) and WhatsApp follow-up begin; the form says so and points to Take over to stop it. A **required tick**, "This person asked us to contact them", must be on, and the history line records it ("Added by hand. The person confirmed they asked to be contacted", under the person's name). Nothing here proves the lead's own consent; that is the person's confirmation.
+- **Phone:** cleaned exactly like captured leads (Indian mobiles, international numbers); a bad number is refused in words and what was typed stays. Shown masked afterwards unless you own the lead. The audit line holds the lead's name only, never the phone or email.
+- **Duplicates are refused, not merged:** the same phone with the same course (or, when no course is given, any earlier lead with that phone), including leads that arrived through capture. Nothing on the existing lead changes. A manager or admin, or the owner, gets an "Open that lead" link; a counsellor who cannot see that lead is only told "already with another counsellor. Ask a manager", never whose. A different course is a new lead. The check takes the same lock as capture, so two people (or a person and a form) adding one number at once cannot both succeed.
+- **Limits:** 60 leads an hour per person (then a 429 in words); name 2 to 80, email up to 200, "what they asked" up to 1000 characters; the course must be an active one of this business.
+- **Rules the database holds** (migration `20261231000500_add_lead_by_hand.sql`): `add_lead_by_hand` is the only way in for the app's users (they still cannot insert into `leads` directly); it checks the person is active, the owner is an active person of the same business, and every field itself; the function is closed to signed-out callers. A lead added in a sample business is marked sample as usual.
+- The source now reads "Added by hand" on the lead page instead of the raw word "manual".
+- 18 new API tests (402 API, 98 admin, 69 shared, all passing). Seen working in Chromium against the stand-in sign-in service (37 checks): the button disabled until name, phone and the tick are done; typing by keyboard; a clean phone, a masked number and the history line on the new lead; one hand-off queued; a duplicate refused with a working "Open that lead" link; a bad phone and a bad email refused in words with the text kept; choosing the manager as owner and the manager's Home notification; a counsellor with no owner box who gets the lead and sees the whole number; a second counsellor told it is taken with no link or name; phone-size layouts. This run found and fixed two real problems: a refusal message that appeared below the visible part of the dialog, and (on a phone) the consent tick sitting off-screen.
+  Thirty-five rule breaks were tried on purpose. One was first missed (taking out the phone lock, because two requests at once rarely collide in a test) and now has a deterministic test that holds the lock open and checks the new request waits for it.
+- **Not verified:** against a real Supabase project (same stand-in as steps 14 to 17); no real call or WhatsApp is ever sent (the engine and provider are simulated).
+- **Not built:** merging duplicates, bulk add by typing (CSV import already exists), choosing a sub-type like "walk-in" or "referral" (use "what they asked"), a "do not start automation" switch, editing the phone number, storing consent as its own record.
 
 ## Built and tested (step 17: Notes on a lead)
 - **A Notes tab on the lead page** (between Timeline and AI calls, with a count). A person writes plain text, 1 to 1,000 characters, up to 200 notes per lead; Enter makes a new line and Ctrl+Enter (or the button) saves. Notes show newest first with the author and time, line breaks kept, and a half-written note survives switching tabs. If saving fails, the text stays in the box.
@@ -286,7 +299,7 @@ Last updated: 31 December 2026 (step 17).
 
 ## Not built yet
 Bolify-specific webhook (waiting on Bolify's details), the real WhatsApp provider,
-alerts outside the app, lead-sharing settings, a footer editor, adding a lead by hand, merging duplicates, the human follow-up to-do list.
+alerts outside the app, lead-sharing settings, a footer editor, merging duplicates, the human follow-up to-do list.
 
 ## Waiting on the owner
 Design images (screens are built from the written description until they arrive); a real Supabase project, and which token kind it uses; WhatsApp provider (and its approved templates); Bolify API and webhook details; where the existing automation engine lives and its API.

@@ -2,13 +2,13 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Phone, Search, SearchX, UserPlus, Users } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Phone, Plus, Search, SearchX, UserPlus, Users } from 'lucide-react';
 import { STAGES } from '@crm/shared/stages';
 import { SOURCES } from '@crm/shared/domain';
 import { api } from '@/lib/api';
 import { OUTCOME_LABEL, ago, fmtDuration, sourceLabel } from '@/lib/format';
 import type { Filters, Lead, LeadList } from '@/lib/types';
-import { AssignModal } from './lead-dialogs';
+import { AddLeadModal, AssignModal } from './lead-dialogs';
 import { useMe } from './shell';
 import { Avatar, Button, Card, EmptyState, ErrorNote, SampleBadge, Skeleton, StageChip, TempChip, cx } from './ui';
 
@@ -31,6 +31,7 @@ export function LeadsScreen() {
   const [search, setSearch] = useState(params.q ?? '');
   const [picked, setPicked] = useState<Map<string, Lead>>(new Map());   // the leads ticked on this page (managers and admins only)
   const [assigning, setAssigning] = useState(false);
+  const [adding, setAdding] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const canBulk = me.role !== 'counsellor';
 
@@ -79,6 +80,7 @@ export function LeadsScreen() {
     <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
       <div><h1 className="text-2xl font-semibold">Leads</h1>
         <p className="text-sm text-muted">{me.role === 'counsellor' ? 'Your leads and the ones nobody owns yet' : 'Every lead in the business'}{data ? ` · ${data.total} shown` : ''}</p></div>
+      <Button variant="primary" onClick={() => setAdding(true)}><Plus size={16} /> Add lead</Button>
     </div>
 
     <Card className="overflow-hidden">
@@ -138,6 +140,7 @@ export function LeadsScreen() {
           </div>
         </>}
     </Card>
+    {adding && <AddLeadModal onClose={() => setAdding(false)} onCreated={(id) => router.push(`/leads/${id}`)} />}
     {assigning && <AssignModal leads={[...picked.values()].map((l) => ({ id: l.id, name: l.name, ownerId: l.ownerId, takenOver: !!l.takenOverBy }))} onClose={() => setAssigning(false)}
       onDone={(r) => {
         setAssigning(false); setPicked(new Map());

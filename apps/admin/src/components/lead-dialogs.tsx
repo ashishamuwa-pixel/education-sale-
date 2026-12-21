@@ -1,10 +1,12 @@
 'use client';
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { TriangleAlert } from 'lucide-react';
-import { LANGUAGES } from '@crm/shared/domain';
+import { LANGUAGES, NOTE_MAX } from '@crm/shared/domain';
 import { emailProblem, personNameProblem } from '@crm/shared/team';
 import { api } from '@/lib/api';
 import type { Assignee, AssignResult, Filters } from '@/lib/types';
+import { useMe } from './shell';
 import { SampleBadge, Button, Modal } from './ui';
 
 const FIELD = 'h-10 w-full rounded-xl border border-line bg-white px-3 text-sm text-ink outline-none focus:border-brand disabled:bg-slate-50 disabled:text-muted';
@@ -102,6 +104,64 @@ export function EditLeadModal({ lead, onClose, onDone }: {
       </div>
       <p className="text-xs text-muted">The phone number can't be changed here. If this lead was already handed to the automation engine, it keeps the language and course it was given; the changes apply to this app only.</p>
       {error && <p role="alert" className="text-sm text-hot">{error}</p>}
+      <button type="submit" className="hidden" aria-hidden tabIndex={-1} />
+    </form>
+  </Modal>;
+}
+
+type CreateResult = { created: true; id: string } | { created: false; duplicate: { visible: boolean; leadId: string | null } };
+
+/** Adds a lead by hand (a walk-in, a phone enquiry, a referral). The new lead starts the same automatic call and WhatsApp follow-up as any lead. */
+export function AddLeadModal({ onClose, onCreated }: { onClose: () => void; onCreated: (id: string) => void }) {
+  const me = useMe();
+  const picksOwner = me.role !== 'counsellor';
+  const [name, setName] = useState(''); const [phone, setPhone] = useState(''); const [email, setEmail] = useState('');
+  const [language, setLanguage] = useState(''); const [courseId, setCourseId] = useState(''); const [ownerId, setOwnerId] = useState('');
+  const [message, setMessage] = useState(''); const [confirmed, setConfirmed] = useState(false);
+  const [courses, setCourses] = useState<Filters['courses']>([]); const [people, setPeople] = useState<Assignee[]>([]);
+  const [busy, setBusy] = useState(false); const [error, setError] = useState<string | null>(null);
+  const [dup, setDup] = useState<{ visible: boolean; leadId: string | null } | null>(null);
+  useEffect(() => { api<Filters>('/leads/filters').then((f) => setCourses(f.courses)).catch(() => undefined); }, []);
+  useEffect(() => { if (picksOwner) api<{ people: Assignee[] }>('/leads/assignees').then((r) => setPeople(r.people)).catch(() => undefined); }, [picksOwner]);
+
+  const ready = name.trim().length >= 2 && phone.trim().length > 0 && confirmed;
+  const submit = async () => {
+    const bad = personNameProblem(name) ?? (email.trim() ? emailProblem(email) && 'Give a proper email address, or leave it empty' : null);
+    if (bad) { setError(bad); return; }
+    setBusy(true); setError(null); setDup(null);
+    try {
+      const r = await api<CreateResult>('/leads', { method: 'POST', body: { name, phone, email, language: language || null, courseId: courseId || null, message, ownerId: ownerId || null, confirmed } });
+      if (r.created) onCreated(r.id); else { setDup(r.duplicate); setBusy(false); }
+    } catch (e) { setError(errText(e)); setBusy(false); }
+  };
+  return <Modal title="Add a lead" onClose={() => !busy && onClose()}
+    footer={<><Button onClick={onClose} disabled={busy}>Cancel</Button><Button variant="primary" onClick={submit} disabled={busy || !ready}>{busy ? 'Adding…' : 'Add lead'}</Button></>}>
+    <form onSubmit={(e) => { e.preventDefault(); if (ready && !busy) void submit(); }}>
+      <div className="max-h-[calc(100dvh-17rem)] space-y-3 overflow-y-auto pr-1">
+      <div><label className={LABEL} htmlFor="al-name">Name</label><input id="al-name" className={FIELD} value={name} maxLength={80} onChange={(e) => setName(e.target.value)} autoComplete="off" /></div>
+      <div><label className={LABEL} htmlFor="al-phone">Phone number</label>
+        <input id="al-phone" className={FIELD} inputMode="tel" value={phone} maxLength={40} onChange={(e) => setPhone(e.target.value)} placeholder="98765 43210" autoComplete="off" /></div>
+      <div><label className={LABEL} htmlFor="al-email">Email (optional)</label><input id="al-email" type="email" className={FIELD} value={email} maxLength={200} onChange={(e) => setEmail(e.target.value)} autoComplete="off" /></div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div><label className={LABEL} htmlFor="al-lang">Language</label><select id="al-lang" className={FIELD} value={language} onChange={(e) => setLanguage(e.target.value)}>
+          <option value="">Not known</option>{LANGUAGES.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}</select></div>
+        <div><label className={LABEL} htmlFor="al-course">Course</label><select id="al-course" className={FIELD} value={courseId} onChange={(e) => setCourseId(e.target.value)}>
+          <option value="">No course yet</option>{courses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
+      </div>
+      {picksOwner && <div><label className={LABEL} htmlFor="al-owner">Owner</label><select id="al-owner" className={FIELD} value={ownerId} onChange={(e) => setOwnerId(e.target.value)}>
+        <option value="">Automatic (the usual rotation between counsellors)</option>{people.map((p) => <option key={p.id} value={p.id}>{p.name}{p.id === me.id ? ' (you)' : ''}</option>)}</select></div>}
+      <div><label className={LABEL} htmlFor="al-msg">What they asked (optional)</label>
+        <textarea id="al-msg" className="w-full rounded-xl border border-line bg-white px-3 py-2 text-sm text-ink outline-none focus:border-brand" rows={2} maxLength={NOTE_MAX} value={message} onChange={(e) => setMessage(e.target.value)} /></div>
+      <label className="flex cursor-pointer items-start gap-2 rounded-xl border border-line px-3 py-2 text-sm text-ink">
+        <input type="checkbox" className="mt-0.5" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} /><span>This person asked us to contact them.</span></label>
+      <p className="text-xs text-muted">{picksOwner ? '' : 'The lead will be yours. '}An automatic call and WhatsApp follow-up will start, like any new lead. Use Take over on the lead to stop it. The phone number is shown masked unless you own the lead.</p>
+      </div>
+      {/* Outside the scrolling part, so a refusal is always in view next to the buttons. */}
+      {dup && <div role="alert" className="mt-3 rounded-xl border border-warm/40 bg-warm-soft px-3 py-2 text-sm text-ink">
+        {dup.visible && dup.leadId
+          ? <>A lead with this number{courseId ? ' and course' : ''} already exists. <Link href={`/leads/${dup.leadId}`} className="font-medium text-brand hover:underline">Open that lead</Link> instead.</>
+          : <>This number{courseId ? ' and course' : ''} is already with another counsellor. Ask a manager.</>}</div>}
+      {error && <p role="alert" className="mt-3 text-sm text-hot">{error}</p>}
       <button type="submit" className="hidden" aria-hidden tabIndex={-1} />
     </form>
   </Modal>;
