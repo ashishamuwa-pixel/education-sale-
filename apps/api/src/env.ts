@@ -5,8 +5,13 @@ const schema = z.object({
   DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
   /** Pepper for the per-source secrets: they are stored as HMAC-SHA256(CAPTURE_SECRET, secret). Change it and every source secret stops working. */
   CAPTURE_SECRET: z.string().min(32, 'CAPTURE_SECRET must be at least 32 characters'),
-  /** Supabase project JWT secret: how the API checks a signed-in person's token. */
-  SUPABASE_JWT_SECRET: z.string().min(32, 'SUPABASE_JWT_SECRET must be at least 32 characters'),
+  /**
+   * How the API checks a signed-in person's token. Older Supabase projects sign with a shared secret (SUPABASE_JWT_SECRET, HS256);
+   * newer ones sign with a key pair, whose public keys the API fetches from SUPABASE_URL (https://YOUR-PROJECT.supabase.co). Set whichever your project uses (both is fine).
+   * When SUPABASE_URL is set, a token must also have been issued by that project.
+   */
+  SUPABASE_JWT_SECRET: z.string().min(32, 'SUPABASE_JWT_SECRET must be at least 32 characters').optional().or(z.literal('').transform(() => undefined)),
+  SUPABASE_URL: z.string().url().optional().or(z.literal('').transform(() => undefined)).transform((v) => v?.replace(/\/+$/, '')),
   PORT: z.coerce.number().int().default(8787),
   /** "mock" simulates the automation engine (nothing real is called or sent). "live" talks to the real engine, once its adapter is wired. */
   ENGINE_MODE: z.enum(['mock', 'live']).default('mock'),
@@ -28,7 +33,7 @@ const schema = z.object({
   PUBLIC_API_URL: z.string().url().optional().or(z.literal('').transform(() => undefined)),
   /** Captured-lead posts allowed per minute for one source and address. */
   CAPTURE_RATE_PER_MINUTE: z.coerce.number().int().min(1).default(120),
-});
+}).refine((e) => e.SUPABASE_JWT_SECRET || e.SUPABASE_URL, { message: 'Set SUPABASE_JWT_SECRET (shared-secret projects) or SUPABASE_URL (public-key projects), or both', path: ['SUPABASE_JWT_SECRET'] });
 export type Env = z.infer<typeof schema>;
 
 let cached: Env | undefined;

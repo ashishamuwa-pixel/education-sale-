@@ -10,7 +10,8 @@ export const me = async (c: Context) => {
     `select p.id, p.full_name, p.role, p.is_sample as person_is_sample, b.name as business_name, b.footer_text, b.demo_speed, b.is_sample as business_is_sample
      from public.profiles p join public.businesses b on b.id = p.business_id where p.id = auth.uid() and p.status = 'active'`)).then((r) => r.rows[0])
     .catch((e) => { throw fromDb(e, 'read me'); });
-  if (!row) throw new ApiError(401, 'UNAUTHORIZED', 'Sign in again');
+  // A valid Supabase account with no profile here, or one that has been switched off: same answer for both, so it says nothing about which accounts exist.
+  if (!row) throw new ApiError(403, 'NOT_SET_UP', 'This account is not set up for the CRM, or has been switched off. Ask an admin.');
   return ok(c, {
     id: row.id, name: row.full_name, role: row.role, isSample: row.person_is_sample,
     business: { name: row.business_name, isSample: row.business_is_sample, demoSpeed: row.demo_speed, footerText: row.footer_text?.trim() || env().FOOTER_TEXT },

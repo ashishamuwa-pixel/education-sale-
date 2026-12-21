@@ -2,11 +2,13 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
-import { GraduationCap, LogOut, Menu, X } from 'lucide-react';
-import { api } from '@/lib/api';
-import { clearToken, getToken } from '@/lib/session';
+import { GraduationCap, KeyRound, LogOut, Menu, ShieldAlert, X } from 'lucide-react';
+import { api, ApiFailure, toSignIn } from '@/lib/api';
+import { auth } from '@/lib/auth';
+import { SESSION_KEY, getToken, store } from '@/lib/session';
 import type { Me } from '@/lib/types';
 import { Avatar, Button, ErrorNote, SampleBadge, Skeleton, cx } from './ui';
+import { ChangePasswordDialog } from './change-password-dialog';
 import { NAV } from './nav';
 
 const MeContext = createContext<Me | null>(null);
@@ -45,20 +47,34 @@ export function Shell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [me, setMe] = useState<Me | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [notSetUp, setNotSetUp] = useState(false);
   const [open, setOpen] = useState(false);
+  const [changing, setChanging] = useState(false);
+  const [canChangePassword, setCanChangePassword] = useState(false);
   const path = usePathname();
   useEffect(() => setOpen(false), [path]);
 
   const load = useCallback(() => {
-    if (!getToken()) { router.replace('/login'); return; }
-    setError(null);
-    api<Me>('/me').then(setMe).catch((e) => setError(e.message));
-  }, [router]);
+    if (!getToken()) { toSignIn(); return; }
+    setError(null); setNotSetUp(false);
+    setCanChangePassword(!!store.read()?.session.refreshToken);   // a development sign-in has no password to change
+    api<Me>('/me').then(setMe).catch((e) => { if (e instanceof ApiFailure && e.code === 'NOT_SET_UP') setNotSetUp(true); else if (!(e instanceof ApiFailure && e.status === 401)) setError(e.message); });
+  }, []);
   useEffect(load, [load]);
+  // Signed out in another tab (a device-wide sign-in lives in localStorage, which every tab sees): follow it.
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => { if (e.key === SESSION_KEY && e.newValue === null && !store.read()) router.replace('/login'); };
+    window.addEventListener('storage', onStorage); return () => window.removeEventListener('storage', onStorage);
+  }, [router]);
 
   const reloadMe = useCallback(() => { api<Me>('/me').then(setMe).catch(() => undefined); }, []);
-  const signOut = () => { clearToken(); router.replace('/login'); };
+  const signOut = async () => { await auth.signOut(); router.replace('/login'); };
 
+  if (notSetUp) return <div className="mx-auto mt-24 max-w-md p-4 text-center">
+    <span className="mx-auto mb-3 flex size-11 items-center justify-center rounded-xl bg-warm-soft text-warm"><ShieldAlert size={22} /></span>
+    <h1 className="text-lg font-semibold">This account is not set up for the CRM</h1>
+    <p className="mt-1 text-sm text-muted">You signed in correctly, but there is no access here for this account, or it has been switched off. Ask an admin to add you or switch you back on.</p>
+    <div className="mt-4"><Button variant="primary" onClick={signOut}>Sign out</Button></div></div>;
   if (error) return <div className="mx-auto mt-24 max-w-md p-4"><ErrorNote message={error} onRetry={load} /><div className="mt-3 text-center"><Button variant="ghost" onClick={signOut}>Sign out</Button></div></div>;
   if (!me) return <div className="flex min-h-screen"><div className="hidden w-64 border-r border-line bg-white lg:block" /><div className="flex-1 p-8"><Skeleton className="h-8 w-48" /><Skeleton className="mt-6 h-64 w-full" /></div></div>;
 
@@ -78,12 +94,14 @@ export function Shell({ children }: { children: ReactNode }) {
           <div className="flex items-center gap-3 border-l border-line pl-4">
             <Avatar name={me.name} size={34} />
             <div className="hidden leading-tight sm:block"><p className="text-sm font-medium">{me.name}</p><p className="text-xs text-muted">{ROLE_LABEL[me.role]}</p></div>
+            {canChangePassword && <button onClick={() => setChanging(true)} aria-label="Change password" title="Change password" className="rounded-lg p-2 text-muted hover:bg-brand-soft hover:text-ink"><KeyRound size={18} /></button>}
             <button onClick={signOut} aria-label="Sign out" title="Sign out" className="rounded-lg p-2 text-muted hover:bg-brand-soft hover:text-ink"><LogOut size={18} /></button>
           </div>
         </header>
         <main className="flex-1 px-4 py-6 sm:px-8">{children}</main>
         <footer className="px-4 pb-6 pt-2 text-center text-xs text-faint sm:px-8">{me.business.footerText}</footer>
       </div>
+      {changing && <ChangePasswordDialog onClose={() => setChanging(false)} />}
     </div>
   </ReloadContext.Provider></MeContext.Provider>;
 }

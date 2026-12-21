@@ -9,7 +9,9 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
     "db:reset": "tsx scripts/db-reset.ts",
-    "db:seed": "tsx scripts/seed-sample.ts"
+    "db:seed": "tsx scripts/seed-sample.ts",
+    "add-person": "tsx scripts/add-person.ts",
+    "fake-auth": "tsx scripts/fake-supabase-auth.ts"
   },
   "devDependencies": {
     "tsx": "^4.19.0",

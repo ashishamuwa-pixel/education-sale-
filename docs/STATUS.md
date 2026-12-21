@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 31 December 2026 (step 13).
+Last updated: 31 December 2026 (step 14).
 
 ## Built and tested (step 1: schema and capture)
 - Database: businesses (with call window, retry rules, demo speed, footer text), people (admin, manager, counsellor), courses,
@@ -94,6 +94,27 @@ Last updated: 31 December 2026 (step 13).
   A review while testing found one real slip in my own work (the API answered `days` with the list of follow-up days instead of the period asked for); it is fixed and now has a test.
 - Not built: a human to-do list of follow-ups (planned with Counselling), editing the cycle's timing, pausing one lead's cycle, an export.
 - Not verified: the migrations have run only on plain Postgres with a small stand-in for Supabase, never on a real Supabase project. The expected times were checked against the shared schedule code, not against a live engine.
+
+## Built and tested (step 14: Real sign-in)
+- **Sign in with email and password** through Supabase Auth's own web endpoints (no extra library). A **Stay signed in on this device** box: ticked keeps the sign-in on this device (until you sign out), unticked keeps it in this browser tab only. The access token lasts about an hour and is renewed quietly a minute before it ends; two tabs renewing at once make only one request (a browser lock), because Supabase's refresh tokens work once. If renewal fails the person lands on the sign-in page with "Your sign-in ended" and, after signing in again, returns to the page they were on.
+- **Sign out** ends the session on the server too (this device only, waits at most 2.5 seconds), and signs out every other tab of the same browser.
+- **Forgot password** and **first-time invite** use the emailed link to a `/reset-password` page: choose a password (10 to 72 characters, typed twice), then sign in normally; the link's own session is ended and its token is removed from the address bar. "Forgot password" gives the same answer for any email, so nobody can find out who has an account. An expired or used link says so and offers a new one. **Change password** (key icon in the top bar) asks for the current password first.
+- **No sign-up screen.** People are added with `npm run add-person -- --email ... --name ... --role admin|manager|counsellor` (the first time also `--business-name`, which creates the one real business; nothing else about it is invented). It invites by email with the service key (server only, never printed), then saves the person and two audit lines (no email addresses in them) in one step; if saving fails the invite is withdrawn. A **Team screen** is the next step so admins can do this in the app.
+- **A valid account with no profile, or a switched-off person or business,** sees one card, "This account is not set up for the CRM", with no hint about which it is (the same answer for both, so nothing can be probed). The database already returned nothing for them; this is the plain-words front for it.
+- **The API checks tokens two ways** (older Supabase projects sign with a shared secret, newer ones with public/private keys): HS256 with `SUPABASE_JWT_SECRET`, or ES256/RS256 with the project's public keys fetched from `SUPABASE_URL`. Only those algorithms are accepted, each with its own kind of key (so a key-pair token can never be "verified" with a shared secret, and the reverse); the token must be for audience `authenticated`, unexpired and have a subject, and when `SUPABASE_URL` is set it must come from that project.
+- The development sign-in (`DEV_LOGIN=1`) still works, sits below the real form, is only offered by the API in development, and is closed in production.
+- Tests: 29 new API tests (every kind of bad token, both token kinds, the no-profile/switched-off person, the add-person script, the stand-in), 35 new admin tests (session storage, renewal under two tabs, sign out, links, password rules, the lock). Seen working in Chromium (45 checks, once with each token kind, plus a 390 px phone): wrong password, sign-in with the box ticked and not, reload, a new tab and a second browser, sign out here ending the session on the server and in the other tab, quiet renewal (with a short-lived token) and a failed renewal landing on sign-in with the page remembered, the invite link and forgot-password link end to end, an expired link, change password, the no-profile and switched-off person, and no sideways scrolling on a phone. No token or password in the API, sign-in or web logs.
+  Thirty-one rule breaks were tried on purpose; eight were first missed. Four are equivalent (the token library refuses the same thing anyway, or one message is shared by both cases); four were real gaps and now have tests (a token with another HMAC size, the cross-tab lock, rollback after a failed save, two real businesses).
+- **Not verified: any of this against a real Supabase project.** It was tested against a small stand-in for Supabase's sign-in service (`scripts/fake-supabase-auth.ts`, for tests and development only) written from Supabase's documented behaviour. Real Supabase can differ in small ways (exact error words, rate limits, email timing). When there is a project, run the checklist below.
+- **Not built:** a Team screen, multi-factor sign-in, magic links, social sign-in, a "signed in elsewhere" list, sign-out on all devices, alerts for suspicious sign-ins.
+
+### Owner checklist for the real Supabase project
+1. Authentication, Providers, Email: **turn off "Allow new users to sign up"** (people are only invited), and set the **minimum password length to 10**.
+2. Authentication, URL Configuration: set the **Site URL** to the admin app's address and add `<admin address>/reset-password` under **Redirect URLs** (invite and forgot-password links will not work otherwise).
+3. Authentication, Emails: choose a real **email sender** (Supabase's built-in one is rate-limited and meant for testing), and check the Invite and Reset password email texts.
+4. Project Settings, JWT Keys: tell me whether the project uses the **legacy shared secret** or **signing keys** (ES256/RS256). Set `SUPABASE_JWT_SECRET` or `SUPABASE_URL` on the API to match.
+5. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` for the admin app, `SUPABASE_URL` for the API, and keep `SUPABASE_SERVICE_ROLE_KEY` only where you run `npm run add-person`. Never paste a key in chat; use the secure form.
+6. With a throwaway project (allow its host and give keys through the secure form), I can run the whole sign-in checklist for real: invite, choose password, sign in, renew, sign out, forgot password, change password.
 
 ## Built and tested (step 13: Automations)
 - **Automations screen.** One place to see, and for admins to change, the rules the automation follows. **Calling hours** (start and end, India time, between 9:00 am and 9:00 pm, at least one hour long), **First call** (0 to 30 minutes after the lead arrives) and **If nobody picks up** (1 to 5 retries after the first call, spread over 1 to 168 hours).
@@ -230,9 +251,9 @@ Last updated: 31 December 2026 (step 13).
 
 ## Not built yet
 Bolify-specific webhook (waiting on Bolify's details), the real WhatsApp provider,
-Sign-in screens, alerts outside the app, lead-sharing settings, a footer editor.
+a Team screen (invite, change role, switch off), alerts outside the app, lead-sharing settings, a footer editor.
 
 ## Waiting on the owner
-Design images (screens are built from the written description until they arrive); WhatsApp provider (and its approved templates); Bolify API and webhook details; where the existing automation engine lives and its API.
+Design images (screens are built from the written description until they arrive); a real Supabase project, and which token kind it uses; WhatsApp provider (and its approved templates); Bolify API and webhook details; where the existing automation engine lives and its API.
 To confirm (my reading, easy to change): "up to 3 retries" means the first call plus 3 retries (4 calls in 48 hours); "a reply moves the lead on" means any
 reply other than 1 or 2 moves a New/Nurture lead to Qualified, tells the counsellor and stops the cycle; a lead silent after the cycle goes to Lost.

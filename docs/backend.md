@@ -5,7 +5,7 @@ Needs Node 22 and a local PostgreSQL 16 with a superuser `crm_test` / `crm_test`
 ```bash
 npm install
 npm test                      # rebuilds database crm_test from supabase/migrations, then runs every test
-cp .env.example .env          # fill DATABASE_URL, CAPTURE_SECRET and ENGINE_WEBHOOK_SECRET (32+ chars each), SUPABASE_JWT_SECRET
+cp .env.example .env          # fill DATABASE_URL, CAPTURE_SECRET and ENGINE_WEBHOOK_SECRET (32+ chars each), SUPABASE_JWT_SECRET (or SUPABASE_URL for newer Supabase keys)
 npm run db:reset              # rebuilds crm_dev (DATABASE_URL, default crm_dev)
 npm run db:seed               # SAMPLE data: business, people, courses, five sources; prints each source's address and secret once
 npm run dev:api               # http://localhost:8787
@@ -17,7 +17,19 @@ In a second terminal (with `DEV_LOGIN=1` set for the API, so the sign-in page ca
 npm run dev:admin             # http://127.0.0.1:3000 , passes /api/v1 on to the API at API_URL (default http://127.0.0.1:8787)
 ```
 Pipeline (drag cards between stages), AI Calls, Inbox (WhatsApp conversations, replying after a take-over) and Follow-ups (the Day 1/3/7/15/21 cycle, with the demo speed switch) Counselling (book, move, close and annotate sessions) Courses (courses and their batches) Lead sources (addresses, secrets, CSV import), Reports (totals, funnel, what each person did) Live demo (send a made-up lead and watch the flow), Home (today at a glance, your notifications) and Automations (calling hours, first-call delay, retries, demo speed) are built; the other entries say they are not built yet.
-The sign-in page lists only **sample** people (from `npm run db:seed`). With `DEV_LOGIN` off it says sign-in is not set up yet. Real sign-in arrives with Supabase.
+The sign-in page has the real email-and-password form (shown when `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` are set) and, only while `DEV_LOGIN=1`, a picker of **sample** people from `npm run db:seed`. With neither it says sign-in is not set up yet.
+
+## Real sign-in (Supabase Auth)
+People are invited, not self-registered: `npm run add-person -- --email asha@example.com --name "Asha Rao" --role admin --business-name "JK Shah Classes"` (needs `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `ADMIN_URL`; the business name only the first time). The person gets an email, chooses a password at `ADMIN_URL/reset-password` and signs in.
+The API checks tokens with `SUPABASE_JWT_SECRET` (shared-secret projects) and/or `SUPABASE_URL` (key-pair projects); see `.env.example`.
+To try it without a Supabase project there is a stand-in sign-in service for development and tests only:
+```bash
+export FAKE_AUTH_DB_URL=$DATABASE_URL SUPABASE_URL=http://127.0.0.1:54321       # for the API and add-person too
+npm run fake-auth                          # http://127.0.0.1:54321 (FAKE_AUTH_ALG=ES256 to sign with key pairs; emails land at /__test/outbox)
+# admin app: NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 NEXT_PUBLIC_SUPABASE_ANON_KEY=fake-anon-key
+# add-person:  SUPABASE_SERVICE_ROLE_KEY=fake-service-key ADMIN_URL=http://127.0.0.1:3000
+```
+It is not Supabase and proves nothing about a real project.
 
 ## Post a lead
 ```bash

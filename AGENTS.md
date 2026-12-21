@@ -72,6 +72,9 @@ projects → courses, site visits → counselling sessions, units → batches. W
 - Dialogs use the shared `Modal`: it must not steal focus when its parent re-renders (it keeps `onClose` in a ref); check new dialogs by typing with the keyboard, not only by filling boxes.
 - Team performance screens show what each person did, never a score or ranking of people.
 - The development sign-in (`DEV_LOGIN`) must stay closed unless the flag is on, closed in production, and limited to sample people.
+- Sign-in tokens and passwords are never logged, put in an audit line, echoed in an error, stored anywhere but the session store (`lib/session.ts`), or left in the address bar. `verifyAccessToken` accepts only HS256 (shared secret) or ES256/RS256 (the project's public keys), each with its own kind of key, and always requires audience `authenticated`, an unexpired token, a subject and, when `SUPABASE_URL` is set, that project as issuer. Never loosen any of these, and never add an "accept any algorithm" path.
+- People are added only by an admin (`npm run add-person`, later the Team screen). Public sign-up must stay off; the service role key lives only on the server or the machine running that script, never in `NEXT_PUBLIC_*`, a test, a log or chat. Audit lines for people hold a name and role, never an email address. A person with no profile or a switched-off person or business gets the same answer (`403 NOT_SET_UP`), so nobody can learn which accounts exist.
+- Refresh tokens are single-use: every renewal goes through the cross-tab lock in `auth.ts`; do not add another place that calls the refresh endpoint.
 
 ## Checks before you push
 ```bash

@@ -26,8 +26,11 @@ export const dev = {
     if (!b.success) throw new ApiError(422, 'INVALID', 'Pick a person', 'userId');
     const found = await getPool().query(`select 1 from public.profiles where id = $1 and is_sample and status = 'active'`, [b.data.userId]).then((r) => r.rowCount);
     if (!found) throw new ApiError(404, 'NOT_FOUND', 'Not found');
-    const token = await new SignJWT({ role: 'authenticated' }).setProtectedHeader({ alg: 'HS256' }).setSubject(b.data.userId).setExpirationTime('8h')
-      .sign(new TextEncoder().encode(env().SUPABASE_JWT_SECRET));
+    const secret = env().SUPABASE_JWT_SECRET;
+    if (!secret) throw new ApiError(404, 'NOT_FOUND', 'Not found');   // development tokens are shared-secret tokens
+    const jwt = new SignJWT({ role: 'authenticated' }).setProtectedHeader({ alg: 'HS256' }).setSubject(b.data.userId).setAudience('authenticated').setIssuedAt().setExpirationTime('8h');
+    if (env().SUPABASE_URL) jwt.setIssuer(`${env().SUPABASE_URL}/auth/v1`);
+    const token = await jwt.sign(new TextEncoder().encode(secret));
     return ok(c, { token });
   },
 };

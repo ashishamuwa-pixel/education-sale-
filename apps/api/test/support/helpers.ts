@@ -57,7 +57,7 @@ export const post = (src: { id: string; secret: string }, body: unknown, secret 
   });
 
 export const token = (userId: string) =>
-  new SignJWT({ role: 'authenticated' }).setProtectedHeader({ alg: 'HS256' }).setSubject(userId).setExpirationTime('1h')
+  new SignJWT({ role: 'authenticated' }).setProtectedHeader({ alg: 'HS256' }).setSubject(userId).setAudience('authenticated').setExpirationTime('1h')
     .sign(new TextEncoder().encode(process.env.SUPABASE_JWT_SECRET!));
 
 export const api = async (userId: string, method: string, path: string, body?: unknown) =>
