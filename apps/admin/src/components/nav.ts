@@ -3,7 +3,7 @@ import { BarChart3, CalendarCheck, CalendarClock, GraduationCap, House, Inbox, K
 /** The sidebar, in the order from the brief. `built` is false for screens that come in later steps: they open a clear "not built yet" page. */
 export const NAV: { href: string; label: string; icon: LucideIcon; built: boolean; blurb: string; /** Shown only while the engine and WhatsApp are simulated. */ demoOnly?: boolean }[] = [
   { href: '/live-demo', label: 'Live demo', icon: Radio, built: true, blurb: 'Send a made-up lead in and watch the whole flow.', demoOnly: true },
-  { href: '/', label: 'Home', icon: House, built: false, blurb: 'Today at a glance: new leads, hot leads, sessions today.' },
+  { href: '/', label: 'Home', icon: House, built: true, blurb: 'Today at a glance: new leads, hot leads, sessions today.' },
   { href: '/pipeline', label: 'Pipeline', icon: Kanban, built: true, blurb: 'Leads as cards in their stages, from New lead to Admitted.' },
   { href: '/leads', label: 'Leads', icon: Users, built: true, blurb: '' },
   { href: '/follow-ups', label: 'Follow-ups', icon: CalendarClock, built: true, blurb: 'The Day 1, 3, 7, 15 and 21 WhatsApp cycle for each lead.' },

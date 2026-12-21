@@ -121,3 +121,16 @@ export interface ReportData {
 export interface DemoScenario { id: string; label: string; detail: string }
 export interface DemoStatus { available: boolean; canStart: boolean; demoSpeed: boolean; workerRunning: boolean; scenarios: DemoScenario[] }
 export interface DemoStart { leadId: string; outcome: 'created' | 'duplicate' }
+
+export type NotificationKind = 'hot_lead' | 'lead_replied' | 'counselling_booked' | 'slot_change_requested' | 'handoff_failed';
+export interface HomeNotification { id: string; kind: NotificationKind; title: string; body: string | null; createdAt: string; leadId: string | null; leadVisible: boolean }
+export interface HomeSession { id: string; kind: SessionKind; startsAt: string; durationMin: number; status: string; needsOutcome: boolean; simulated: boolean; leadId: string; leadName: string; leadIsSample: boolean; counsellorName: string | null }
+export interface HomeData {
+  today: string;
+  tiles: { newToday: number; hotWaiting: number; sessionsToday: number; waitingReply: number; sessionsToClose: number };
+  stages: { stage: StageId; count: number }[];
+  sessions: HomeSession[];
+  notifications: { unread: number; items: HomeNotification[] };
+  automation: { callsMade: number; callsAnswered: number; messagesSent: number; cyclesRunning: number } | null;
+  notes: { sampleLeads: number; simulatedCalls: number; simulatedMessages: number };
+}

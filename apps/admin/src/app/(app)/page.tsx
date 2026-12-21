@@ -1,2 +1,5 @@
-import { NotBuilt } from '@/components/not-built';
-export default function HomePage() { return <NotBuilt href="/" />; }
+import { HomeScreen } from '@/components/home-screen';
+
+export default function HomePage() {
+  return <HomeScreen />;
+}

@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 29 December 2026 (step 11).
+Last updated: 30 December 2026 (step 12).
 
 ## Built and tested (step 1: schema and capture)
 - Database: businesses (with call window, retry rules, demo speed, footer text), people (admin, manager, counsellor), courses,
@@ -94,6 +94,22 @@ Last updated: 29 December 2026 (step 11).
   A review while testing found one real slip in my own work (the API answered `days` with the list of follow-up days instead of the period asked for); it is fixed and now has a test.
 - Not built: a human to-do list of follow-ups (planned with Counselling), editing the cycle's timing, pausing one lead's cycle, an export.
 - Not verified: the migrations have run only on plain Postgres with a small stand-in for Supabase, never on a real Supabase project. The expected times were checked against the shared schedule code, not against a live engine.
+
+## Built and tested (step 12: Home)
+- **Home screen** (first screen after sign-in). A greeting by India time with the first name only and today's India date; a note when the numbers include sample or simulated data; five tiles that are plain links (New leads today, Hot leads waiting, Sessions today, Waiting for a reply, Sessions to close);
+  **Needs you now** (your own unread notifications, newest first, at most 8, with "Mark all as read"); **Today's sessions** (time order, with the counsellor, kind and state in words: Upcoming, Needs an outcome, Completed, No-show); **Where the leads are** (all seven stages, empty ones too, each a link to Leads filtered by that stage);
+  and, for managers and admins only, **Automation today** (AI calls made and answered, WhatsApp messages sent, follow-up cycles running, for the whole business, never split by person). It refreshes itself every 30 seconds and when the tab comes back into view.
+- **What each number means.** New today = created on today's India day (first second in, first second of tomorrow out). Hot waiting = Hot and still Qualified (a Hot lead already booked is not waiting). Waiting for a reply = the last message in the conversation came from the lead (the same rule as the Inbox's "Needs reply").
+  Sessions today = today's, not cancelled. Sessions to close = scheduled or confirmed and already over. A counsellor sees their own leads plus the unassigned ones; managers and admins see the whole business.
+- **Notifications** were already being written (hot lead, reply, booking, slot change, failed hand-off) but nothing showed them. Home shows only your own unread ones. Clicking one opens the lead and marks it read; for a lead you cannot see it has a "Mark read" button instead. Nothing is ever deleted. No sidebar badge, no alerts outside the app.
+- **Built as** `home_summary()` (read-only, runs with the caller's rights, stores nothing) and `mark_notifications_read(ids)` (marks only the caller's own), in migration `20261230000100_home.sql`; routes `GET /home` and `POST /notifications/read`. No charts, targets, comparisons with yesterday or per-person numbers.
+- 279 API tests (24 new), 49 admin tests (6 new), 66 shared tests, all passing. Seen working in a real browser as manager, counsellor 1, counsellor 2 and on a 390 px phone: every tile compared with an independent SQL count (manager and both counsellors),
+  stage bars, session order and states, the automation numbers, notifications (own only, newest first, read ones hidden), opening a notification marks it read, "Mark all as read" touching only the caller's rows and deleting nothing, a notification arriving while the page was open appearing by itself, the counsellor without the automation card, no phone numbers on the page, no sideways scrolling on the phone, no console errors.
+  Thirty-six rule breaks were tried on purpose; eight were first missed. Five real gaps now have tests (end edge of today for sessions, a confirmed session that is over, a session that has started but not ended, the 20-session cap, a real lead in the sample note). Three remain on purpose: ordering inside the list (the outer sort repeats it), "only my notifications" (the table's own security rule already guarantees it; the extra filter is a second lock),
+  and "today" taken from UTC instead of India (the two dates differ only between 00:00 and 05:30 India time, so a test cannot tell them apart at other hours).
+- A phone-number test failed once by chance because a random id held ten digits in a row; it now ignores ids.
+- Not built: a notification badge in the sidebar, alerts outside the app, a to-do list for human follow-ups, adding a lead by hand from Home.
+- Not verified: the migration has run only on plain Postgres with a small stand-in for Supabase, never on a real Supabase project. The "today" edge around India midnight was tested with fixed offsets, not by running the screen across midnight.
 
 ## Built and tested (step 11: Live demo)
 - **Live demo screen** (first item in the sidebar, shown only while the engine and WhatsApp are both simulated). A manager or admin picks what a made-up lead will do (nine scenarios in plain words, each explained), optionally gives a name, course and language, and presses **Send lead**.
@@ -199,7 +215,7 @@ Last updated: 29 December 2026 (step 11).
 
 ## Not built yet
 Bolify-specific webhook (waiting on Bolify's details), the real WhatsApp provider,
-Home, Automations, sign-in screens.
+Automations, sign-in screens, alerts outside the app.
 
 ## Waiting on the owner
 Design images (screens are built from the written description until they arrive); WhatsApp provider (and its approved templates); Bolify API and webhook details; where the existing automation engine lives and its API.
