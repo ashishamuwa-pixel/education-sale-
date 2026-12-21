@@ -12,7 +12,7 @@ Last updated: 21 December 2026 (first deployment: Vercel admin app and Supabase 
   is a filtered view (only your business, only the leads you may see, other people's phone numbers masked); the anonymous role cannot read it.
 - **Admin app (Vercel):** the production build passes and the deployment is READY. The production type check leaves out test files (`apps/admin/tsconfig.build.json`); `npm run typecheck` still checks them.
   Vercel has `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` (the public publishable key). Vercel's SSO protection is on, so the preview address asks people to sign in to Vercel.
-- **API server: prepared for Render, not created yet.** The owner approved an always-on host (Render). `render.yaml` and `docs/DEPLOY.md` are in the repo; the build command and a production-mode start were tested
+- **API server: prepared for Render, not created yet.** The owner approved an always-on host (Render); `render.yaml` is set to Render's free plan for testing only (it sleeps when idle, so the worker only runs while awake) and must go to `starter` before real leads arrive. `render.yaml` and `docs/DEPLOY.md` are in the repo; the build command and a production-mode start were tested
   from a clean copy against a throwaway local database (health answers, no-token calls get 401, an unknown website origin gets no cross-site permission, worker ran without errors).
   Until the service exists and `API_URL` is set on Vercel, the deployed admin app cannot load any data.
 - **First admin:** created on the owner's request directly in the database (not through `npm run add-person`): one confirmed sign-in account, the business "JK Shah Classes" (real, not sample) and one admin profile named "Admin" (rename it on the Team screen).

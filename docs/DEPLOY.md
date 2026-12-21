@@ -13,7 +13,9 @@ The admin app passes every `/api/v1/*` call to the API server (`API_URL`), so th
 ## Why an always-on server (not Vercel functions)
 
 The API has a worker that wakes every 5 seconds to hand leads to the automation engine and send queued WhatsApp messages. A lead must get its call within 2 minutes,
-and Vercel's scheduled jobs run once a minute at best (once a day on a free plan). So the API runs as one small always-on Node process. Do not use Render's free plan: it sleeps after 15 minutes of quiet, and the worker would stop with it.
+and Vercel's scheduled jobs run once a minute at best (once a day on a free plan). So the API runs as one small always-on Node process. For real use, do not stay on Render's free plan: it sleeps after 15 minutes of quiet, and the worker would stop with it.
+`render.yaml` is on the free plan **for testing only** (nothing real is called or sent, and there are no real leads). Before real leads arrive, change `plan: free` to `plan: starter`
+in `render.yaml` (or change the plan in Render's dashboard), so the worker stays on. The free plan also has no Shell tab.
 The server keeps its rate limit in memory, so run exactly one copy.
 
 ## Steps (about 10 minutes)
@@ -27,10 +29,9 @@ The server keeps its rate limit in memory, so run exactly one copy.
 4. **Point the admin app at it.** Set `API_URL` on the Vercel project to the service address (it is not a secret) and redeploy.
    Also add `PUBLIC_API_URL` (same address) in Render, so the Lead sources screen can show full capture addresses.
 5. **Allow the password-link address in Supabase.** Authentication, URL Configuration, Redirect URLs: add `https://education-sale-admin-ai-crm9.vercel.app/reset-password`.
-6. **Create the first admin and the business.** Add `SUPABASE_SERVICE_ROLE_KEY` in Render (Settings, Environment; copy it from Supabase, Project Settings, API Keys, never into chat).
-   Then in the service's Shell tab run:
-   `npm run add-person -- --email YOU@EXAMPLE.COM --name "Your Name" --role admin --business-name "JK Shah Classes"`
-   The person gets an email to choose a password. With the key in place the Team screen can send invitations too.
+6. **The first admin and the business.** Already created directly in the database (see STATUS.md), so nothing to do here on this project.
+   For more people, use the Team screen. It can send invitations once `SUPABASE_SERVICE_ROLE_KEY` is set in Render (Environment; copy it from Supabase, Project Settings, API Keys, never into chat).
+   `npm run add-person` is the command-line alternative; it needs a shell with that key, which the free plan does not have.
 7. **Check.** Open the admin app, sign in, and look at Home. Nothing real is called or sent: `ENGINE_MODE` and `WHATSAPP_MODE` stay `mock`, and `DEV_LOGIN` stays `0`.
 
 ## Settings the server reads
