@@ -13,11 +13,14 @@ const n = (v: unknown) => (typeof v === 'number' ? v : 0);
  */
 export const home = {
   summary: async (c: Context) => {
-    const r: any = await asCaller(c.get('caller').claims, (tx) => tx.query('select public.home_summary() as r')).then((x) => x.rows[0].r)
-      .catch((e) => { throw fromDb(e, 'build home'); });
+    const [r, td]: [any, any] = await asCaller(c.get('caller').claims, async (tx) => {
+      const sum = await tx.query('select public.home_summary() as r');
+      const todo = await tx.query('select public.todo_counts() as r');   // to-dos are counted apart, so the big summary query stays as it is
+      return [sum.rows[0].r, todo.rows[0].r] as [any, any];
+    }).catch((e) => { throw fromDb(e, 'build home'); });
     return ok(c, {
       today: r.today,
-      tiles: { newToday: n(r.tiles.newToday), hotWaiting: n(r.tiles.hotWaiting), sessionsToday: n(r.tiles.sessionsToday), waitingReply: n(r.tiles.waitingReply), sessionsToClose: n(r.tiles.sessionsToClose) },
+      tiles: { newToday: n(r.tiles.newToday), hotWaiting: n(r.tiles.hotWaiting), sessionsToday: n(r.tiles.sessionsToday), waitingReply: n(r.tiles.waitingReply), sessionsToClose: n(r.tiles.sessionsToClose), todosDue: n(td.overdue) + n(td.today), todosOverdue: n(td.overdue) },
       // Every stage, in the pipeline's order, zero when empty.
       stages: STAGE_IDS.map((id) => ({ stage: id, count: n(r.stages[id]) })),
       sessions: r.sessions,

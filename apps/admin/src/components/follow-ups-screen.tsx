@@ -1,11 +1,13 @@
 'use client';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CalendarClock, ChevronLeft, ChevronRight, MessageCircle, Search, SearchX } from 'lucide-react';
 import { api } from '@/lib/api';
 import { ago, fmtDateTime } from '@/lib/format';
-import type { FollowUpItem, FollowUpList, FollowUpState, FollowUpTab } from '@/lib/types';
+import type { FollowUpItem, FollowUpList, FollowUpState, FollowUpTab, TodoTab } from '@/lib/types';
 import { DayDots } from './day-dots';
+import { TodosView, isTodoTab } from './todos-view';
 import { useMe, useReloadMe } from './shell';
 import { Button, Card, EmptyState, ErrorNote, Modal, SampleBadge, SimulatedBadge, Skeleton, cx } from './ui';
 
@@ -44,7 +46,7 @@ function usePoll(fn: () => void, ms: number) {
   useEffect(() => { const t = setInterval(() => { if (!document.hidden) ref.current(); }, ms); return () => clearInterval(t); }, [ms]);
 }
 
-export function FollowUpsScreen() {
+function CycleView() {
   const me = useMe();
   const reloadMe = useReloadMe();
   const canSwitch = me.role !== 'counsellor';
@@ -88,10 +90,9 @@ export function FollowUpsScreen() {
     finally { setSwitching(false); }
   };
 
-  return <div className="mx-auto max-w-[1400px]">
+  return <div>
     <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-      <div><h1 className="text-2xl font-semibold">Follow-ups</h1>
-        <p className="text-sm text-muted">The WhatsApp messages on Day 1, 3, 7, 15 and 21. Times for the next message are expected, from the standard schedule.</p></div>
+      <p className="text-sm text-muted">The WhatsApp messages on Day 1, 3, 7, 15 and 21. Times for the next message are expected, from the standard schedule.</p>
       <div className="flex items-center gap-3 rounded-2xl border border-line bg-white px-4 py-2.5">
         <div className="leading-tight"><p className="text-sm font-medium">Demo speed</p>
           <p className="text-xs text-muted">{demoSpeed ? 'On: a cycle takes about a minute' : 'Off: the real 21-day schedule'}</p></div>
@@ -167,5 +168,31 @@ export function FollowUpsScreen() {
       <p className="mt-2">It applies to leads handed to the engine from now on. Cycles already running keep the speed they started with. The change is logged.</p>
       {switchError && <p role="alert" className="mt-3 text-hot">{switchError}</p>}
     </Modal>}
+  </div>;
+}
+
+/** Follow-ups: the automatic WhatsApp cycle, and the to-dos people set for themselves. The choice is mirrored to the address (?view=todos&tab=today). */
+export function FollowUpsScreen() {
+  const sp = useSearchParams();
+  const [view, setView] = useState<'cycle' | 'todos'>(sp.get('view') === 'todos' ? 'todos' : 'cycle');
+  const [todoTab, setTodoTab] = useState<TodoTab>(isTodoTab(sp.get('tab')) ? (sp.get('tab') as TodoTab) : 'overdue');
+  const mirror = (v: 'cycle' | 'todos', t: TodoTab) => {
+    const u = new URL(window.location.href); u.search = '';
+    if (v === 'todos') { u.searchParams.set('view', 'todos'); u.searchParams.set('tab', t); }
+    window.history.replaceState(null, '', u.pathname + u.search);
+  };
+  const OPTIONS = [{ id: 'cycle' as const, label: 'Automatic cycle' }, { id: 'todos' as const, label: 'To-dos' }];
+  return <div className="mx-auto max-w-[1400px]">
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <h1 className="text-2xl font-semibold">Follow-ups</h1>
+      <div role="tablist" aria-label="Follow-up kind" className="inline-flex rounded-xl border border-line bg-white p-1">
+        {OPTIONS.map((o) => <button key={o.id} role="tab" aria-selected={view === o.id} onClick={() => { setView(o.id); mirror(o.id, todoTab); }}
+          className={cx('rounded-lg px-3.5 py-1.5 text-sm font-medium transition', view === o.id ? 'bg-brand-soft text-brand' : 'text-muted hover:text-ink')}>{o.label}</button>)}
+      </div>
+    </div>
+    {view === 'cycle' ? <CycleView /> : <>
+      <p className="mb-4 text-sm text-muted">Calls and messages people on your team set for themselves. Each to-do belongs to the lead&apos;s owner. Nothing is sent automatically, and reminders stay inside the app.</p>
+      <TodosView initialTab={todoTab} onTab={(t) => { setTodoTab(t); mirror('todos', t); }} />
+    </>}
   </div>;
 }

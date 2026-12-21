@@ -36,3 +36,13 @@ export const DEFAULT_FOOTER_TEXT = 'Powered by AI Studio by Amuwa Corporation';
 /** Notes on a lead: plain text, 1 to 1000 characters, at most 200 per lead. */
 export const NOTE_MAX = 1000;
 export const NOTES_PER_LEAD_MAX = 200;
+
+/** To-dos for human follow-ups: a type, 1 to 200 characters of plain text, a due time, at most 20 open per lead. */
+export const TODO_MAX = 200;
+export const TODOS_OPEN_PER_LEAD_MAX = 20;
+export const TODO_KINDS = [
+  { id: 'call', label: 'Call' },
+  { id: 'whatsapp', label: 'WhatsApp' },
+  { id: 'other', label: 'Other' },
+] as const;
+export type TodoKind = (typeof TODO_KINDS)[number]['id'];

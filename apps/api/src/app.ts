@@ -10,6 +10,7 @@ import { counselling } from './counselling/controller';
 import { courses } from './courses/controller';
 import { reports } from './reports/controller';
 import { followUps } from './follow-ups/controller';
+import { todos } from './todos/controller';
 import { inbox } from './inbox/controller';
 import { callsRead } from './calls/read';
 import { demo } from './demo/controller';
@@ -70,6 +71,8 @@ export function createApp() {
   app.use('/api/v1/pipeline', authenticate);
   app.use('/api/v1/calls', authenticate);
   app.use('/api/v1/follow-ups', authenticate);
+  app.use('/api/v1/todos', authenticate);
+  app.use('/api/v1/todos/*', authenticate);
   app.use('/api/v1/settings/*', authenticate);
   app.use('/api/v1/team/*', authenticate);
   app.use('/api/v1/team', authenticate);
@@ -134,6 +137,11 @@ export function createApp() {
   app.put('/api/v1/leads/:id', leadsManage.update);
   app.post('/api/v1/leads/:id/owner', leadsManage.setOwner);
   app.post('/api/v1/leads/:id/notes', leadsManage.addNote);
+  app.post('/api/v1/leads/:id/todos', todos.add);
+  app.get('/api/v1/todos', todos.list);
+  app.put('/api/v1/todos/:id/due', todos.setDue);
+  app.post('/api/v1/todos/:id/done', todos.done);
+  app.post('/api/v1/todos/:id/cancel', todos.cancel);
   app.post('/api/v1/leads/:id/reveal-phone', leadsRead.revealPhone);
   app.post('/api/v1/leads/:id/takeover', leads.takeOver);
 

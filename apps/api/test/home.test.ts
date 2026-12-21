@@ -90,7 +90,7 @@ describe('what a manager sees', () => {
   it('counts today, the Hot leads still waiting, replies waiting and sessions, over the whole business', async () => {
     const { status, body } = await home(MGR());
     expect(status).toBe(200);
-    expect(body.data.tiles).toEqual({ newToday: 2, hotWaiting: 2, sessionsToday: 3, waitingReply: 2, sessionsToClose: 2 });
+    expect(body.data.tiles).toEqual({ newToday: 2, hotWaiting: 2, sessionsToday: 3, waitingReply: 2, sessionsToClose: 2, todosDue: 0, todosOverdue: 0 });
   });
 
   it('knows today is the India day, and that its edges are the first and last second', async () => {
@@ -128,12 +128,12 @@ describe('what a manager sees', () => {
 describe('what a counsellor sees', () => {
   it('counts only their own leads and the unassigned ones, and gets no automation block', async () => {
     const c1 = (await home(C1())).body.data;
-    expect(c1.tiles).toEqual({ newToday: 1, hotWaiting: 2, sessionsToday: 3, waitingReply: 2, sessionsToClose: 1 });
+    expect(c1.tiles).toEqual({ newToday: 1, hotWaiting: 2, sessionsToday: 3, waitingReply: 2, sessionsToClose: 1, todosDue: 0, todosOverdue: 0 });
     expect(c1.automation).toBeNull();
     expect(c1.stages.find((s: any) => s.stage === 'new_lead').count).toBe(0);
     expect(c1.notes.sampleLeads).toBe(4);
     const c2 = (await home(C2())).body.data;
-    expect(c2.tiles).toEqual({ newToday: 1, hotWaiting: 0, sessionsToday: 0, waitingReply: 1, sessionsToClose: 1 });
+    expect(c2.tiles).toEqual({ newToday: 1, hotWaiting: 0, sessionsToday: 0, waitingReply: 1, sessionsToClose: 1, todosDue: 0, todosOverdue: 0 });
     expect(c2.sessions).toEqual([]);
   });
 
@@ -147,7 +147,7 @@ describe('what a counsellor sees', () => {
 describe('other businesses and empty days', () => {
   it('counts nothing from another business, in either direction', async () => {
     const o = (await home(other.people.manager!.id)).body.data;
-    expect(o.tiles).toEqual({ newToday: 1, hotWaiting: 1, sessionsToday: 1, waitingReply: 1, sessionsToClose: 1 });
+    expect(o.tiles).toEqual({ newToday: 1, hotWaiting: 1, sessionsToday: 1, waitingReply: 1, sessionsToClose: 1, todosDue: 0, todosOverdue: 0 });
     expect(o.notifications.items.map((n: any) => n.title)).toEqual(['Other business note']);
     expect(o.automation).toMatchObject({ callsMade: 1 });
     expect((await home(MGR())).body.data.notifications.items.map((n: any) => n.title)).not.toContain('Other business note');
@@ -155,7 +155,7 @@ describe('other businesses and empty days', () => {
 
   it('shows zeros, no sessions and no notifications for a business with nothing in it', async () => {
     const e = (await home(empty.people.manager!.id)).body.data;
-    expect(e.tiles).toEqual({ newToday: 0, hotWaiting: 0, sessionsToday: 0, waitingReply: 0, sessionsToClose: 0 });
+    expect(e.tiles).toEqual({ newToday: 0, hotWaiting: 0, sessionsToday: 0, waitingReply: 0, sessionsToClose: 0, todosDue: 0, todosOverdue: 0 });
     expect(e.stages.every((s: any) => s.count === 0)).toBe(true);
     expect(e.sessions).toEqual([]);
     expect(e.notifications).toEqual({ unread: 0, items: [] });

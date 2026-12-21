@@ -26,7 +26,12 @@ export interface TimelineItem { id: string; kind: string; actorName: string; tit
 export interface Session { id: string; kind: 'counselling' | 'demo_lecture'; startsAt: string; durationMin: number; status: string; bookedVia: string; simulated: boolean; note: string | null; counsellorId: string | null; counsellorName: string | null; courseName: string | null }
 export interface Cycle { startedAt: string; closedAt: string | null; closeReason: string | null; lastDaySent: number | null; repliedAt: string | null }
 export interface LeadNote { id: string; authorName: string; body: string; isSample: boolean; at: string }
-export interface LeadProfile { lead: Lead; calls: Call[]; messages: Message[]; timeline: TimelineItem[]; sessions: Session[]; cycle: Cycle | null; notes: LeadNote[] }
+export interface LeadTodo { id: string; kind: 'call' | 'whatsapp' | 'other'; body: string; dueAt: string; status: 'open' | 'done' | 'cancelled'; createdByName: string; closedByName: string | null; closedAt: string | null; isSample: boolean }
+export interface LeadProfile { lead: Lead; calls: Call[]; messages: Message[]; timeline: TimelineItem[]; sessions: Session[]; cycle: Cycle | null; notes: LeadNote[]; todos: LeadTodo[] }
+export type TodoTab = 'overdue' | 'today' | 'upcoming' | 'done';
+export interface TodoItem { id: string; leadId: string; leadName: string; leadStage: StageId; leadIsSample: boolean; courseName: string | null; ownerName: string | null; kind: LeadTodo['kind']; body: string;
+  dueAt: string; status: LeadTodo['status']; createdByName: string; closedByName: string | null; closedAt: string | null }
+export interface TodoList { items: TodoItem[]; total: number; page: number; pageSize: number; counts: { all: number; overdue: number; today: number; upcoming: number; done: number } }
 export interface Assignee { id: string; name: string; role: string; isSample: boolean; atLimit: boolean }
 export interface AssignResult { changed: number; unchanged: number; blocked: number }
 export interface Filters { courses: { id: string; name: string; code: string }[]; people: { id: string; name: string; role: string }[] }
@@ -130,7 +135,7 @@ export interface HomeNotification { id: string; kind: NotificationKind; title: s
 export interface HomeSession { id: string; kind: SessionKind; startsAt: string; durationMin: number; status: string; needsOutcome: boolean; simulated: boolean; leadId: string; leadName: string; leadIsSample: boolean; counsellorName: string | null }
 export interface HomeData {
   today: string;
-  tiles: { newToday: number; hotWaiting: number; sessionsToday: number; waitingReply: number; sessionsToClose: number };
+  tiles: { newToday: number; hotWaiting: number; sessionsToday: number; waitingReply: number; sessionsToClose: number; todosDue: number; todosOverdue: number };
   stages: { stage: StageId; count: number }[];
   sessions: HomeSession[];
   notifications: { unread: number; items: HomeNotification[] };

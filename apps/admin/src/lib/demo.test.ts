@@ -13,7 +13,7 @@ const call = (o: Partial<Call>): Call => ({ id: 'c' + (o.attempt ?? 1), attempt:
   durationSec: 72, transcript: 'AI: Hello', summary: null, simulated: true, ...o });
 const msg = (template: string | null, o: Partial<Message> = {}): Message => ({ id: 'm' + Math.random(), direction: 'out', template, body: 'x', sender: 'automation', meta: {}, simulated: true, at: T0, ...o });
 const cycle = (o: Partial<Cycle> = {}): Cycle => ({ startedAt: T0, closedAt: null, closeReason: null, lastDaySent: null, repliedAt: null, ...o });
-const profile = (o: Partial<LeadProfile> = {}): LeadProfile => ({ lead: lead(), calls: [], messages: [], timeline: [], sessions: [], cycle: null, notes: [], ...o });
+const profile = (o: Partial<LeadProfile> = {}): LeadProfile => ({ lead: lead(), calls: [], messages: [], timeline: [], sessions: [], cycle: null, notes: [], todos: [], ...o });
 type Id = 'arrived' | 'owner' | 'call' | 'score' | 'thank_you' | 'slot' | 'cycle' | 'result';
 const byId = (p: LeadProfile) => Object.fromEntries(buildTrack(p).steps.map((s) => [s.id, s])) as Record<Id, TrackStep>;
 

@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Bell, CalendarCheck, CheckCheck, Flame, Inbox, UserPlus } from 'lucide-react';
+import { Bell, CalendarCheck, CheckCheck, Flame, Inbox, ListTodo, UserPlus } from 'lucide-react';
 import { STAGES } from '@crm/shared/stages';
 import { api } from '@/lib/api';
 import { ago, fmtTime } from '@/lib/format';
@@ -70,7 +70,7 @@ export function HomeScreen() {
     <div className="min-w-0 flex-1"><h1 className="text-xl font-semibold">{greeting(now, me.name)}</h1><p className="text-sm text-muted">{todayLong(now)}</p></div>
   </div>;
   if (error && !data) return <div>{header}<ErrorNote message={error} onRetry={load} /></div>;
-  if (!data) return <div>{header}<div className="grid grid-cols-2 gap-3 lg:grid-cols-5">{Array.from({ length: 5 }, (_, i) => <Skeleton key={i} className="h-28" />)}</div><Skeleton className="mt-4 h-64 w-full" /></div>;
+  if (!data) return <div>{header}<div className="grid grid-cols-2 gap-3 lg:grid-cols-6">{Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-28" />)}</div><Skeleton className="mt-4 h-64 w-full" /></div>;
 
   const t = data.tiles; const sim = data.notes.sampleLeads + data.notes.simulatedCalls + data.notes.simulatedMessages;
   const maxStage = Math.max(0, ...data.stages.map((s) => s.count));
@@ -83,12 +83,13 @@ export function HomeScreen() {
     {sim > 0 && <p role="note" className="mb-4 rounded-xl border border-dashed border-line bg-white px-4 py-3 text-xs text-muted">
       <SampleBadge label="Sample" /> These numbers include made-up data: {data.notes.sampleLeads} sample {data.notes.sampleLeads === 1 ? 'lead' : 'leads'}, {data.notes.simulatedCalls} simulated {data.notes.simulatedCalls === 1 ? 'call' : 'calls'} and {data.notes.simulatedMessages} simulated {data.notes.simulatedMessages === 1 ? 'message' : 'messages'} today. They are not real people or events.</p>}
 
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5" aria-label="Today at a glance">
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6" aria-label="Today at a glance">
       <Tile href="/leads" icon={<UserPlus size={16} aria-hidden />} label="New leads today" value={t.newToday} />
       <Tile href="/leads?stage=qualified&temperature=hot" icon={<Flame size={16} aria-hidden />} label="Hot leads waiting" value={t.hotWaiting} note="Hot and not yet booked" />
       <Tile href="/counselling" icon={<CalendarCheck size={16} aria-hidden />} label="Sessions today" value={t.sessionsToday} />
       <Tile href="/inbox" icon={<Inbox size={16} aria-hidden />} label="Waiting for a reply" value={t.waitingReply} note="The lead wrote last" warn={t.waitingReply > 0} />
       <Tile href="/counselling" icon={<CheckCheck size={16} aria-hidden />} label="Sessions to close" value={t.sessionsToClose} note="Happened, no outcome yet" warn={t.sessionsToClose > 0} />
+      <Tile href={`/follow-ups?view=todos&tab=${t.todosOverdue > 0 ? 'overdue' : 'today'}`} icon={<ListTodo size={16} aria-hidden />} label="To-dos due" value={t.todosDue} note="Today or overdue" warn={t.todosOverdue > 0} />
     </div>
 
     <div className="mt-4 grid gap-4 lg:grid-cols-2">

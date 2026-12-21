@@ -12,6 +12,7 @@ import { DayDots } from './day-dots';
 import { BookModal } from './session-dialogs';
 import { BOOKED_VIA, SessionActions, StateChip, stateOf, useCanAct } from './session-actions';
 import { AssignModal, EditLeadModal } from './lead-dialogs';
+import { TodosCard } from './todo-parts';
 import { Transcript } from './transcript';
 import { Avatar, Button, Card, EmptyState, ErrorNote, Modal, SampleBadge, SimulatedBadge, Skeleton, StageChip, TempChip, cx } from './ui';
 
@@ -44,7 +45,7 @@ export function LeadProfileScreen({ id }: { id: string }) {
       : <ErrorNote message={error.message} onRetry={load} />}</div>;
   if (!data) return <div className="mx-auto max-w-[1400px] space-y-4"><Skeleton className="h-32 w-full" /><div className="grid gap-4 lg:grid-cols-3"><Skeleton className="h-96" /><Skeleton className="h-96 lg:col-span-2" /></div></div>;
 
-  const { lead, calls, messages, timeline, sessions, cycle, notes } = data;
+  const { lead, calls, messages, timeline, sessions, cycle, notes, todos } = data;
   const mine = lead.ownerId === me.id;
   const canTakeOver = !lead.takenOverBy && (me.role !== 'counsellor' || mine);
   const canReveal = lead.phoneMasked && me.role !== 'counsellor';
@@ -108,6 +109,7 @@ export function LeadProfileScreen({ id }: { id: string }) {
     <div className="mt-4 grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
       <div className="space-y-4">
         <DetailsCard data={data} />
+        <TodosCard todos={todos} lead={{ id: lead.id, name: lead.name }} canWrite={isLead || mine} onChanged={load} />
         <SessionsCard sessions={sessions} lead={lead} onChanged={load} />
         <CycleCard cycle={cycle} />
       </div>

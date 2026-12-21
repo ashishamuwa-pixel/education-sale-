@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 31 December 2026 (step 18).
+Last updated: 31 December 2026 (step 19).
 
 ## Built and tested (step 1: schema and capture)
 - Database: businesses (with call window, retry rules, demo speed, footer text), people (admin, manager, counsellor), courses,
@@ -94,6 +94,20 @@ Last updated: 31 December 2026 (step 18).
   A review while testing found one real slip in my own work (the API answered `days` with the list of follow-up days instead of the period asked for); it is fixed and now has a test.
 - Not built: a human to-do list of follow-ups (planned with Counselling), editing the cycle's timing, pausing one lead's cycle, an export.
 - Not verified: the migrations have run only on plain Postgres with a small stand-in for Supabase, never on a real Supabase project. The expected times were checked against the shared schedule code, not against a live engine.
+
+## Built and tested (step 19: To-dos for human follow-ups)
+- **Where it lives:** a switch at the top of **Follow-ups**, "Automatic cycle" | "To-dos" (the address keeps the choice, for example `?view=todos&tab=today`); a **To-dos card on the lead page**; and a **"To-dos due" tile on Home** (overdue plus today, linking to the right tab).
+- **What a to-do is:** a type (Call, WhatsApp or Other), 1 to 200 characters of plain text, and a due date and time in India time with quick choices (In 1 hour, Today 6 pm, Tomorrow 10 am, In 3 days) or a custom date and time. The time cannot be in the past or more than a year ahead. At most 20 open to-dos per lead.
+- **Whose it is:** a to-do belongs to its lead, so it is for whoever owns the lead and goes with the lead when it is reassigned. A counsellor sees and handles to-dos on their own leads only (not unowned leads, not other people's); managers and admins see all, can add one on any lead and can filter by the lead's owner.
+- **Actions:** Mark done, Snooze (move the time), Cancel (asks first, because a cancelled to-do cannot be reopened). Nothing is ever deleted and the text cannot be edited (cancel and add a new one). Finishing or cancelling twice is a quiet no-op; acting on a closed to-do is refused in words.
+- **The list:** tabs Overdue, Today, Upcoming and Done (done and cancelled), each with a count for what the viewer can see; India-time day boundaries; search by lead name, course filter, owner filter for managers; rows show the lead (with a Sample mark and the stage chip), course, owner, type, text and due time; phones never appear; paging; on a phone each row stacks into a card. Open to-dos on Admitted or Lost leads still show, and the stage chip makes that visible; stage rules are unchanged.
+- **History and privacy:** the lead's Timeline gets one line each for added (with type and time), moved, done and cancelled, and the audit log gets one line with the lead's name. **The to-do text is never written to the history, the audit log, a notification or a log line.** A to-do on a sample lead is marked sample.
+- **Deliberately not done:** reminders by WhatsApp, email or push (in-app only); repeating or auto-created to-dos; assigning to someone other than the lead's owner; editing the text; a calendar view; completion rates or any per-person comparison (counts are screen totals only). A to-do has **no effect on automation**: no pause, no stage change, no notification, nothing sent to the engine.
+- **Rules the database holds** (migration `20261231000600_todos.sql`): `add_lead_todo`, `set_todo_due`, `complete_todo` and `cancel_todo` are the only way to write (the table is read-only for the app's users and closed to signed-out callers); each checks the person is active, the lead is visible to them, and a counsellor owns it; to-do rows are locked while they change, so two people finishing at once cannot both succeed or write two history lines; `todo_counts` and `todo_list` read under the caller's own rights.
+- 29 new API tests (431 API, 98 admin, 69 shared, all passing). Seen working in Chromium against the stand-in sign-in service (44 checks): adding by keyboard with a type and a quick time; a past time refused in the box, in view; a counsellor unable to open another counsellor's lead; Overdue, Today, Upcoming and Done with correct counts; Done, Snooze and the Cancel confirmation; the Home tile; a manager seeing everything with the owner filter; the text absent from history and audit; 390 px layouts with no sideways scroll and the refusal and buttons in view. No console errors.
+  Fifty-six rule breaks were tried on purpose. Several were first missed and now have tests: the unowned-lead view for counsellors, the course filter, paging order, the Upcoming tab boundary, the India day boundary, and the table's own read rule. The to-do row lock now has a test that makes a finish lose a race and checks nothing is written. Four breaks stay uncaught because they are equivalent: the "person is active" check is duplicated inside the lead-visibility check (kept as a second guard), the lead lock inside the change functions is covered by the to-do's own row lock (kept for a consistent lock order), and the text-length check in the API is repeated by the database with the same message.
+- **Not verified:** against a real Supabase project (same stand-in as steps 14 to 18); no reminder or message is ever sent for a to-do.
+- **Not built:** reminders outside the app, repeating to-dos, assigning a to-do to a different person than the owner, editing the text, a calendar view, a to-do list across several people at once beyond the owner filter.
 
 ## Built and tested (step 18: Add a lead by hand)
 - **An "Add lead" button on the Leads screen** for walk-ins, phone enquiries and referrals. Managers, admins and counsellors can all use it. Fields: name and phone (required), email, language, course, "what they asked" (all optional). Managers and admins can also choose the owner (default: the normal rotation between counsellors; a chosen person gets a "Lead assigned to you" notification unless it is themselves); a counsellor's lead is always their own. After saving, the new lead's page opens.
@@ -299,7 +313,7 @@ Last updated: 31 December 2026 (step 18).
 
 ## Not built yet
 Bolify-specific webhook (waiting on Bolify's details), the real WhatsApp provider,
-alerts outside the app, lead-sharing settings, a footer editor, merging duplicates, the human follow-up to-do list.
+alerts outside the app, lead-sharing settings, a footer editor, merging duplicates.
 
 ## Waiting on the owner
 Design images (screens are built from the written description until they arrive); a real Supabase project, and which token kind it uses; WhatsApp provider (and its approved templates); Bolify API and webhook details; where the existing automation engine lives and its API.
