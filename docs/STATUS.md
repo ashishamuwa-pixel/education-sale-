@@ -12,7 +12,9 @@ Last updated: 21 December 2026 (first deployment: Vercel admin app and Supabase 
   is a filtered view (only your business, only the leads you may see, other people's phone numbers masked); the anonymous role cannot read it.
 - **Admin app (Vercel):** the production build passes and the deployment is READY. The production type check leaves out test files (`apps/admin/tsconfig.build.json`); `npm run typecheck` still checks them.
   Vercel has `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` (the public publishable key). Vercel's SSO protection is on, so the preview address asks people to sign in to Vercel.
-- **API server: not hosted yet.** `API_URL` is not set, so the deployed admin app cannot load any data. Needs a decision (see "Waiting on the owner").
+- **API server: prepared for Render, not created yet.** The owner approved an always-on host (Render). `render.yaml` and `docs/DEPLOY.md` are in the repo; the build command and a production-mode start were tested
+  from a clean copy against a throwaway local database (health answers, no-token calls get 401, an unknown website origin gets no cross-site permission, worker ran without errors).
+  Until the service exists and `API_URL` is set on Vercel, the deployed admin app cannot load any data.
 - **Not tested on the real project:** real sign-in (which token kind Supabase issues), invitations, and the Supabase Auth redirect URL for `ADMIN_URL/reset-password` (a dashboard setting).
   The first admin and the business are still to be created (`npm run add-person`, which needs the service-role key on the machine running it, never in chat). Switch dev sign-in off in production (`DEV_LOGIN` unset).
 
@@ -345,6 +347,6 @@ Bolify-specific webhook (waiting on Bolify's details), the real WhatsApp provide
 alerts outside the app, lead-sharing settings, a footer editor.
 
 ## Waiting on the owner
-Design images (screens are built from the written description until they arrive); where to host the API server and its worker (options: a second Vercel project with a scheduled worker, or a small always-on Node host; nothing decided); the database password or pooled connection string for the API (to be entered by the owner as a secret, never in chat); which token kind the Supabase project uses (to be seen at the first real sign-in); WhatsApp provider (and its approved templates); Bolify API and webhook details; where the existing automation engine lives and its API.
+Design images (screens are built from the written description until they arrive); creating the Render service from `render.yaml` and entering the database connection string there (steps in docs/DEPLOY.md); the database password or pooled connection string for the API (to be entered by the owner as a secret, never in chat); which token kind the Supabase project uses (to be seen at the first real sign-in); WhatsApp provider (and its approved templates); Bolify API and webhook details; where the existing automation engine lives and its API.
 To confirm (my reading, easy to change): "up to 3 retries" means the first call plus 3 retries (4 calls in 48 hours); "a reply moves the lead on" means any
 reply other than 1 or 2 moves a New/Nurture lead to Qualified, tells the counsellor and stops the cycle; a lead silent after the cycle goes to Lost.

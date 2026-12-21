@@ -1,0 +1,44 @@
+# Render blueprint for the API server (the Hono API plus its worker, one always-on process).
+# Secrets are never written here: "sync: false" makes Render ask you for the value in its dashboard,
+# and "generateValue: true" makes Render invent a random one that nobody (not even the repo) ever sees.
+# Step by step: docs/DEPLOY.md.
+services:
+  - type: web
+    name: jkshah-crm-api
+    runtime: node
+    # Frankfurt is the closest Render region to the database (Supabase eu-west-1, Ireland).
+    region: frankfurt
+    # Not the free plan: a free service goes to sleep after 15 minutes, and the worker (calls, WhatsApp) must keep running.
+    plan: starter
+    # Only what the API needs: it, the shared package and the root tools (tsx runs the TypeScript directly, so it must be installed).
+    buildCommand: npm ci --include=dev --workspace @crm/api --workspace @crm/shared --include-workspace-root
+    startCommand: npm run start -w @crm/api
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: NODE_VERSION
+        value: 22
+      # The pooled ("session pooler") connection string from Supabase > Connect. Contains the database password: enter it in Render only.
+      - key: DATABASE_URL
+        sync: false
+      # Public address of the Supabase project (not a secret). The API fetches the public keys it checks sign-in tokens with from here.
+      - key: SUPABASE_URL
+        value: https://geaeusfgopeoookpqkzm.supabase.co
+      # Random, made by Render. Changing it later stops every lead source's secret from working.
+      - key: CAPTURE_SECRET
+        generateValue: true
+      - key: ENGINE_WEBHOOK_SECRET
+        generateValue: true
+      # Where the admin app lives (invitation and password links point at ADMIN_URL/reset-password).
+      - key: ADMIN_URL
+        value: https://education-sale-admin-ai-crm9.vercel.app
+      - key: API_ALLOWED_ORIGINS
+        value: https://education-sale-admin-ai-crm9.vercel.app
+      # Nothing real is called or sent until you say so.
+      - key: ENGINE_MODE
+        value: mock
+      - key: WHATSAPP_MODE
+        value: mock
+      - key: DEV_LOGIN
+        value: "0"
+      - key: WORKER_INTERVAL_MS
+        value: 5000
