@@ -19,7 +19,7 @@ Last updated: 21 December 2026 (first deployment: Vercel admin app and Supabase 
   The password was stored only as Supabase's own bcrypt hash. It had been typed into a chat, so the owner should change it after the first sign-in (Change password in the app).
   This path is not the tested invitation path; whether Supabase's sign-in endpoint accepts this account is still to be seen at the first real sign-in.
 - **Not tested on the real project:** real sign-in (which token kind Supabase issues), invitations, and the Supabase Auth redirect URL for `ADMIN_URL/reset-password` (a dashboard setting).
-  The first admin and the business are still to be created (`npm run add-person`, which needs the service-role key on the machine running it, never in chat). Switch dev sign-in off in production (`DEV_LOGIN` unset).
+  More people are added with `npm run add-person` (needs the service-role key on the machine running it, never in chat) or the Team screen. Switch dev sign-in off in production (`DEV_LOGIN` unset).
 
 ## Built and tested (step 1: schema and capture)
 - Database: businesses (with call window, retry rules, demo speed, footer text), people (admin, manager, counsellor), courses,
