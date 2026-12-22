@@ -115,15 +115,13 @@ type CreateResult = { created: true; id: string } | { created: false; duplicate:
 /** Adds a lead by hand (a walk-in, a phone enquiry, a referral). The new lead starts the same automatic call and WhatsApp follow-up as any lead. */
 export function AddLeadModal({ onClose, onCreated }: { onClose: () => void; onCreated: (id: string) => void }) {
   const me = useMe();
-  const picksOwner = me.role !== 'counsellor';
   const [name, setName] = useState(''); const [phone, setPhone] = useState(''); const [email, setEmail] = useState('');
-  const [language, setLanguage] = useState(''); const [courseId, setCourseId] = useState(''); const [ownerId, setOwnerId] = useState('');
+  const [language, setLanguage] = useState(''); const [courseId, setCourseId] = useState('');
   const [message, setMessage] = useState(''); const [confirmed, setConfirmed] = useState(false);
-  const [courses, setCourses] = useState<Filters['courses']>([]); const [people, setPeople] = useState<Assignee[]>([]);
+  const [courses, setCourses] = useState<Filters['courses']>([]);
   const [busy, setBusy] = useState(false); const [error, setError] = useState<string | null>(null);
   const [dup, setDup] = useState<{ visible: boolean; leadId: string | null } | null>(null);
   useEffect(() => { api<Filters>('/leads/filters').then((f) => setCourses(f.courses)).catch(() => undefined); }, []);
-  useEffect(() => { if (picksOwner) api<{ people: Assignee[] }>('/leads/assignees').then((r) => setPeople(r.people)).catch(() => undefined); }, [picksOwner]);
 
   const ready = name.trim().length >= 2 && phone.trim().length > 0 && confirmed;
   const submit = async () => {
@@ -131,7 +129,7 @@ export function AddLeadModal({ onClose, onCreated }: { onClose: () => void; onCr
     if (bad) { setError(bad); return; }
     setBusy(true); setError(null); setDup(null);
     try {
-      const r = await api<CreateResult>('/leads', { method: 'POST', body: { name, phone, email, language: language || null, courseId: courseId || null, message, ownerId: ownerId || null, confirmed } });
+      const r = await api<CreateResult>('/leads', { method: 'POST', body: { name, phone, email, language: language || null, courseId: courseId || null, message, confirmed } });
       if (r.created) onCreated(r.id); else { setDup(r.duplicate); setBusy(false); }
     } catch (e) { setError(errText(e)); setBusy(false); }
   };
@@ -149,13 +147,11 @@ export function AddLeadModal({ onClose, onCreated }: { onClose: () => void; onCr
         <div><label className={LABEL} htmlFor="al-course">Course</label><select id="al-course" className={FIELD} value={courseId} onChange={(e) => setCourseId(e.target.value)}>
           <option value="">No course yet</option>{courses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
       </div>
-      {picksOwner && <div><label className={LABEL} htmlFor="al-owner">Owner</label><select id="al-owner" className={FIELD} value={ownerId} onChange={(e) => setOwnerId(e.target.value)}>
-        <option value="">Automatic (the usual rotation between counsellors)</option>{people.map((p) => <option key={p.id} value={p.id}>{p.name}{p.id === me.id ? ' (you)' : ''}</option>)}</select></div>}
       <div><label className={LABEL} htmlFor="al-msg">What they asked (optional)</label>
         <textarea id="al-msg" className="w-full rounded-xl border border-line bg-white px-3 py-2 text-sm text-ink outline-none focus:border-brand" rows={2} maxLength={NOTE_MAX} value={message} onChange={(e) => setMessage(e.target.value)} /></div>
       <label className="flex cursor-pointer items-start gap-2 rounded-xl border border-line px-3 py-2 text-sm text-ink">
         <input type="checkbox" className="mt-0.5" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} /><span>This person asked us to contact them.</span></label>
-      <p className="text-xs text-muted">{picksOwner ? '' : 'The lead will be yours. '}An automatic call and WhatsApp follow-up will start, like any new lead. Use Take over on the lead to stop it. The phone number is shown masked unless you own the lead.</p>
+      <p className="text-xs text-muted">{me.role === 'counsellor' ? 'The lead will be yours. ' : 'The usual rotation between counsellors picks the owner. '}An automatic call and WhatsApp follow-up will start, like any new lead. Use Take over on the lead to stop it. The phone number is shown masked unless you own the lead.</p>
       </div>
       {/* Outside the scrolling part, so a refusal is always in view next to the buttons. */}
       {dup && <div role="alert" className="mt-3 rounded-xl border border-warm/40 bg-warm-soft px-3 py-2 text-sm text-ink">
