@@ -40,7 +40,7 @@ Last updated: 22 December 2026 (first deployment: Vercel admin app, Supabase sch
 - **Mock engine (SIMULATED).** A separate stand-in engine with its own tables that reports only through the webhook. Every call, transcript and WhatsApp
   message it produces is marked simulated, and the wording is placeholder text, not approved WhatsApp templates. It contains no fees or dates.
   Demo speed runs the whole Day 1/3/7/15/21 cycle plus the 3-day silence close in 60 seconds.
-- **Live engine: not wired.** `ENGINE_MODE=live` refuses to send anything until the real engine's details are added to `apps/api/src/engine/live.ts`.
+- **Live engine: wired on the CRM side, not switched on.** With `ENGINE_MODE=live`, `ENGINE_BASE_URL` (an https address) and `ENGINE_API_KEY`, every hand-off is one POST of the hand-off JSON with a bearer key and an idempotency key; results come back to `/api/v1/hooks/engine` signed. The contract for the engine team is in `docs/ENGINE.md`. Tested against a fake engine only, never against the real one.
 - What the results do: store the call (transcript, duration, outcome), score it Hot/Warm/Cool, move the stage, notify the owner of a hot lead,
   book a counselling session on reply 1, ask for another slot on reply 2, stop the cycle when the lead replies, close to Lost after 3 silent days.
 - Calls and WhatsApp only between 09:00 and 20:00 India time; a lead arriving at 21:30 is called at 09:00. First call 2 minutes after capture.

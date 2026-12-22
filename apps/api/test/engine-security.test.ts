@@ -178,18 +178,55 @@ describe('hand-off retries', () => {
   });
 });
 
-describe('the live engine before it is wired', () => {
-  it('refuses to send anything, with or without settings, and makes no network call', async () => {
+describe('the live engine', () => {
+  const h: any = { idempotencyKey: randomUUID(), reason: 'created', control: 'automation', lead: { name: 'Test Lead', phone: '+919000000001' }, policy: {} };
+  const withFetch = async (impl: (url: URL, init: any) => Promise<Response>, run: (calls: { url: URL; init: any }[]) => Promise<void>, base = 'https://engine.example/leads') => {
+    const orig = globalThis.fetch; const calls: { url: URL; init: any }[] = [];
+    globalThis.fetch = (async (url: URL, init: any) => { calls.push({ url, init }); return impl(url, init); }) as any;
+    process.env.ENGINE_BASE_URL = base; process.env.ENGINE_API_KEY = 'k'.repeat(20); resetEnvForTests();
+    try { await run(calls); } finally { globalThis.fetch = orig; delete process.env.ENGINE_BASE_URL; delete process.env.ENGINE_API_KEY; resetEnvForTests(); }
+  };
+
+  it('refuses to send, and makes no network call, until both settings are present', async () => {
     const orig = globalThis.fetch; let calls = 0;
     globalThis.fetch = (async () => { calls++; throw new Error('network used'); }) as any;
-    try {
-      const e = new LiveEngine();
-      const h: any = { idempotencyKey: randomUUID(), reason: 'created', control: 'automation', lead: {}, policy: {} };
-      await expect(e.captureLead(h)).rejects.toThrow(/not configured/);
-      process.env.ENGINE_BASE_URL = 'https://engine.invalid'; process.env.ENGINE_API_KEY = 'k'.repeat(20); resetEnvForTests();
-      await expect(e.captureLead(h)).rejects.toThrow(/not wired/);
-    } finally { globalThis.fetch = orig; delete process.env.ENGINE_BASE_URL; delete process.env.ENGINE_API_KEY; resetEnvForTests(); }
+    try { await expect(new LiveEngine().captureLead(h)).rejects.toThrow(/not configured/); }
+    finally { globalThis.fetch = orig; }
     expect(calls).toBe(0);
+  });
+
+  it('posts the hand-off as JSON with the bearer key and the idempotency key, and returns the engine reference', async () => {
+    await withFetch(async () => new Response(JSON.stringify({ engineRef: 'eng-42' }), { status: 201 }), async (calls) => {
+      expect(await new LiveEngine().captureLead(h)).toEqual({ engineRef: 'eng-42' });
+      expect(calls).toHaveLength(1);
+      expect(calls[0]!.url.href).toBe('https://engine.example/leads');
+      expect(calls[0]!.init.method).toBe('POST');
+      expect(calls[0]!.init.headers).toMatchObject({ authorization: 'Bearer ' + 'k'.repeat(20), 'idempotency-key': h.idempotencyKey, 'content-type': 'application/json' });
+      expect(JSON.parse(calls[0]!.init.body)).toEqual(h);
+    });
+  });
+
+  it('uses the idempotency key as the reference when the engine sends none, and treats an empty 2xx as received', async () => {
+    await withFetch(async () => new Response(null, { status: 204 }), async () => {
+      expect(await new LiveEngine().captureLead(h)).toEqual({ engineRef: h.idempotencyKey });
+    });
+  });
+
+  it('throws on a non-2xx answer without putting the reply body in the error', async () => {
+    await withFetch(async () => new Response('Aarav 98200 11111 is not valid', { status: 422 }), async () => {
+      await expect(new LiveEngine().captureLead(h)).rejects.toThrow(/^The engine refused the hand-off \(HTTP 422\)$/);
+    });
+  });
+
+  it('refuses a plain http address except for localhost, and never calls the network for it', async () => {
+    await withFetch(async () => new Response(null, { status: 200 }), async (calls) => {
+      await expect(new LiveEngine().captureLead(h)).rejects.toThrow(/https/);
+      expect(calls).toHaveLength(0);
+    }, 'http://engine.example/leads');
+    await withFetch(async () => new Response(null, { status: 200 }), async (calls) => {
+      await new LiveEngine().captureLead(h);
+      expect(calls).toHaveLength(1);
+    }, 'http://localhost:9000/leads');
   });
 });
 
