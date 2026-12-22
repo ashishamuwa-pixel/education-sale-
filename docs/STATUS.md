@@ -1,9 +1,9 @@
 # Status
 
-Last updated: 21 December 2026 (first deployment: Vercel admin app and Supabase schema).
+Last updated: 22 December 2026 (first deployment: Vercel admin app, Supabase schema and the Render API server).
 
 ## Deployed (first deployment)
-- **Database:** all 22 migrations in `supabase/migrations` are applied, in order, to the Supabase project (eu-west-1, Postgres 17). It holds no data yet: no business, no people, no leads.
+- **Database:** all 22 migrations in `supabase/migrations` are applied, in order, to the Supabase project (eu-west-1, Postgres 17). It holds no leads yet; the only data is the first admin and the business (see "First admin" below).
   This was the first time the migrations ran on a real Supabase project (before, only plain Postgres with a stand-in). Supabase's own security checker found two small things,
   both fixed by `20261231000800_deploy_hardening.sql`: `lead_source_stats()` was callable without signing in (it only refused, but should not be open), and Supabase's default
   `service_role` rights on tables (references, trigger, truncate) were taken away, with defaults changed so future tables and functions start closed.
@@ -12,13 +12,14 @@ Last updated: 21 December 2026 (first deployment: Vercel admin app and Supabase 
   is a filtered view (only your business, only the leads you may see, other people's phone numbers masked); the anonymous role cannot read it.
 - **Admin app (Vercel):** the production build passes and the deployment is READY. The production type check leaves out test files (`apps/admin/tsconfig.build.json`); `npm run typecheck` still checks them.
   Vercel has `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` (the public publishable key). Vercel's SSO protection is on, so the preview address asks people to sign in to Vercel.
-- **API server: prepared for Render, not created yet.** The owner approved an always-on host (Render); `render.yaml` is set to Render's free plan for testing only (it sleeps when idle, so the worker only runs while awake) and must go to `starter` before real leads arrive. `render.yaml` and `docs/DEPLOY.md` are in the repo; the build command and a production-mode start were tested
-  from a clean copy against a throwaway local database (health answers, no-token calls get 401, an unknown website origin gets no cross-site permission, worker ran without errors).
-  Until the service exists and `API_URL` is set on Vercel, the deployed admin app cannot load any data.
+- **API server: live on Render** as `jkshah-crm-api` (free plan, Frankfurt), created by the owner from `render.yaml`. The free plan is for testing only (it sleeps when idle, so the worker only runs while awake): change `render.yaml` to `starter` before real leads arrive.
+  Vercel's `API_URL` points at it, and each Vercel deployment has to be redeployed after that value changes. The health address answers through the admin app, and a call without a token gets 401.
+  First-start problems found on 22 Dec 2026: `DATABASE_URL` first pointed at an address Render cannot reach (every database call timed out), then at Supabase's Session pooler with a wrong password (the pooler blocked new connections for a while).
+  The owner fixed it in Render. The API now gives up on an unreachable database after 10 seconds and logs why (PR 2). The owner reported the error solved; I have not seen the Home screen myself.
 - **First admin:** created on the owner's request directly in the database (not through `npm run add-person`): one confirmed sign-in account, the business "JK Shah Classes" (real, not sample) and one admin profile named "Admin" (rename it on the Team screen).
   The password was stored only as Supabase's own bcrypt hash. It had been typed into a chat, so the owner should change it after the first sign-in (Change password in the app).
-  This path is not the tested invitation path; whether Supabase's sign-in endpoint accepts this account is still to be seen at the first real sign-in.
-- **Not tested on the real project:** real sign-in (which token kind Supabase issues), invitations, and the Supabase Auth redirect URL for `ADMIN_URL/reset-password` (a dashboard setting).
+  This path is not the tested invitation path. Supabase's sign-in endpoint accepted this account (its log shows successful password sign-ins), and the API fetched Supabase's signing keys to check the token.
+- **Not tested on the real project:** the screens behind sign-in (the owner says the error is solved, but I have not seen Home), invitations, and the Supabase Auth redirect URL for `ADMIN_URL/reset-password` (a dashboard setting).
   More people are added with `npm run add-person` (needs the service-role key on the machine running it, never in chat) or the Team screen. Switch dev sign-in off in production (`DEV_LOGIN` unset).
 
 ## Built and tested (step 1: schema and capture)
