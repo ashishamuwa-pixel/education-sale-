@@ -29,7 +29,7 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
       <div className="leading-tight"><p className="text-[15px] font-semibold">JK Shah Classes</p><p className="text-xs text-muted">Admissions CRM</p></div>
     </div>
     <ul className="flex-1 space-y-1 overflow-y-auto px-3 pb-4">
-      {NAV.filter((n) => (!n.demoOnly || me.demoAvailable) && (!n.roles || n.roles.includes(me.role))).map(({ href, label, icon: Icon, built }) => (
+      {NAV.filter((n) => (!n.roles || n.roles.includes(me.role))).map(({ href, label, icon: Icon, built }) => (
         <li key={href}>
           <Link href={href} onClick={onNavigate} aria-current={active(href) ? 'page' : undefined}
             className={cx('flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition',

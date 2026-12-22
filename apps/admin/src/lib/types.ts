@@ -4,8 +4,6 @@ export interface Me {
   id: string; name: string; role: 'admin' | 'manager' | 'counsellor'; isSample: boolean;
   business: { name: string; isSample: boolean; demoSpeed: boolean; footerText: string };
   engineMode: 'mock' | 'live';
-  /** True only while the engine and WhatsApp are both simulated: the Live demo can run. */
-  demoAvailable: boolean;
 }
 export interface Lead {
   id: string; name: string; phone: string; phoneMasked: boolean; email: string | null; language: 'en' | 'hi' | 'mr' | null; source: string;
@@ -129,10 +127,6 @@ export interface ReportData {
   team: TeamRow[];
   notes: { sampleLeads: number; simulatedCalls: number; simulatedMessages: number };
 }
-
-export interface DemoScenario { id: string; label: string; detail: string }
-export interface DemoStatus { available: boolean; canStart: boolean; demoSpeed: boolean; workerRunning: boolean; scenarios: DemoScenario[] }
-export interface DemoStart { leadId: string; outcome: 'created' | 'duplicate' }
 
 export type NotificationKind = 'hot_lead' | 'lead_replied' | 'counselling_booked' | 'slot_change_requested' | 'handoff_failed' | 'message_failed' | 'lead_assigned' | 'lead_merged';
 export interface HomeNotification { id: string; kind: NotificationKind; title: string; body: string | null; createdAt: string; leadId: string | null; leadVisible: boolean }

@@ -1,6 +1,5 @@
 import type { Context } from 'hono';
 import { asCaller } from '../db';
-import { demoAvailable } from '../demo/controller';
 import { env } from '../env';
 import { ApiError, fromDb, ok } from '../http';
 
@@ -16,6 +15,5 @@ export const me = async (c: Context) => {
     id: row.id, name: row.full_name, role: row.role, isSample: row.person_is_sample,
     business: { name: row.business_name, isSample: row.business_is_sample, demoSpeed: row.demo_speed, footerText: row.footer_text?.trim() || env().FOOTER_TEXT },
     engineMode: env().ENGINE_MODE,
-    demoAvailable: demoAvailable(),
   });
 };

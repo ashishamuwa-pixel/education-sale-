@@ -26,7 +26,7 @@ const EMPTY: Step = { events: [], tasks: [] };
  * calling window, retries, sends WhatsApp messages, runs the Day 1/3/7/15/21 cycle, and reports back ONLY through the signed
  * result webhook (the same entry point the real engine will use). Everything it makes up is flagged simulated.
  *
- * Time comes from the Clock, so tests (and the Live demo) can jump ahead. At demo speed one follow-up cycle takes about a minute
+ * Time comes from the Clock, so tests can jump ahead. At demo speed one follow-up cycle takes about a minute
  * and the calling window is not waited for (mock only: nothing real is called).
  */
 export class MockEngine implements AutomationEngine {

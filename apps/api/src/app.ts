@@ -13,7 +13,6 @@ import { followUps } from './follow-ups/controller';
 import { todos } from './todos/controller';
 import { inbox } from './inbox/controller';
 import { callsRead } from './calls/read';
-import { demo } from './demo/controller';
 import { automations } from './automations/controller';
 import { team } from './team/controller';
 import { leadsManage } from './leads/manage';
@@ -91,10 +90,6 @@ export function createApp() {
   app.get('/api/v1/home', home.summary);
   app.use('/api/v1/notifications/*', authenticate);
   app.post('/api/v1/notifications/read', home.markRead);
-  app.use('/api/v1/demo/*', authenticate);
-  app.use('/api/v1/demo', authenticate);
-  app.get('/api/v1/demo', demo.status);
-  app.post('/api/v1/demo/leads', rateLimit(() => 30, (c) => String(c.get('caller').claims.sub ?? 'unknown')), demo.start);
   app.use('/api/v1/reports', authenticate);
   app.get('/api/v1/reports', reports.summary);
   app.use('/api/v1/courses/*', authenticate);

@@ -3,7 +3,7 @@ import { ROLES, type Role } from './domain';
 /** The three roles, in plain words, as the Team screen shows them. */
 export const ROLE_INFO: Record<Role, { label: string; blurb: string }> = {
   admin: { label: 'Admin', blurb: 'Everything: the team, lead sources, automation rules, courses, reports and all leads.' },
-  manager: { label: 'Manager', blurb: 'All leads, courses, reports, CSV imports and the demo. Cannot change the team, lead sources or automation rules.' },
+  manager: { label: 'Manager', blurb: 'All leads, courses, reports, CSV imports and demo speed. Cannot change the team, lead sources or automation rules.' },
   counsellor: { label: 'Counsellor', blurb: 'Their own leads, chats and sessions. Sees only their own row in reports.' },
 };
 export const isRole = (v: unknown): v is Role => typeof v === 'string' && (ROLES as readonly string[]).includes(v);
