@@ -1,5 +1,6 @@
 import { dispatchHandoffs } from './engine/dispatcher';
 import { getEngine } from './engine';
+import { PullEngine } from './engine/pull';
 import { MockEngine } from './engine/mock/engine';
 import { dispatchMessages } from './whatsapp/dispatcher';
 import { getWhatsApp } from './whatsapp';
@@ -7,7 +8,8 @@ import { getWhatsApp } from './whatsapp';
 /** One pass: send pending hand-offs and people's queued WhatsApp messages, then (mock only) run the simulated engine's steps that are due. */
 export async function workerTick() {
   const engine = getEngine();
-  const out = await dispatchHandoffs(engine);
+  // In pull mode the automation team collects hand-offs itself: the worker must not take them.
+  const out = engine instanceof PullEngine ? { sent: 0, failed: 0 } : await dispatchHandoffs(engine);
   const messages = await dispatchMessages(getWhatsApp());
   const mockSteps = engine instanceof MockEngine ? await engine.runDue() : 0;
   return { ...out, messages, mockSteps };

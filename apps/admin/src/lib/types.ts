@@ -3,7 +3,7 @@ import type { StageId, Temperature } from '@crm/shared/stages';
 export interface Me {
   id: string; name: string; role: 'admin' | 'manager' | 'counsellor'; isSample: boolean;
   business: { name: string; isSample: boolean; demoSpeed: boolean; footerText: string };
-  engineMode: 'mock' | 'live';
+  engineMode: 'mock' | 'live' | 'pull';
 }
 export interface Lead {
   id: string; name: string; phone: string; phoneMasked: boolean; email: string | null; language: 'en' | 'hi' | 'mr' | null; source: string;

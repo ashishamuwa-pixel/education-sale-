@@ -20,8 +20,10 @@ const schema = z.object({
   /** Where the admin app lives. Invite and password-link emails point at ADMIN_URL/reset-password, which must be an allowed redirect address in Supabase. */
   ADMIN_URL: z.string().url().default('http://localhost:3000'),
   PORT: z.coerce.number().int().default(8787),
-  /** "mock" simulates the automation engine (nothing real is called or sent). "live" talks to the real engine, once its adapter is wired. */
-  ENGINE_MODE: z.enum(['mock', 'live']).default('mock'),
+  /** "mock" simulates the automation engine (nothing real is called or sent). "live" posts each hand-off to the real engine (ENGINE_BASE_URL). "pull" keeps hand-offs for the automation team to collect from /api/v1/engine/handoffs. */
+  ENGINE_MODE: z.enum(['mock', 'live', 'pull']).default('mock'),
+  /** The key the automation team uses to collect hand-offs when ENGINE_MODE=pull (Authorization: Bearer ...). 32+ characters. */
+  ENGINE_PULL_KEY: z.string().min(32).optional(),
   /** Signs and checks result webhooks from the engine (HMAC-SHA256). 32+ characters. Without it the webhook refuses everything. */
   ENGINE_WEBHOOK_SECRET: z.string().min(32).optional(),
   /** "mock" pretends to send what a person writes (nothing real is sent). "live" uses the real WhatsApp provider once its adapter is wired. */

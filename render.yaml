@@ -27,6 +27,8 @@ services:
       # Random, made by Render. Changing it later stops every lead source's secret from working.
       - key: CAPTURE_SECRET
         generateValue: true
+      - key: ENGINE_PULL_KEY
+        generateValue: true
       - key: ENGINE_WEBHOOK_SECRET
         generateValue: true
       # Where the admin app lives (invitation and password links point at ADMIN_URL/reset-password).

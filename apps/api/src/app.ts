@@ -6,6 +6,7 @@ import { secureHeaders } from 'hono/secure-headers';
 import { authenticate } from './auth/authenticate';
 import { capture } from './capture/controller';
 import { engineWebhook } from './hooks/controller';
+import { pullHandoffs } from './engine/pull';
 import { counselling } from './counselling/controller';
 import { courses } from './courses/controller';
 import { reports } from './reports/controller';
@@ -50,6 +51,12 @@ export function createApp() {
 
   // Public: the automation engine's results. Signed by the engine; the adapter checks it.
   app.post('/api/v1/hooks/engine', rateLimit(() => 600, (c) => c.req.header('x-forwarded-for')?.split(',')[0]?.trim() ?? 'direct'), engineWebhook);
+
+  // Public address, key-protected: the automation team collects hand-offs here (only while ENGINE_MODE=pull).
+  const pullLimit = rateLimit(() => 600, (c) => c.req.header('x-forwarded-for')?.split(',')[0]?.trim() ?? 'direct');
+  app.post('/api/v1/engine/handoffs/claim', pullLimit, pullHandoffs.claim);
+  app.post('/api/v1/engine/handoffs/:id/received', pullLimit, pullHandoffs.received);
+  app.post('/api/v1/engine/handoffs/:id/failed', pullLimit, pullHandoffs.failed);
 
   // Development only: sign in as a sample person. Answers 404 unless DEV_LOGIN=1 and not in production.
   app.get('/api/v1/dev/people', dev.people);
