@@ -92,7 +92,7 @@ From the owner's design prototype (only the look; the sales flow, API and databa
 - **AI Calls**: totals (calls, answered, average length, Hot), filters (lead name, status, outcome, temperature, period), one row per call that opens to its
   summary and transcript, "Open lead", paging. Calls from the mock engine say "Simulated"; when all are, a banner says so. Totals are never split by person.
 - **API added**: `GET /pipeline`, `POST /leads/:id/stage` (database function `move_lead_stage`), `GET /calls`.
-- **Bolify webhook: not built as a separate endpoint.** No Bolify payload shape has been given, so none was invented. Call results already arrive through the
+- **Bolify webhook (see the Bolify section below for what exists now).** No Bolify payload shape has been given, so none was invented. Call results already arrive through the
   one signed result webhook (`POST /hooks/engine`) and show up here. A Bolify-specific translator is added once Bolify's details arrive.
 - 123 API tests (15 new), 66 shared and 3 admin tests, all passing. Seen working in a real browser: the board, filters, a menu move, a real drag and drop,
   the confirmation (Cancel, Escape, Move) and its effect on the database, a counsellor's limits, AI Calls filters and transcript, phone-sized layouts
@@ -356,8 +356,25 @@ From the owner's design prototype (only the look; the sales flow, API and databa
 - Not built: WhatsApp reminders before a session (they would be real messages), group demo lectures with many attendees, a calendar grid, availability or working-hours rules, syncing with Google Calendar, reopening a closed session.
 - Not verified: the migrations have run only on plain Postgres with a small stand-in for Supabase, never on a real Supabase project. The date and time boxes were checked in Chromium only.
 
+## Built and tested (Bolify AI calling, `ENGINE_MODE=bolify`)
+Details, flow and go-live steps: `docs/BOLIFY.md`.
+- **Same engine, new adapter.** `BolifyEngine` implements `AutomationEngine`; new leads still arrive through the hand-off trigger and the worker. It queues a call per lead
+  (calls only: no WhatsApp, no follow-up cycle); the worker sends what is due. `ENGINE_MODE` stays `mock` by default and nothing in this mode runs otherwise.
+- **Database** (migration `20261231001000_bolify_call_attempts.sql`, additive, RLS on, no existing object changed): `call_attempts` (one row per request with the statuses queued, sending,
+  submitted, in_progress, completed, failed, retry_pending, cancelled) and functions to queue, cancel, claim, finish and sync. Unique per lead and attempt; one call in flight per lead;
+  calling window and "not merged, not taken over, not admitted, not lost" checked when a call is claimed; a call stuck in "sending" is never re-sent.
+- **Safe failure handling.** Only "not processed" answers (429, 503) are retried; timeouts and other server errors are recorded as "may have been placed, check Bolify" and are not retried;
+  unanswered calls are retried within the business's retry limit. Stored reasons are fixed sentences; the key, numbers, request bodies and replies are never logged or stored.
+- **Callback address** `POST /hooks/bolify`: locked (503 until `BOLIFY_WEBHOOK_SECRET`), refuses wrong or missing secrets, bad JSON and oversized bodies. **It applies nothing**, because Bolify's
+  callback format was not available and none was invented. Results can already come through `POST /hooks/engine`.
+- **AI Calls screen**: a "Call requests to Bolify" panel (totals, latest requests, masked numbers) from `GET /calls/attempts`; hidden while there are none.
+- 39 new API tests, all on a fake HTTP layer (success and the exact request, missing key, bad phone, missing name, 400/401/429/500 and timeout, duplicates and two workers, a call stuck while sending,
+  calling hours incl. a custom window, consent, takeover, admitted, lost, merged, retries up to the limit, duplicate events, wrong or missing callback secret, who sees which number, and a proof that mock
+  mode makes no network request). Totals: 69 shared, 85 admin, 497 API passing. Seen in a real browser (dark, light, phone) with local sample rows.
+- **Not verified**: any real call, Bolify's reply shape (the call id is read from `call_id`, `callId` or `id` if present, otherwise left empty), the phone format, the callback. Not built: Bolify callback translation.
+
 ## Not built yet
-Bolify-specific webhook (waiting on Bolify's details), the real WhatsApp provider,
+Bolify callback translation (waiting on Bolify's format), the real WhatsApp provider,
 alerts outside the app, lead-sharing settings, a footer editor.
 
 ## Waiting on the owner

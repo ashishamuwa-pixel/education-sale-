@@ -190,7 +190,9 @@ export function ImportModal({ sources, onClose, onDone, onAdd }: { sources: Sour
         {parsed!.rows.length > 5 && <p className="text-xs text-muted">The first 5 rows are shown, with phone numbers partly hidden.</p>}
         <p className="rounded-xl bg-brand-soft px-3 py-2 text-xs text-brand">{me.engineMode === 'mock'
           ? 'Each new lead is handed to the automation straight away. The automation is in simulated mode, so nothing real is called or sent.'
-          : 'Each new lead is handed to the automation straight away, so AI calls and WhatsApp messages will start for every new lead in this file.'}</p>
+          : me.engineMode === 'bolify'
+            ? 'Each new lead is queued for an AI call, placed only inside the calling hours, so real calls will start for every new lead in this file.'
+            : 'Each new lead is handed to the automation straight away, so AI calls and WhatsApp messages will start for every new lead in this file.'}</p>
       </div>}
       {error && <p role="alert" className="text-sm text-hot">{error}</p>}
     </div>

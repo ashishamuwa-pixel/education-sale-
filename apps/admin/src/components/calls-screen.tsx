@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight, ChevronDown, PhoneCall, Search, SearchX } fr
 import { api } from '@/lib/api';
 import { CALL_STATUS_LABEL, OUTCOME_LABEL, fmtDateTime, fmtDuration, languageLabel } from '@/lib/format';
 import type { CallRow, CallsList } from '@/lib/types';
+import { CallRequests } from './call-requests';
 import { Transcript } from './transcript';
 import { Button, Card, cx, EmptyState, ErrorState, SampleBadge, SimulatedBadge, Skeleton, TempChip } from './ui';
 
@@ -43,6 +44,8 @@ export function CallsScreen() {
 
   return <div className="mx-auto max-w-[1400px]">
     <div className="mb-5"><h1 className="text-2xl font-semibold">AI Calls</h1><p className="text-sm text-muted">Every call the AI made, with what was said and how it ended.</p></div>
+
+    <CallRequests />
 
     <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Totals for the calls shown">
       {s ? <>

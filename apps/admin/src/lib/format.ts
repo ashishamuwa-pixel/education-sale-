@@ -65,3 +65,4 @@ export const isoToIst = (iso: string): { date: string; time: string } => ({ date
 
 /** A calendar date typed or stored as "2026-06-01", shown as "1 Jun 2026". Noon India time, so no time zone can move it to another day. */
 export const fmtDay = (day: string): string => dateYear.format(new Date(`${day}T12:00:00+05:30`));
+export const ATTEMPT_STATUS_LABEL: Record<string, string> = { queued: 'Queued', sending: 'Sending', submitted: 'Submitted', in_progress: 'In progress', completed: 'Completed', failed: 'Failed', retry_pending: 'Waiting to retry', cancelled: 'Cancelled' };

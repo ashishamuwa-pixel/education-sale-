@@ -21,7 +21,18 @@ const schema = z.object({
   ADMIN_URL: z.string().url().default('http://localhost:3000'),
   PORT: z.coerce.number().int().default(8787),
   /** "mock" simulates the automation engine (nothing real is called or sent). "live" posts each hand-off to the real engine (ENGINE_BASE_URL). "pull" keeps hand-offs for the automation team to collect from /api/v1/engine/handoffs. */
-  ENGINE_MODE: z.enum(['mock', 'live', 'pull']).default('mock'),
+  ENGINE_MODE: z.enum(['mock', 'live', 'pull', 'bolify']).default('mock'),
+  /** Bolify AI calling (only used when ENGINE_MODE=bolify). SERVER ONLY: the key must never reach the browser, a log or a chat. */
+  BOLIFY_API_KEY: z.string().min(1).optional().or(z.literal('').transform(() => undefined)),
+  BOLIFY_BASE_URL: z.string().url().refine((u) => u.startsWith('https://'), 'BOLIFY_BASE_URL must start with https://').default('https://api.bolifyai.com').or(z.literal('').transform(() => 'https://api.bolifyai.com')),
+  BOLIFY_ASSISTANT_ID: z.string().min(1).optional().or(z.literal('').transform(() => undefined)),
+  BOLIFY_DIALER_ID: z.string().min(1).optional().or(z.literal('').transform(() => undefined)),
+  /** Authenticates Bolify's result callback (POST /api/v1/hooks/bolify). 32+ characters. Without it the callback refuses everything. */
+  BOLIFY_WEBHOOK_SECRET: z.string().min(32).optional().or(z.literal('').transform(() => undefined)),
+  /** How the phone number is sent: "e164" (+919876543210) or "national" (9876543210, India numbers only). Confirm against your Bolify account. */
+  BOLIFY_PHONE_FORMAT: z.enum(['e164', 'national']).default('e164'),
+  /** How long to wait for Bolify to answer a call request. */
+  BOLIFY_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60_000).default(15_000),
   /** The key the automation team uses to collect hand-offs when ENGINE_MODE=pull (Authorization: Bearer ...). 32+ characters. */
   ENGINE_PULL_KEY: z.string().min(32).optional(),
   /** Signs and checks result webhooks from the engine (HMAC-SHA256). 32+ characters. Without it the webhook refuses everything. */

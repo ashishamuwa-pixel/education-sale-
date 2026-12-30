@@ -14,6 +14,13 @@ const query = z.object({
   page: z.coerce.number().int().min(1).max(10_000).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(25),
 });
+const ATTEMPT_STATUSES = ['queued', 'sending', 'submitted', 'in_progress', 'completed', 'failed', 'retry_pending', 'cancelled'] as const;
+const attemptQuery = z.object({
+  status: z.enum(ATTEMPT_STATUSES).optional(),
+  days: z.coerce.number().int().refine((d) => [0, 1, 7, 30, 90].includes(d), 'Pick 1, 7, 30 or 90 days, or 0 for all').default(30),
+  page: z.coerce.number().int().min(1).max(10_000).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(10),
+});
 const likeEscape = (s: string) => s.replace(/[\\%_]/g, (m) => '\\' + m);
 
 /**
@@ -57,6 +64,45 @@ export const callsRead = {
       })),
       total: Number(out.rows[0]?.total ?? 0), page: f.page, pageSize: f.pageSize,
       summary: { calls: out.sum.calls, answered: out.sum.answered, avgDurationSec: out.sum.avg_duration_sec, hot: out.sum.hot, leads: out.sum.leads, simulated: out.sum.simulated },
+    });
+  },
+
+  /**
+   * GET /calls/attempts: the call REQUESTS made through Bolify (queued, sent, finished or failed) on the leads the caller may see, newest first.
+   * Phone numbers come from lead_list, so they are masked unless the caller owns the lead. Totals are by status only, never by person.
+   * Rows exist only when ENGINE_MODE=bolify has queued calls: with the simulated engine this answers with zeros and an empty list.
+   */
+  attempts: async (c: Context) => {
+    const p = attemptQuery.safeParse(Object.fromEntries(new URL(c.req.url).searchParams));
+    if (!p.success) { const i = p.error.issues[0]!; throw new ApiError(422, 'INVALID', i.message, String(i.path[0] ?? '')); }
+    const f = p.data;
+    const args: unknown[] = []; const where: string[] = [];
+    const add = (sql: string, v: unknown) => { args.push(v); where.push(sql.replace('?', `$${args.length}`)); };
+    if (f.status) add('ca.status = ?', f.status);
+    if (f.days > 0) add(`ca.created_at >= now() - make_interval(days => ?::int)`, f.days);
+    const base = 'from public.call_attempts ca join public.lead_list ll on ll.id = ca.lead_id' + (where.length ? ' where ' + where.join(' and ') : '');
+
+    const out = await asCaller(c.get('caller').claims, async (tx) => {
+      const rows = await tx.query(
+        `select ca.id, ca.lead_id, ca.provider, ca.attempt, ca.status, ca.scheduled_at, ca.requested_at, ca.result, ca.failure_reason, ca.updated_at,
+                ll.customer_name, ll.phone, ll.phone_masked, ll.is_sample, count(*) over() as total
+         ${base} order by coalesce(ca.requested_at, ca.scheduled_at) desc, ca.id limit $${args.length + 1} offset $${args.length + 2}`,
+        [...args, f.pageSize, (f.page - 1) * f.pageSize]);
+      const sum = await tx.query(
+        `select count(*)::int as total, count(*) filter (where ca.status in ('queued', 'retry_pending'))::int as queued,
+                count(*) filter (where ca.status in ('sending', 'submitted', 'in_progress'))::int as submitted,
+                count(*) filter (where ca.status = 'completed')::int as completed, count(*) filter (where ca.status = 'failed')::int as failed,
+                count(*) filter (where ca.status = 'cancelled')::int as cancelled ${base}`, args);
+      return { rows: rows.rows, sum: sum.rows[0] };
+    }).catch((e) => { throw fromDb(e, 'list call requests'); });
+
+    return ok(c, {
+      items: out.rows.map((r) => ({
+        id: r.id, leadId: r.lead_id, leadName: r.customer_name, leadIsSample: r.is_sample, phone: r.phone, phoneMasked: r.phone_masked, provider: r.provider,
+        attempt: r.attempt, status: r.status, scheduledAt: r.scheduled_at, requestedAt: r.requested_at, result: r.result, failureReason: r.failure_reason, updatedAt: r.updated_at,
+      })),
+      total: Number(out.rows[0]?.total ?? 0), page: f.page, pageSize: f.pageSize,
+      summary: out.sum,
     });
   },
 };

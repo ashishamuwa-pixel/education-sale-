@@ -5,7 +5,7 @@ import { cors } from 'hono/cors';
 import { secureHeaders } from 'hono/secure-headers';
 import { authenticate } from './auth/authenticate';
 import { capture } from './capture/controller';
-import { engineWebhook } from './hooks/controller';
+import { bolifyWebhook, engineWebhook } from './hooks/controller';
 import { pullHandoffs } from './engine/pull';
 import { counselling } from './counselling/controller';
 import { courses } from './courses/controller';
@@ -52,6 +52,9 @@ export function createApp() {
   // Public: the automation engine's results. Signed by the engine; the adapter checks it.
   app.post('/api/v1/hooks/engine', rateLimit(() => 600, (c) => c.req.header('x-forwarded-for')?.split(',')[0]?.trim() ?? 'direct'), engineWebhook);
 
+  // Public: Bolify's result callback. Checked against BOLIFY_WEBHOOK_SECRET; closed until that is set.
+  app.post('/api/v1/hooks/bolify', rateLimit(() => 600, (c) => c.req.header('x-forwarded-for')?.split(',')[0]?.trim() ?? 'direct'), bolifyWebhook);
+
   // Public address, key-protected: the automation team collects hand-offs here (only while ENGINE_MODE=pull).
   const pullLimit = rateLimit(() => 600, (c) => c.req.header('x-forwarded-for')?.split(',')[0]?.trim() ?? 'direct');
   app.post('/api/v1/engine/handoffs/claim', pullLimit, pullHandoffs.claim);
@@ -77,6 +80,7 @@ export function createApp() {
   app.use('/api/v1/me', authenticate);
   app.use('/api/v1/pipeline', authenticate);
   app.use('/api/v1/calls', authenticate);
+  app.use('/api/v1/calls/attempts', authenticate);
   app.use('/api/v1/follow-ups', authenticate);
   app.use('/api/v1/todos', authenticate);
   app.use('/api/v1/todos/*', authenticate);
@@ -131,6 +135,7 @@ export function createApp() {
   app.post('/api/v1/messages/:id/retry', inbox.retry);
   app.get('/api/v1/pipeline', leadsRead.pipeline);
   app.get('/api/v1/calls', callsRead.list);
+  app.get('/api/v1/calls/attempts', callsRead.attempts);
   app.post('/api/v1/leads/:id/stage', leadsRead.moveStage);
   app.get('/api/v1/me', me);
   app.get('/api/v1/leads', leadsRead.list);

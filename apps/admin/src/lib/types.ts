@@ -3,7 +3,7 @@ import type { StageId, Temperature } from '@crm/shared/stages';
 export interface Me {
   id: string; name: string; role: 'admin' | 'manager' | 'counsellor'; isSample: boolean;
   business: { name: string; isSample: boolean; demoSpeed: boolean; footerText: string };
-  engineMode: 'mock' | 'live' | 'pull';
+  engineMode: 'mock' | 'live' | 'pull' | 'bolify';
 }
 export interface Lead {
   id: string; name: string; phone: string; phoneMasked: boolean; email: string | null; language: 'en' | 'hi' | 'mr' | null; source: string;
@@ -156,3 +156,10 @@ export interface AutomationsData {
 
 export interface TeamPerson { id: string; name: string; role: 'admin' | 'manager' | 'counsellor'; active: boolean; isSample: boolean; createdAt: string }
 export interface TeamData { people: TeamPerson[]; me: string; canEdit: boolean; canInvite: boolean }
+
+export type AttemptStatus = 'queued' | 'sending' | 'submitted' | 'in_progress' | 'completed' | 'failed' | 'retry_pending' | 'cancelled';
+/** One AI call REQUEST made through Bolify. The phone number arrives masked unless the signed-in person owns the lead. */
+export interface CallAttempt { id: string; leadId: string; leadName: string; leadIsSample: boolean; phone: string; phoneMasked: boolean; provider: string; attempt: number; status: AttemptStatus;
+  scheduledAt: string; requestedAt: string | null; result: string | null; failureReason: string | null; updatedAt: string }
+export interface CallAttemptsList { items: CallAttempt[]; total: number; page: number; pageSize: number;
+  summary: { total: number; queued: number; submitted: number; completed: number; failed: number; cancelled: number } }

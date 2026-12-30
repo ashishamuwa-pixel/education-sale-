@@ -1,6 +1,7 @@
 import { dispatchHandoffs } from './engine/dispatcher';
 import { getEngine } from './engine';
 import { PullEngine } from './engine/pull';
+import { BolifyEngine } from './engine/bolify/engine';
 import { MockEngine } from './engine/mock/engine';
 import { dispatchMessages } from './whatsapp/dispatcher';
 import { getWhatsApp } from './whatsapp';
@@ -12,7 +13,9 @@ export async function workerTick() {
   const out = engine instanceof PullEngine ? { sent: 0, failed: 0 } : await dispatchHandoffs(engine);
   const messages = await dispatchMessages(getWhatsApp());
   const mockSteps = engine instanceof MockEngine ? await engine.runDue() : 0;
-  return { ...out, messages, mockSteps };
+  // Bolify mode: place the AI calls that are due (inside the calling window only).
+  const calls = engine instanceof BolifyEngine ? await engine.dispatchDue() : { submitted: 0, failed: 0 };
+  return { ...out, messages, mockSteps, calls };
 }
 
 export function startWorker(intervalMs: number) {
