@@ -10,7 +10,7 @@ export const STATE_STYLE: Record<SessionState, { label: string; cls: string }> =
   needs_outcome: { label: 'Needs an outcome', cls: 'bg-warm-soft text-warm' },
   completed: { label: 'Completed', cls: 'bg-good-soft text-good' },
   no_show: { label: 'No show', cls: 'bg-hot-soft text-hot' },
-  cancelled: { label: 'Cancelled', cls: 'bg-slate-100 text-muted' },
+  cancelled: { label: 'Cancelled', cls: 'bg-sunken text-muted' },
 };
 export const BOOKED_VIA: Record<string, string> = { whatsapp_reply: 'by WhatsApp reply', ai_call: 'on the AI call', counsellor: 'by a person' };
 

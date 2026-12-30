@@ -87,7 +87,7 @@ export function LeadProfileScreen({ id }: { id: string }) {
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl font-semibold">{lead.name}</h1>{lead.isSample && <SampleBadge />}</div>
           <div className="mt-2 flex flex-wrap items-center gap-2"><StageChip stage={lead.stage} /><TempChip temperature={lead.temperature} />
-            {lead.courseName && <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">{lead.courseName}</span>}</div>
+            {lead.courseName && <span className="rounded-full bg-sunken px-2.5 py-1 text-xs font-medium text-ink-2">{lead.courseName}</span>}</div>
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
             <span className="inline-flex items-center gap-1.5"><Phone size={14} aria-hidden /><span className="tabular-nums text-ink">{phone}</span></span>
             {canReveal && !revealed && <Button size="sm" onClick={reveal} title="Showing a number is recorded in the audit log"><Eye size={14} /> Show number</Button>}
@@ -107,7 +107,7 @@ export function LeadProfileScreen({ id }: { id: string }) {
           <p className="text-xs text-muted">Owner: <span className="font-medium text-ink">{lead.ownerName ?? 'Unassigned'}</span></p>
         </div>
       </div>
-      {merged && <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-slate-100 px-4 py-3 text-sm text-ink">
+      {merged && <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-sunken px-4 py-3 text-sm text-ink">
         <GitMerge size={16} aria-hidden className="shrink-0 text-muted" />
         <span className="min-w-0 flex-1">Merged into <Link href={`/leads/${merged.intoId}`} className="font-medium text-brand hover:underline">{merged.intoName}</Link>{merged.mergedByName ? ` by ${merged.mergedByName}` : ''} on {fmtDate(merged.mergedAt)}. This is a read-only copy of the lead's history: nothing here can be changed, and its automatic calls and messages have stopped.</span>
         <UndoMerge leadId={lead.id} name={lead.name} onUndone={() => { setNotice('Merge undone. The lead is back in the lists. Its automatic calls and messages stay stopped.'); router.replace(`/leads/${lead.id}`); load(); }} onError={setActionError} />
@@ -131,7 +131,7 @@ export function LeadProfileScreen({ id }: { id: string }) {
           {([['timeline', 'Timeline', timeline.length], ['notes', 'Notes', notes.length], ['calls', 'AI calls', calls.length], ['whatsapp', 'WhatsApp', messages.length]] as const).map(([k, label, n]) =>
             <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
               className={cx('flex items-center gap-2 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium transition', tab === k ? 'border-brand text-brand' : 'border-transparent text-muted hover:text-ink')}>
-              {label}<span className={cx('rounded-full px-2 py-0.5 text-xs', tab === k ? 'bg-brand-soft text-brand' : 'bg-slate-100 text-muted')}>{n}</span></button>)}
+              {label}<span className={cx('rounded-full px-2 py-0.5 text-xs', tab === k ? 'bg-brand-soft text-brand' : 'bg-sunken text-muted')}>{n}</span></button>)}
         </div>
         <div className="p-4 sm:p-5" role="tabpanel">
           {tab === 'timeline' && <Timeline items={timeline} />}
@@ -209,7 +209,7 @@ const KIND_ICON: Record<string, React.ReactNode> = { ai_call: <PhoneCall size={1
 function Timeline({ items }: { items: TimelineItem[] }) {
   if (!items.length) return <EmptyState title="Nothing has happened yet">Every call, message and change shows up here.</EmptyState>;
   return <ol className="relative space-y-5 border-l border-line pl-6">{items.map((t) => <li key={t.id} className="relative">
-    <span className="absolute -left-[34px] top-0.5 flex size-5 items-center justify-center rounded-full border border-line bg-white text-brand" aria-hidden>{KIND_ICON[t.kind] ?? <span className="size-1.5 rounded-full bg-current" />}</span>
+    <span className="absolute -left-[34px] top-0.5 flex size-5 items-center justify-center rounded-full border border-line bg-card text-brand" aria-hidden>{KIND_ICON[t.kind] ?? <span className="size-1.5 rounded-full bg-current" />}</span>
     <p className="text-sm font-medium">{t.title}</p>{t.body && <p className="mt-0.5 text-sm text-muted">{t.body}</p>}
     <p className="mt-0.5 text-xs text-faint">{t.actorName} · {fmtDateTime(t.at)}</p></li>)}</ol>;
 }
@@ -230,13 +230,13 @@ function Notes({ notes, leadId, canWrite, unowned, draft, setDraft, onAdded }: {
       <label htmlFor="note-text" className="mb-1 block text-xs font-medium text-ink">Add a note</label>
       <textarea id="note-text" value={draft} onChange={(e) => setDraft(e.target.value)} rows={3} maxLength={NOTE_MAX} placeholder="What should the next person know about this lead?"
         onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); void save(); } }}
-        className="w-full rounded-xl border border-line bg-white px-3 py-2 text-sm text-ink outline-none focus:border-brand" />
+        className="w-full rounded-xl border border-line bg-card px-3 py-2 text-sm text-ink outline-none focus:border-brand" />
       <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-muted">Everyone who can see this lead can read the note. Don't paste phone numbers or passwords.<span className="ml-2 tabular-nums text-faint">{draft.length}/{NOTE_MAX}</span></p>
         <Button size="sm" variant="primary" onClick={save} disabled={empty || busy}>{busy ? 'Saving…' : 'Add note'}</Button>
       </div>
       {error && <p role="alert" className="mt-2 text-sm text-hot">{error}</p>}
-    </div> : <p className="mb-5 rounded-xl bg-slate-50 px-3 py-2 text-xs text-muted">{unowned ? 'Take this lead to add notes.' : 'Only the lead\'s owner, managers and admins can add notes.'}</p>}
+    </div> : <p className="mb-5 rounded-xl bg-sunken/70 px-3 py-2 text-xs text-muted">{unowned ? 'Take this lead to add notes.' : 'Only the lead\'s owner, managers and admins can add notes.'}</p>}
     {notes.length === 0 ? <EmptyState icon={<FileText size={22} />} title="No notes yet">Notes are a place for what a person learned that the automatic messages cannot know. They cannot be edited or deleted, so add a correcting note if something changes.</EmptyState>
       : <ul className="space-y-3" aria-label="Notes">{notes.map((n) => <li key={n.id} className="rounded-xl border border-line p-4">
         <p className="whitespace-pre-wrap text-sm [overflow-wrap:anywhere]">{n.body}</p>
@@ -250,7 +250,7 @@ function Calls({ calls }: { calls: Call[] }) {
   return <ul className="space-y-3">{calls.map((c) => <li key={c.id} className="rounded-xl border border-line p-4">
     <div className="flex flex-wrap items-center gap-2">
       <span className="text-sm font-semibold">Call {c.attempt}</span>
-      <span className={cx('rounded-full px-2 py-0.5 text-xs font-medium', c.status === 'answered' ? 'bg-good-soft text-good' : 'bg-slate-100 text-slate-600')}>{CALL_STATUS_LABEL[c.status] ?? c.status}</span>
+      <span className={cx('rounded-full px-2 py-0.5 text-xs font-medium', c.status === 'answered' ? 'bg-good-soft text-good' : 'bg-sunken text-muted')}>{CALL_STATUS_LABEL[c.status] ?? c.status}</span>
       {c.temperature && <TempChip temperature={c.temperature} />}{c.simulated && <SimulatedBadge />}
     </div>
     <p className="mt-1.5 text-sm text-muted">{c.startedAt ? fmtDateTime(c.startedAt) : ''}{c.durationSec ? ` · ${fmtDuration(c.durationSec)}` : ''}{c.outcome ? ` · ${OUTCOME_LABEL[c.outcome] ?? c.outcome}` : ''}{c.language ? ` · ${languageLabel(c.language)}` : ''}</p>
@@ -263,7 +263,7 @@ function Calls({ calls }: { calls: Call[] }) {
 function Chat({ messages, leadId, readOnly }: { messages: Message[]; leadId: string; readOnly: boolean }) {
   if (!messages.length) return <EmptyState icon={<MessageCircle size={22} />} title="No WhatsApp messages yet">A thank-you with the brochure goes out after the call ends.</EmptyState>;
   return <div>
-    {messages.some((m) => m.simulated) && <p className="mb-4 rounded-xl bg-slate-50 px-3 py-2 text-xs text-muted">These messages were made by the simulated engine. Nothing was sent to a real phone.</p>}
+    {messages.some((m) => m.simulated) && <p className="mb-4 rounded-xl bg-sunken/70 px-3 py-2 text-xs text-muted">These messages were made by the simulated engine. Nothing was sent to a real phone.</p>}
     {!readOnly && <p className="mb-4 text-sm"><Link href={`/inbox?lead=${leadId}`} className="font-medium text-brand hover:underline">Open in the Inbox</Link><span className="text-muted"> to reply.</span></p>}
     <ul className="space-y-3">{messages.map((m) => <MessageBubble key={m.id} m={m} />)}</ul>
   </div>;

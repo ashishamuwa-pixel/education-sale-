@@ -11,7 +11,7 @@ import { TodosView, isTodoTab } from './todos-view';
 import { useMe, useReloadMe } from './shell';
 import { Button, Card, EmptyState, ErrorNote, Modal, SampleBadge, SimulatedBadge, Skeleton, cx } from './ui';
 
-const SELECT = 'h-10 min-w-[calc(50%-0.25rem)] flex-1 rounded-xl border border-line bg-white px-3 text-sm text-ink outline-none focus:border-brand sm:min-w-0 sm:flex-none';
+const SELECT = 'h-10 min-w-[calc(50%-0.25rem)] flex-1 rounded-xl border border-line bg-card px-3 text-sm text-ink outline-none focus:border-brand sm:min-w-0 sm:flex-none';
 const POLL_MS = 8000;
 const TABS: { id: FollowUpTab; label: string }[] = [
   { id: 'all', label: 'All' }, { id: 'running', label: 'Running' }, { id: 'replied', label: 'Replied' },
@@ -22,7 +22,7 @@ const STATE_STYLE: Record<FollowUpState, { label: string; cls: string }> = {
   running: { label: 'Running', cls: 'bg-brand-soft text-brand' },
   replied: { label: 'Replied', cls: 'bg-good-soft text-good' },
   booked: { label: 'Counselling booked', cls: 'bg-good-soft text-good' },
-  no_reply: { label: 'No reply', cls: 'bg-slate-100 text-muted' },
+  no_reply: { label: 'No reply', cls: 'bg-sunken text-muted' },
   stopped: { label: 'Stopped by a person', cls: 'bg-violet-soft text-violet' },
 };
 
@@ -93,13 +93,13 @@ function CycleView() {
   return <div>
     <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
       <p className="text-sm text-muted">The WhatsApp messages on Day 1, 3, 7, 15 and 21. Times for the next message are expected, from the standard schedule.</p>
-      <div className="flex items-center gap-3 rounded-2xl border border-line bg-white px-4 py-2.5">
+      <div className="flex items-center gap-3 rounded-2xl border border-line bg-card px-4 py-2.5">
         <div className="leading-tight"><p className="text-sm font-medium">Demo speed</p>
           <p className="text-xs text-muted">{demoSpeed ? 'On: a cycle takes about a minute' : 'Off: the real 21-day schedule'}</p></div>
         {canSwitch
           ? <button role="switch" aria-checked={demoSpeed} aria-label="Demo speed" onClick={() => { setSwitchError(null); setConfirm(true); }}
-              className={cx('relative h-6 w-11 shrink-0 rounded-full transition', demoSpeed ? 'bg-brand' : 'bg-slate-300')}>
-              <span className={cx('absolute top-0.5 size-5 rounded-full bg-white shadow transition-all', demoSpeed ? 'left-[22px]' : 'left-0.5')} /></button>
+              className={cx('relative h-6 w-11 shrink-0 rounded-full transition', demoSpeed ? 'bg-brand' : 'bg-line-2')}>
+              <span className={cx('absolute top-0.5 size-5 rounded-full bg-card shadow transition-all', demoSpeed ? 'left-[22px]' : 'left-0.5')} /></button>
           : <span className="text-xs text-faint" title="Only a manager or admin can change this">Managers only</span>}
       </div>
     </div>
@@ -110,7 +110,7 @@ function CycleView() {
           const on = tab === t.id;
           return <button key={t.id} role="tab" aria-selected={on} onClick={() => { setTab(t.id); setPage(1); }}
             className={cx('flex items-center gap-2 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium transition', on ? 'border-brand text-brand' : 'border-transparent text-muted hover:text-ink')}>
-            {t.label}{list && <span className={cx('rounded-full px-2 py-0.5 text-xs tabular-nums', on ? 'bg-brand-soft text-brand' : 'bg-slate-100 text-muted')}>{list.counts[t.id]}</span>}</button>;
+            {t.label}{list && <span className={cx('rounded-full px-2 py-0.5 text-xs tabular-nums', on ? 'bg-brand-soft text-brand' : 'bg-sunken text-muted')}>{list.counts[t.id]}</span>}</button>;
         })}
       </div>
 
@@ -118,7 +118,7 @@ function CycleView() {
         <label className="relative min-w-52 flex-1"><span className="sr-only">Search follow-ups by name</span>
           <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-faint" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name" maxLength={80}
-            className="h-10 w-full rounded-xl border border-line bg-white pl-9 pr-3 text-sm outline-none focus:border-brand" /></label>
+            className="h-10 w-full rounded-xl border border-line bg-card pl-9 pr-3 text-sm outline-none focus:border-brand" /></label>
         <select aria-label="Course" className={SELECT} value={courseId} onChange={(e) => { setCourseId(e.target.value); setPage(1); }}>
           <option value="">All courses</option>{courses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
         <select aria-label="Period" className={SELECT} value={days} onChange={(e) => { setDays(Number(e.target.value)); setPage(1); }}>
@@ -185,7 +185,7 @@ export function FollowUpsScreen() {
   return <div className="mx-auto max-w-[1400px]">
     <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
       <h1 className="text-2xl font-semibold">Follow-ups</h1>
-      <div role="tablist" aria-label="Follow-up kind" className="inline-flex rounded-xl border border-line bg-white p-1">
+      <div role="tablist" aria-label="Follow-up kind" className="inline-flex rounded-xl border border-line bg-card p-1">
         {OPTIONS.map((o) => <button key={o.id} role="tab" aria-selected={view === o.id} onClick={() => { setView(o.id); mirror(o.id, todoTab); }}
           className={cx('rounded-lg px-3.5 py-1.5 text-sm font-medium transition', view === o.id ? 'bg-brand-soft text-brand' : 'text-muted hover:text-ink')}>{o.label}</button>)}
       </div>

@@ -65,7 +65,7 @@ export default function LoginPage() {
       <div className="text-center">
         <span className="mx-auto mb-3 flex size-11 items-center justify-center rounded-xl bg-warm-soft text-warm"><ShieldAlert size={22} /></span>
         <p className="font-semibold">Sign-in is not set up yet</p>
-        <p className="mt-1 text-sm text-muted">An admin needs to connect this CRM to its Supabase project (<code className="rounded bg-slate-100 px-1">NEXT_PUBLIC_SUPABASE_URL</code> and <code className="rounded bg-slate-100 px-1">NEXT_PUBLIC_SUPABASE_ANON_KEY</code>).</p>
+        <p className="mt-1 text-sm text-muted">An admin needs to connect this CRM to its Supabase project (<code className="rounded bg-sunken px-1">NEXT_PUBLIC_SUPABASE_URL</code> and <code className="rounded bg-sunken px-1">NEXT_PUBLIC_SUPABASE_ANON_KEY</code>).</p>
       </div>
     </AuthCard>}
 
@@ -73,7 +73,7 @@ export default function LoginPage() {
       <div className="mb-4 flex items-center justify-between"><h2 className="font-semibold">Sign in as a sample person</h2><SampleBadge label="Development only" title="This picker only exists while developing, and only lists made-up people" /></div>
       {devError && <div className="mb-3"><ErrorNote message={devError} /></div>}
       {!people ? <div className="space-y-2"><Skeleton className="h-14" /><Skeleton className="h-14" /></div>
-        : people.length === 0 ? <p className="py-6 text-center text-sm text-muted">No sample people yet. Run <code className="rounded bg-slate-100 px-1">npm run db:seed</code>.</p>
+        : people.length === 0 ? <p className="py-6 text-center text-sm text-muted">No sample people yet. Run <code className="rounded bg-sunken px-1">npm run db:seed</code>.</p>
         : <ul className="space-y-2">{people.map((p) => <li key={p.id}>
             <button onClick={() => pick(p)} disabled={devBusy !== null} className="flex w-full items-center gap-3 rounded-xl border border-line p-3 text-left transition hover:border-brand/40 hover:bg-brand-soft/50 disabled:opacity-60">
               <Avatar name={p.name} /><span className="flex-1 leading-tight"><span className="block text-sm font-medium">{p.name}</span><span className="text-xs text-muted">{ROLE[p.role]} · {p.business}</span></span>

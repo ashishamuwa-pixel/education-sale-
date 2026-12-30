@@ -1,17 +1,19 @@
 import { BarChart3, CalendarCheck, CalendarClock, GraduationCap, House, Inbox, Kanban, PhoneCall, Plug, UserCog, Users, Zap, type LucideIcon } from 'lucide-react';
 
-/** The sidebar, in the order from the brief. `built` is false for screens that come in later steps: they open a clear "not built yet" page. */
-export const NAV: { href: string; label: string; icon: LucideIcon; built: boolean; blurb: string; /** Shown only to these roles. */ roles?: ('admin' | 'manager' | 'counsellor')[] }[] = [
-  { href: '/', label: 'Home', icon: House, built: true, blurb: 'Today at a glance: new leads, hot leads, sessions today.' },
-  { href: '/pipeline', label: 'Pipeline', icon: Kanban, built: true, blurb: 'Leads as cards in their stages, from New lead to Admitted.' },
-  { href: '/leads', label: 'Leads', icon: Users, built: true, blurb: '' },
-  { href: '/follow-ups', label: 'Follow-ups', icon: CalendarClock, built: true, blurb: 'The Day 1, 3, 7, 15 and 21 WhatsApp cycle for each lead.' },
-  { href: '/ai-calls', label: 'AI Calls', icon: PhoneCall, built: true, blurb: 'Every AI call with its transcript, length and outcome.' },
-  { href: '/automations', label: 'Automations', icon: Zap, built: true, blurb: 'The call window, retry rules and demo speed.' },
-  { href: '/inbox', label: 'Inbox', icon: Inbox, built: true, blurb: 'WhatsApp conversations, with take-over by a person.' },
-  { href: '/counselling', label: 'Counselling', icon: CalendarCheck, built: true, blurb: 'Counselling sessions and demo lectures.' },
-  { href: '/courses', label: 'Courses', icon: GraduationCap, built: true, blurb: 'The courses and their batches.' },
-  { href: '/lead-sources', label: 'Lead sources', icon: Plug, built: true, blurb: 'Where leads come from, with each source\'s address and secret.' },
-  { href: '/reports', label: 'Reports', icon: BarChart3, built: true, blurb: 'What was done and what came of it. Shows work done, never a ranking of people.' },
-  { href: '/team', label: 'Team', icon: UserCog, built: true, blurb: 'The people who can sign in, and what each may do.', roles: ['admin', 'manager'] },
+export type NavGroup = 'Admissions' | 'Conversations' | 'Academics' | 'Insights' | 'Set-up';
+
+/** The sidebar. Entries are listed in group order; the sidebar draws a heading wherever the group changes. `built` is false for screens that come in later steps: they open a clear "not built yet" page. */
+export const NAV: { group: NavGroup; href: string; label: string; icon: LucideIcon; built: boolean; blurb: string; /** Shown only to these roles. */ roles?: ('admin' | 'manager' | 'counsellor')[] }[] = [
+  { group: 'Admissions', href: '/', label: 'Home', icon: House, built: true, blurb: 'Today at a glance: new leads, hot leads, sessions today.' },
+  { group: 'Admissions', href: '/pipeline', label: 'Pipeline', icon: Kanban, built: true, blurb: 'Leads as cards in their stages, from New lead to Admitted.' },
+  { group: 'Admissions', href: '/leads', label: 'Leads', icon: Users, built: true, blurb: '' },
+  { group: 'Admissions', href: '/follow-ups', label: 'Follow-ups', icon: CalendarClock, built: true, blurb: 'The Day 1, 3, 7, 15 and 21 WhatsApp cycle for each lead.' },
+  { group: 'Conversations', href: '/ai-calls', label: 'AI Calls', icon: PhoneCall, built: true, blurb: 'Every AI call with its transcript, length and outcome.' },
+  { group: 'Conversations', href: '/inbox', label: 'Inbox', icon: Inbox, built: true, blurb: 'WhatsApp conversations, with take-over by a person.' },
+  { group: 'Conversations', href: '/counselling', label: 'Counselling', icon: CalendarCheck, built: true, blurb: 'Counselling sessions and demo lectures.' },
+  { group: 'Academics', href: '/courses', label: 'Courses', icon: GraduationCap, built: true, blurb: 'The courses and their batches.' },
+  { group: 'Insights', href: '/reports', label: 'Reports', icon: BarChart3, built: true, blurb: 'What was done and what came of it. Shows work done, never a ranking of people.' },
+  { group: 'Set-up', href: '/automations', label: 'Automations', icon: Zap, built: true, blurb: 'The call window, retry rules and demo speed.' },
+  { group: 'Set-up', href: '/lead-sources', label: 'Lead sources', icon: Plug, built: true, blurb: 'Where leads come from, with each source\'s address and secret.' },
+  { group: 'Set-up', href: '/team', label: 'Team', icon: UserCog, built: true, blurb: 'The people who can sign in, and what each may do.', roles: ['admin', 'manager'] },
 ];

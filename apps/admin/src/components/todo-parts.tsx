@@ -7,7 +7,7 @@ import { dayHeading, fmtDateTime, fmtTime, isoToIst, istDay, istToIso } from '@/
 import type { LeadTodo } from '@/lib/types';
 import { Button, Modal, SampleBadge, cx } from './ui';
 
-const FIELD = 'h-10 w-full rounded-xl border border-line bg-white px-3 text-sm text-ink outline-none focus:border-brand disabled:bg-slate-50 disabled:text-muted';
+const FIELD = 'h-10 w-full rounded-xl border border-line bg-card px-3 text-sm text-ink outline-none focus:border-brand disabled:bg-sunken disabled:text-muted';
 const LABEL = 'mb-1 block text-xs font-medium text-ink';
 const errText = (e: unknown) => (e instanceof Error ? e.message : 'Something went wrong. Please try again.');
 const DAY = 86_400_000;
@@ -38,7 +38,7 @@ function DuePicker({ date, time, setDate, setTime }: { date: string; time: strin
     <div className="mb-2 flex flex-wrap gap-1.5" role="group" aria-label="Quick choices">
       {quick.map((o) => { const on = o.date === date && o.time === time;
         return <button key={o.label} type="button" onClick={() => { setDate(o.date); setTime(o.time); }} aria-pressed={on}
-          className={cx('rounded-full border px-3 py-1.5 text-xs font-medium transition', on ? 'border-brand bg-brand-soft text-brand' : 'border-line bg-white text-ink hover:bg-brand-soft/60')}>{o.label}</button>; })}
+          className={cx('rounded-full border px-3 py-1.5 text-xs font-medium transition', on ? 'border-brand bg-brand-soft text-brand' : 'border-line bg-card text-ink hover:bg-brand-soft/60')}>{o.label}</button>; })}
     </div>
     <div className="grid grid-cols-2 gap-2">
       <label><span className="sr-only">Date</span><input type="date" className={FIELD} value={date} min={istDay(now)} onChange={(e) => setDate(e.target.value)} required /></label>
@@ -76,7 +76,7 @@ export function AddTodoModal({ lead, onClose, onDone }: { lead: { id: string; na
             <input type="radio" name="todo-kind" className="sr-only" checked={kind === k.id} onChange={() => setKind(k.id)} /><KindIcon kind={k.id} />{k.label}</label>)}</div></fieldset>
         <div><label className={LABEL} htmlFor="td-body">What needs doing</label>
           <textarea id="td-body" rows={2} maxLength={TODO_MAX} value={body} onChange={(e) => setBody(e.target.value)} placeholder="For example: Call after the parent's work hours"
-            className="w-full rounded-xl border border-line bg-white px-3 py-2 text-sm text-ink outline-none focus:border-brand" />
+            className="w-full rounded-xl border border-line bg-card px-3 py-2 text-sm text-ink outline-none focus:border-brand" />
           <p className="mt-1 text-xs text-faint"><span className="tabular-nums">{body.length}/{TODO_MAX}</span> · Shown only inside the app. No reminder is sent outside it.</p></div>
         <DuePicker date={date} time={time} setDate={setDate} setTime={setTime} />
       </div>

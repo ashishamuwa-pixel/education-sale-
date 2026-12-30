@@ -63,11 +63,11 @@ export function InboxScreen() {
         <div className="space-y-2 border-b border-line p-3">
           <label className="relative block"><span className="sr-only">Search conversations by name</span>
             <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-faint" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name" maxLength={80} className="h-10 w-full rounded-xl border border-line bg-white pl-9 pr-3 text-sm outline-none focus:border-brand" /></label>
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name" maxLength={80} className="h-10 w-full rounded-xl border border-line bg-card pl-9 pr-3 text-sm outline-none focus:border-brand" /></label>
           <div role="tablist" aria-label="Conversations" className="flex gap-1 overflow-x-auto">
             {TABS.map((t) => <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => { setTab(t.id); setPage(1); }}
-              className={cx('whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition', tab === t.id ? 'bg-brand text-white' : 'text-muted hover:bg-brand-soft')}>
-              {t.label}{list && <span className={cx('ml-1.5 tabular-nums', tab === t.id ? 'text-white/80' : 'text-faint')}>{list.counts[t.count]}</span>}</button>)}
+              className={cx('whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition', tab === t.id ? 'bg-brand text-on-brand' : 'text-muted hover:bg-brand-soft')}>
+              {t.label}{list && <span className={cx('ml-1.5 tabular-nums', tab === t.id ? 'text-on-brand/80' : 'text-faint')}>{list.counts[t.count]}</span>}</button>)}
           </div>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto">
@@ -86,9 +86,9 @@ export function InboxScreen() {
                   <span className={cx('mt-1 block truncate text-sm', i.unread ? 'text-ink' : 'text-muted')}>{preview(i)}</span>
                   <span className="mt-1.5 flex items-center gap-2">
                     {i.takenOverBy ? <span className="inline-flex items-center gap-1 rounded-full bg-violet-soft px-2 py-0.5 text-xs font-medium text-violet"><Hand size={11} aria-hidden /> With {i.takenOverByName ?? 'a person'}</span>
-                      : <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-muted">Automation</span>}
+                      : <span className="rounded-full bg-sunken px-2 py-0.5 text-xs font-medium text-muted">Automation</span>}
                     {i.last.direction === 'in' && <span className="text-xs font-medium text-warm">Needs a reply</span>}
-                    {i.unread > 0 && <span className="ml-auto inline-flex min-w-5 justify-center rounded-full bg-brand px-1.5 py-0.5 text-[11px] font-semibold text-white" aria-hidden>{i.unread}</span>}
+                    {i.unread > 0 && <span className="ml-auto inline-flex min-w-5 justify-center rounded-full bg-brand px-1.5 py-0.5 text-[11px] font-semibold text-on-brand" aria-hidden>{i.unread}</span>}
                   </span>
                 </span>
               </button></li>)}</ul>}
@@ -195,7 +195,7 @@ function ThreadPane({ leadId, onChanged }: { leadId: string; onChanged: () => vo
     </header>
 
     <div ref={scroller} onScroll={(e) => { const el = e.currentTarget; stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80; }} className="min-h-0 flex-1 overflow-y-auto bg-page/50 px-4 py-4">
-      {messages.some((m) => m.simulated) && <p className="mb-4 rounded-xl bg-white px-3 py-2 text-xs text-muted">Some messages here were made by the simulated engine. Nothing was sent to a real phone.</p>}
+      {messages.some((m) => m.simulated) && <p className="mb-4 rounded-xl bg-card px-3 py-2 text-xs text-muted">Some messages here were made by the simulated engine. Nothing was sent to a real phone.</p>}
       {messages.length === 0 ? <p className="py-10 text-center text-sm text-muted">No messages yet.</p>
         : days.map((d) => <section key={d.day} aria-label={d.day} className="mb-4">
           <p className="mb-3 text-center text-xs font-medium text-faint">{d.day}</p>
@@ -203,14 +203,14 @@ function ThreadPane({ leadId, onChanged }: { leadId: string; onChanged: () => vo
         </section>)}
     </div>
 
-    <footer className="border-t border-line bg-white p-3">
+    <footer className="border-t border-line bg-card p-3">
       {sendError && <div className="mb-2"><ErrorNote message={sendError} /></div>}
       {compose.canSend ? <>
         <div className="flex items-end gap-2">
           <label className="min-w-0 flex-1"><span className="sr-only">Message to {lead.name}</span>
             <textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} maxLength={MAX} placeholder="Write a message"
               onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); } }}
-              className="max-h-40 min-h-[44px] w-full resize-y rounded-xl border border-line bg-white px-3 py-2.5 text-sm outline-none focus:border-brand" /></label>
+              className="max-h-40 min-h-[44px] w-full resize-y rounded-xl border border-line bg-card px-3 py-2.5 text-sm outline-none focus:border-brand" /></label>
           <Button variant="primary" onClick={send} disabled={sending || text.trim() === ''}><Send size={16} aria-hidden /> {sending ? 'Sending…' : 'Send'}</Button>
         </div>
         <p className="mt-1.5 text-xs text-muted">
@@ -219,12 +219,12 @@ function ThreadPane({ leadId, onChanged }: { leadId: string; onChanged: () => vo
           {text.length > 900 && <span className="ml-2 tabular-nums">{text.length}/{MAX}</span>}
         </p>
         {compose.outsideHours && compose.hours && <p className="mt-1 text-xs text-warm">It is outside calling hours ({compose.hours.start} to {compose.hours.end}). Your message will still be sent.</p>}
-      </> : compose.blockedBy === 'not_taken_over' ? <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-50 px-4 py-3">
+      </> : compose.blockedBy === 'not_taken_over' ? <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-sunken/70 px-4 py-3">
         <p className="text-sm text-muted">Automation is still in charge of this chat.{compose.canTakeOver ? ' Take over to reply yourself.' : ' Only the lead\'s owner or a manager can take it over.'}</p>
         {compose.canTakeOver && <Button variant="primary" onClick={() => setConfirm(true)}><Hand size={16} aria-hidden /> Take over to reply</Button>}
       </div>
-      : compose.blockedBy === 'someone_else' ? <p className="rounded-xl bg-slate-50 px-4 py-3 text-sm text-muted"><strong>{lead.takenOverByName ?? 'Someone else'}</strong> has taken over this chat. Only they or a manager can reply.</p>
-      : <p className="rounded-xl bg-slate-50 px-4 py-3 text-sm text-muted">More than 24 hours have passed since {lead.name} last wrote. WhatsApp now allows only approved message templates, and templates are not set up yet.</p>}
+      : compose.blockedBy === 'someone_else' ? <p className="rounded-xl bg-sunken/70 px-4 py-3 text-sm text-muted"><strong>{lead.takenOverByName ?? 'Someone else'}</strong> has taken over this chat. Only they or a manager can reply.</p>
+      : <p className="rounded-xl bg-sunken/70 px-4 py-3 text-sm text-muted">More than 24 hours have passed since {lead.name} last wrote. WhatsApp now allows only approved message templates, and templates are not set up yet.</p>}
     </footer>
 
     {confirm && <Modal title={`Take over ${lead.name}?`} onClose={() => !taking && setConfirm(false)}

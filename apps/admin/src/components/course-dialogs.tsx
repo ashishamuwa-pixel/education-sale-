@@ -4,7 +4,7 @@ import { api } from '@/lib/api';
 import type { BatchItem, BatchLanguage, BatchMode, CourseItem } from '@/lib/types';
 import { Button, Modal, cx } from './ui';
 
-const FIELD = 'h-10 w-full rounded-xl border border-line bg-white px-3 text-sm text-ink outline-none focus:border-brand';
+const FIELD = 'h-10 w-full rounded-xl border border-line bg-card px-3 text-sm text-ink outline-none focus:border-brand';
 const LABEL = 'mb-1 block text-xs font-medium text-ink';
 const HINT = 'mt-1 block text-[11px] text-muted';
 const errText = (e: unknown) => (e instanceof Error ? e.message : 'Something went wrong. Please try again.');

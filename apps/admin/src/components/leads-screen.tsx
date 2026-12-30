@@ -13,7 +13,7 @@ import { useMe } from './shell';
 import { Avatar, Button, Card, EmptyState, ErrorNote, SampleBadge, Skeleton, StageChip, TempChip, cx } from './ui';
 
 const PARAMS = ['q', 'stage', 'temperature', 'source', 'courseId', 'owner', 'page'] as const;
-const SELECT = 'h-10 min-w-[calc(50%-0.25rem)] flex-1 rounded-xl sm:min-w-0 sm:flex-none border border-line bg-white px-3 text-sm text-ink outline-none focus:border-brand';
+const SELECT = 'h-10 min-w-[calc(50%-0.25rem)] flex-1 rounded-xl sm:min-w-0 sm:flex-none border border-line bg-card px-3 text-sm text-ink outline-none focus:border-brand';
 
 export function LeadsScreen() {
   const me = useMe();
@@ -89,7 +89,7 @@ export function LeadsScreen() {
           const on = (params.stage ?? '') === t.id;
           return <button key={t.id} role="tab" aria-selected={on} onClick={() => setParam({ stage: t.id })}
             className={cx('flex items-center gap-2 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium transition', on ? 'border-brand text-brand' : 'border-transparent text-muted hover:text-ink')}>
-            {t.label}{data && <span className={cx('rounded-full px-2 py-0.5 text-xs', on ? 'bg-brand-soft text-brand' : 'bg-slate-100 text-muted')}>{t.n}</span>}</button>;
+            {t.label}{data && <span className={cx('rounded-full px-2 py-0.5 text-xs', on ? 'bg-brand-soft text-brand' : 'bg-sunken text-muted')}>{t.n}</span>}</button>;
         })}
       </div>
 
@@ -97,7 +97,7 @@ export function LeadsScreen() {
         <label className="relative min-w-52 flex-1"><span className="sr-only">Search leads</span>
           <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-faint" />
           <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name, email or number" maxLength={80}
-            className="h-10 w-full rounded-xl border border-line bg-white pl-9 pr-3 text-sm outline-none focus:border-brand" /></label>
+            className="h-10 w-full rounded-xl border border-line bg-card pl-9 pr-3 text-sm outline-none focus:border-brand" /></label>
         <select aria-label="Temperature" className={SELECT} value={params.temperature} onChange={(e) => setParam({ temperature: e.target.value })}>
           <option value="">Any temperature</option><option value="hot">Hot</option><option value="warm">Warm</option><option value="cool">Cool</option></select>
         <select aria-label="Course" className={SELECT} value={params.courseId} onChange={(e) => setParam({ courseId: e.target.value })}>

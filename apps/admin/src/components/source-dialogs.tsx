@@ -8,7 +8,7 @@ import type { CourseList, ImportResult, SourceItem, SourceKind, SourceSecret } f
 import { useMe } from './shell';
 import { Button, Modal, cx } from './ui';
 
-const FIELD = 'h-10 w-full rounded-xl border border-line bg-white px-3 text-sm text-ink outline-none focus:border-brand';
+const FIELD = 'h-10 w-full rounded-xl border border-line bg-card px-3 text-sm text-ink outline-none focus:border-brand';
 const LABEL = 'mb-1 block text-xs font-medium text-ink';
 const HINT = 'mt-1 block text-[11px] text-muted';
 const errText = (e: unknown) => (e instanceof Error ? e.message : 'Something went wrong. Please try again.');
@@ -165,7 +165,7 @@ export function ImportModal({ sources, onClose, onDone, onAdd }: { sources: Sour
     return <Modal title="Import finished" onClose={onClose} footer={<Button variant="primary" onClick={onClose}>Done</Button>}>
       <dl className="grid grid-cols-3 gap-3 text-center text-ink">
         <div className="rounded-xl bg-good-soft p-3"><dd className="text-2xl font-semibold tabular-nums">{result.created}</dd><dt className="text-xs text-muted">New leads</dt></div>
-        <div className="rounded-xl bg-slate-100 p-3"><dd className="text-2xl font-semibold tabular-nums">{result.duplicate}</dd><dt className="text-xs text-muted">Already known</dt></div>
+        <div className="rounded-xl bg-sunken p-3"><dd className="text-2xl font-semibold tabular-nums">{result.duplicate}</dd><dt className="text-xs text-muted">Already known</dt></div>
         <div className="rounded-xl bg-hot-soft p-3"><dd className="text-2xl font-semibold tabular-nums">{result.invalid}</dd><dt className="text-xs text-muted">Not imported</dt></div>
       </dl>
       {result.invalid > 0 && <p className="mt-4">Rows that could not be imported (no usable phone number): row {shownRows.join(', ')}{result.invalidRows.length > 30 ? ` and ${result.invalidRows.length - 30} more` : ''}. Row 1 is the first row under the headings.</p>}
@@ -180,12 +180,12 @@ export function ImportModal({ sources, onClose, onDone, onAdd }: { sources: Sour
       <p className="text-sm text-muted">One row per person. The first row holds the headings: Name, Phone (needed), Email, Course, Language, Message. Up to 2,000 rows. <button type="button" onClick={download} className="font-medium text-brand hover:underline">Download an empty template</button></p>
       {csv.length > 1 && <label className="block"><span className={LABEL}>Import into</span><select className={FIELD} value={target} onChange={(e) => setTarget(e.target.value)}>{csv.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</select></label>}
       <label className="block"><span className={LABEL}>File</span>
-        <input type="file" accept=".csv,text/csv" onChange={(e) => choose(e.target.files?.[0])} className="block w-full text-sm file:mr-3 file:rounded-xl file:border file:border-line file:bg-white file:px-3 file:py-2 file:text-sm file:font-medium" /></label>
+        <input type="file" accept=".csv,text/csv" onChange={(e) => choose(e.target.files?.[0])} className="block w-full text-sm file:mr-3 file:rounded-xl file:border file:border-line file:bg-card file:px-3 file:py-2 file:text-sm file:font-medium" /></label>
       {parsed?.error && <p role="alert" className="text-sm text-hot">{parsed.error}</p>}
       {ok && <div className="space-y-2 text-sm">
         <p><span className="font-medium">{fileName}</span>: {parsed!.rows.length} {parsed!.rows.length === 1 ? 'row' : 'rows'} found. Columns used: {parsed!.found.join(', ')}.{parsed!.ignored.length > 0 && <> Left out: {parsed!.ignored.join(', ')}.</>}</p>
         <div className="max-h-40 overflow-auto rounded-xl border border-line"><table className="w-full text-left text-xs">
-          <thead className="sticky top-0 bg-slate-50 text-muted"><tr><th className="px-2 py-1.5">Row</th><th className="px-2 py-1.5">Name</th><th className="px-2 py-1.5">Phone</th><th className="px-2 py-1.5">Course</th></tr></thead>
+          <thead className="sticky top-0 bg-sunken/70 text-muted"><tr><th className="px-2 py-1.5">Row</th><th className="px-2 py-1.5">Name</th><th className="px-2 py-1.5">Phone</th><th className="px-2 py-1.5">Course</th></tr></thead>
           <tbody>{parsed!.rows.slice(0, 5).map((r, i) => <tr key={i} className="border-t border-line/70"><td className="px-2 py-1.5">{parsed!.fileRow[i]}</td><td className="px-2 py-1.5">{r.name ?? ''}</td><td className="px-2 py-1.5">{maskRaw(r.phone) || <span className="text-hot">missing</span>}</td><td className="px-2 py-1.5">{r.course ?? ''}</td></tr>)}</tbody></table></div>
         {parsed!.rows.length > 5 && <p className="text-xs text-muted">The first 5 rows are shown, with phone numbers partly hidden.</p>}
         <p className="rounded-xl bg-brand-soft px-3 py-2 text-xs text-brand">{me.engineMode === 'mock'

@@ -81,16 +81,16 @@ function SourceCard({ s, isAdmin, open, onToggle, onEdit, onRotate, onOff, onOn,
   const [copied, setCopied] = useState(false);
   const copyAddress = async () => { if (!s.address) return; try { await navigator.clipboard.writeText(s.address); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* the address is shown, so it can be copied by hand */ } };
   const panel = `how-${s.id}`;
-  return <Card className={cx('overflow-hidden', !s.active && 'bg-slate-50/60')}>
+  return <Card className={cx('overflow-hidden', !s.active && 'bg-sunken/60')}>
     <div className="p-4 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-3">
-          <span className={cx('mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-xl', s.active ? 'bg-brand-soft text-brand' : 'bg-slate-200 text-muted')}><Icon size={20} aria-hidden /></span>
+          <span className={cx('mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-xl', s.active ? 'bg-brand-soft text-brand' : 'bg-sunken text-muted')}><Icon size={20} aria-hidden /></span>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-base font-semibold">{s.label}</h2>
               {s.isSample && <SampleBadge label="Sample" />}
-              {!s.active && <span className="rounded-full bg-slate-200 px-2 py-0.5 text-xs font-medium text-muted">Off</span>}
+              {!s.active && <span className="rounded-full bg-sunken px-2 py-0.5 text-xs font-medium text-muted">Off</span>}
             </div>
             <p className="mt-0.5 text-xs text-muted">{kindLabel(s.kind)} · {s.courseName ? <>Default course: {s.courseName}</> : 'No default course'}</p>
           </div>
@@ -114,7 +114,7 @@ function SourceCard({ s, isAdmin, open, onToggle, onEdit, onRotate, onOff, onOn,
         Arrivals: {a.created} new · {a.duplicate} already known · {a.invalid} without a usable phone · <span title="Posted with a wrong secret">{a.refused} refused</span></p>
 
       {s.address && <div className="mt-3 flex items-center gap-2">
-        <code className="min-w-0 flex-1 truncate rounded-lg bg-slate-100 px-2.5 py-1.5 text-xs text-ink" title={s.address}>{s.address}</code>
+        <code className="min-w-0 flex-1 truncate rounded-lg bg-sunken px-2.5 py-1.5 text-xs text-ink" title={s.address}>{s.address}</code>
         <Button size="sm" onClick={copyAddress} aria-label={`Copy the address of ${s.label}`}>{copied ? <Check size={14} aria-hidden /> : <Copy size={14} aria-hidden />}</Button>
       </div>}
     </div>
@@ -122,11 +122,11 @@ function SourceCard({ s, isAdmin, open, onToggle, onEdit, onRotate, onOff, onOn,
       className="flex w-full items-center justify-between border-t border-line px-4 py-2.5 text-sm font-medium text-muted hover:bg-brand-soft/40 sm:px-5">
       <span>How to connect</span><ChevronDown size={16} className={cx('transition', open && 'rotate-180')} aria-hidden />
     </button>
-    {open && <div id={panel} className="space-y-2 border-t border-line bg-white px-4 py-3 text-sm text-muted sm:px-5">
+    {open && <div id={panel} className="space-y-2 border-t border-line bg-card px-4 py-3 text-sm text-muted sm:px-5">
       <p>{HOW[s.kind]}</p>
       {s.kind !== 'csv_import' && <>
         <p>Send a POST with <code>Authorization: Bearer &lt;secret&gt;</code> and a JSON body using these fields: {FIELDS_NOTE}.</p>
-        <pre className="overflow-x-auto rounded-xl bg-slate-100 p-3 text-xs text-ink">{`curl -X POST '${s.address ?? ''}' \\\n  -H 'Authorization: Bearer <secret>' -H 'Content-Type: application/json' \\\n  -d '{"name":"Asha Rao","phone":"98xxxxxx10","course":"CA"}'`}</pre>
+        <pre className="overflow-x-auto rounded-xl bg-sunken p-3 text-xs text-ink">{`curl -X POST '${s.address ?? ''}' \\\n  -H 'Authorization: Bearer <secret>' -H 'Content-Type: application/json' \\\n  -d '{"name":"Asha Rao","phone":"98xxxxxx10","course":"CA"}'`}</pre>
         <p className="text-xs">The secret is shown only when the source is made or a new one is made. If you do not have it, make a new secret.</p>
       </>}
     </div>}

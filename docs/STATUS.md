@@ -23,6 +23,14 @@ Last updated: 22 December 2026 (first deployment: Vercel admin app, Supabase sch
 - **Not tested on the real project:** the screens behind sign-in (the owner says the error is solved, but I have not seen Home), invitations, and the Supabase Auth redirect URL for `ADMIN_URL/reset-password` (a dashboard setting).
   More people are added with `npm run add-person` (needs the service-role key on the machine running it, never in chat) or the Team screen. Switch dev sign-in off in production (`DEV_LOGIN` unset).
 
+## Built and tested (new look, part 1: dark theme and shell)
+From the owner's design prototype (only the look; the sales flow, API and database are untouched).
+- **Dark theme by default, light theme as a switch** (sun/moon button in the top bar; the choice is saved in that browser only). All colours are theme variables in `globals.css`; screens use tokens (`bg-card`, `bg-sunken`, `text-muted`, ...), no hard-coded white or slate.
+- **Sidebar in five groups**: Admissions (Home, Pipeline, Leads, Follow-ups), Conversations (AI Calls, Inbox, Counselling), Academics (Courses), Insights (Reports), Set-up (Automations, Lead sources, Team). Icon rail on tablets; full sidebar on wide screens, collapsible.
+- **Top bar**: page title, Search (Ctrl+K or Cmd+K: jump to a screen, or search leads for the typed text), theme switch, person menu. **Phone**: bottom tabs (Home, Leads, Inbox, Courses, More).
+- Not taken from the prototype on purpose: seat plans, fees, institutes/platform screens, two-step sign-in, public course page, made-up numbers. Dashboard charts are the next part.
+- Checked in a real browser (dark, light, phone width) with local sample data: no console errors. Typecheck, 80 admin tests and the production build pass.
+
 ## Built and tested (step 1: schema and capture)
 - Database: businesses (with call window, retry rules, demo speed, footer text), people (admin, manager, counsellor), courses,
   batches, leads, history (timeline), audit log, lead sources, raw capture log. Row level security throughout.

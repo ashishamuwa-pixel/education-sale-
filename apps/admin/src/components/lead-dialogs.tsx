@@ -10,7 +10,7 @@ import type { Assignee, AssignResult, Filters, Lead, MergeCandidate } from '@/li
 import { useMe } from './shell';
 import { SampleBadge, Button, Modal } from './ui';
 
-const FIELD = 'h-10 w-full rounded-xl border border-line bg-white px-3 text-sm text-ink outline-none focus:border-brand disabled:bg-slate-50 disabled:text-muted';
+const FIELD = 'h-10 w-full rounded-xl border border-line bg-card px-3 text-sm text-ink outline-none focus:border-brand disabled:bg-sunken disabled:text-muted';
 const LABEL = 'mb-1 block text-xs font-medium text-ink';
 const errText = (e: unknown) => (e instanceof Error ? e.message : 'Something went wrong. Please try again.');
 const POOL = '__pool__';
@@ -148,7 +148,7 @@ export function AddLeadModal({ onClose, onCreated }: { onClose: () => void; onCr
           <option value="">No course yet</option>{courses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
       </div>
       <div><label className={LABEL} htmlFor="al-msg">What they asked (optional)</label>
-        <textarea id="al-msg" className="w-full rounded-xl border border-line bg-white px-3 py-2 text-sm text-ink outline-none focus:border-brand" rows={2} maxLength={NOTE_MAX} value={message} onChange={(e) => setMessage(e.target.value)} /></div>
+        <textarea id="al-msg" className="w-full rounded-xl border border-line bg-card px-3 py-2 text-sm text-ink outline-none focus:border-brand" rows={2} maxLength={NOTE_MAX} value={message} onChange={(e) => setMessage(e.target.value)} /></div>
       <label className="flex cursor-pointer items-start gap-2 rounded-xl border border-line px-3 py-2 text-sm text-ink">
         <input type="checkbox" className="mt-0.5" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} /><span>This person asked us to contact them.</span></label>
       <p className="text-xs text-muted">{me.role === 'counsellor' ? 'The lead will be yours. ' : 'The usual rotation between counsellors picks the owner. '}An automatic call and WhatsApp follow-up will start, like any new lead. Use Take over on the lead to stop it. The phone number is shown masked unless you own the lead.</p>

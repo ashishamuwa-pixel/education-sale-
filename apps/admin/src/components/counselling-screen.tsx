@@ -10,7 +10,7 @@ import { BOOKED_VIA, SessionActions, StateChip, useCanAct } from './session-acti
 import { useMe } from './shell';
 import { Button, Card, EmptyState, ErrorNote, SampleBadge, SimulatedBadge, Skeleton, cx } from './ui';
 
-const SELECT = 'h-10 min-w-[calc(50%-0.25rem)] flex-1 rounded-xl border border-line bg-white px-3 text-sm text-ink outline-none focus:border-brand sm:min-w-0 sm:flex-none';
+const SELECT = 'h-10 min-w-[calc(50%-0.25rem)] flex-1 rounded-xl border border-line bg-card px-3 text-sm text-ink outline-none focus:border-brand sm:min-w-0 sm:flex-none';
 const POLL_MS = 15000;
 const TABS: { id: CounsellingTab; label: string }[] = [
   { id: 'upcoming', label: 'Upcoming' }, { id: 'today', label: 'Today' }, { id: 'needs_outcome', label: 'Needs an outcome' },
@@ -75,7 +75,7 @@ export function CounsellingScreen() {
     </div>
 
     {notice && <div role="status" className="mb-4 flex items-center justify-between gap-3 rounded-xl bg-good-soft px-4 py-2.5 text-sm text-good">
-      <span>{notice}</span><button onClick={() => setNotice(null)} aria-label="Dismiss" className="rounded-lg p-1 hover:bg-white/50"><X size={16} /></button></div>}
+      <span>{notice}</span><button onClick={() => setNotice(null)} aria-label="Dismiss" className="rounded-lg p-1 hover:bg-card/50"><X size={16} /></button></div>}
 
     <Card className="overflow-hidden">
       <div role="tablist" aria-label="Sessions" className="flex gap-1 overflow-x-auto border-b border-line px-3 pt-2">
@@ -83,7 +83,7 @@ export function CounsellingScreen() {
           const on = tab === t.id;
           return <button key={t.id} role="tab" aria-selected={on} onClick={() => { setTab(t.id); setPage(1); }}
             className={cx('flex items-center gap-2 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium transition', on ? 'border-brand text-brand' : 'border-transparent text-muted hover:text-ink')}>
-            {t.label}{list && <span className={cx('rounded-full px-2 py-0.5 text-xs tabular-nums', on ? 'bg-brand-soft text-brand' : (t.id === 'needs_outcome' && list.counts.needs_outcome > 0 ? 'bg-warm-soft text-warm' : 'bg-slate-100 text-muted'))}>{list.counts[t.id]}</span>}</button>;
+            {t.label}{list && <span className={cx('rounded-full px-2 py-0.5 text-xs tabular-nums', on ? 'bg-brand-soft text-brand' : (t.id === 'needs_outcome' && list.counts.needs_outcome > 0 ? 'bg-warm-soft text-warm' : 'bg-sunken text-muted'))}>{list.counts[t.id]}</span>}</button>;
         })}
       </div>
 
@@ -91,7 +91,7 @@ export function CounsellingScreen() {
         <label className="relative min-w-52 flex-1"><span className="sr-only">Search sessions by lead name</span>
           <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-faint" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name" maxLength={80}
-            className="h-10 w-full rounded-xl border border-line bg-white pl-9 pr-3 text-sm outline-none focus:border-brand" /></label>
+            className="h-10 w-full rounded-xl border border-line bg-card pl-9 pr-3 text-sm outline-none focus:border-brand" /></label>
         <select aria-label="Kind" className={SELECT} value={kind} onChange={(e) => { setKind(e.target.value); setPage(1); }}>
           <option value="">All kinds</option><option value="counselling">Counselling</option><option value="demo_lecture">Demo lecture</option></select>
         <select aria-label="Course" className={SELECT} value={courseId} onChange={(e) => { setCourseId(e.target.value); setPage(1); }}>

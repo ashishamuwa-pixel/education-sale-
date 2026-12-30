@@ -59,7 +59,7 @@ export default function ResetPasswordPage() {
       : <div className="space-y-3 text-center">
           <p className="font-semibold">{link.state === 'error' ? 'This link no longer works' : 'Open the link from your email'}</p>
           <p className="text-sm text-muted">{link.state === 'error' ? link.message : 'This page is opened from the email we send. Ask for a new link below.'}</p>
-          <Link href="/forgot-password" className="inline-block rounded-xl bg-brand px-4 py-2.5 text-sm font-medium text-white">Send me a new link</Link>
+          <Link href="/forgot-password" className="inline-block rounded-xl bg-brand px-4 py-2.5 text-sm font-medium text-on-brand">Send me a new link</Link>
         </div>}
     {link.state !== 'ready' && <p className="mt-4 text-center text-sm"><Link href="/login" className="text-brand hover:underline">Back to sign in</Link></p>}
   </AuthCard></AuthFrame>;

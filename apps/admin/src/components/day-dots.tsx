@@ -9,7 +9,7 @@ export function DayDots({ lastDaySent, size = 'md' }: { lastDaySent: number | nu
   return <ol className={cx('flex items-center', small ? 'gap-1.5' : 'justify-between gap-1')} aria-label="Follow-up days">{FOLLOW_UP_DAYS.map((d) => {
     const sent = sentUpTo >= d;
     return <li key={d} className={cx('flex flex-col items-center', small ? '' : 'flex-1 gap-1.5')}>
-      <span className={cx('flex items-center justify-center rounded-full font-semibold', small ? 'size-6 text-[10px]' : 'size-9 text-xs', sent ? 'bg-gradient-to-br from-brand to-violet text-white' : 'border border-dashed border-faint text-faint')}
+      <span className={cx('flex items-center justify-center rounded-full font-semibold', small ? 'size-6 text-[10px]' : 'size-9 text-xs', sent ? 'bg-gradient-to-br from-grad-a to-grad-b text-white' : 'border border-dashed border-faint text-faint')}
         aria-label={`Day ${d}: ${sent ? 'sent' : 'not sent'}`}>{d}</span>
       {!small && <span className="text-[11px] text-muted">Day</span>}
     </li>;

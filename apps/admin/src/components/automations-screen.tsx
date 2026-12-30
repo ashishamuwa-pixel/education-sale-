@@ -7,7 +7,7 @@ import type { AutomationsData } from '@/lib/types';
 import { useReloadMe } from './shell';
 import { Button, Card, ErrorNote, Modal, Skeleton, cx } from './ui';
 
-const SELECT = 'h-10 w-full rounded-xl border border-line bg-white px-3 text-sm text-ink outline-none focus:border-brand disabled:bg-slate-50 disabled:text-muted';
+const SELECT = 'h-10 w-full rounded-xl border border-line bg-card px-3 text-sm text-ink outline-none focus:border-brand disabled:bg-sunken disabled:text-muted';
 const LABEL = 'mb-1 block text-xs font-medium text-muted';
 const ENGINE_POLL_MS = 30_000;
 
@@ -90,7 +90,7 @@ export function AutomationsScreen() {
     <div className="mb-5"><h1 className="text-2xl font-semibold">Automations</h1>
       <p className="text-sm text-muted">The rules the automation follows: when it calls, how it retries, and how fast the demo runs.</p></div>
 
-    {!canEdit && <div role="note" className="mb-4 flex items-center gap-2 rounded-xl border border-line bg-white px-4 py-3 text-sm text-muted"><Lock className="size-4 shrink-0" aria-hidden />
+    {!canEdit && <div role="note" className="mb-4 flex items-center gap-2 rounded-xl border border-line bg-card px-4 py-3 text-sm text-muted"><Lock className="size-4 shrink-0" aria-hidden />
       Only an admin can change these rules. You can see them here.</div>}
 
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
@@ -159,8 +159,8 @@ export function AutomationsScreen() {
               <p className="text-sm text-muted">{demoSpeed ? 'On: a whole follow-up cycle takes about a minute.' : 'Off: the real 21-day schedule.'}</p></div>
             {data.canChangeSpeed
               ? <button role="switch" aria-checked={demoSpeed} aria-label="Demo speed" onClick={() => { setSwitchError(null); setSpeedConfirm(true); }}
-                  className={cx('relative mt-1 h-6 w-11 shrink-0 rounded-full transition', demoSpeed ? 'bg-brand' : 'bg-slate-300')}>
-                  <span className={cx('absolute top-0.5 size-5 rounded-full bg-white shadow transition-all', demoSpeed ? 'left-[22px]' : 'left-0.5')} /></button>
+                  className={cx('relative mt-1 h-6 w-11 shrink-0 rounded-full transition', demoSpeed ? 'bg-brand' : 'bg-line-2')}>
+                  <span className={cx('absolute top-0.5 size-5 rounded-full bg-card shadow transition-all', demoSpeed ? 'left-[22px]' : 'left-0.5')} /></button>
               : <span className="mt-1 text-xs text-faint" title="Only a manager or admin can change this">Managers only</span>}
           </div>
         </Card>

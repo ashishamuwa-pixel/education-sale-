@@ -8,13 +8,13 @@ import type { CallRow, CallsList } from '@/lib/types';
 import { Transcript } from './transcript';
 import { Button, Card, EmptyState, ErrorNote, SampleBadge, SimulatedBadge, Skeleton, TempChip, cx } from './ui';
 
-const SELECT = 'h-10 rounded-xl border border-line bg-white px-3 text-sm text-ink outline-none focus:border-brand';
+const SELECT = 'h-10 rounded-xl border border-line bg-card px-3 text-sm text-ink outline-none focus:border-brand';
 const EMPTY = { q: '', status: '', outcome: '', temperature: '', days: '30' };
 
 function Tile({ label, value, note }: { label: string; value: string; note?: string }) {
   return <Card className="px-5 py-4"><p className="text-xs font-medium text-muted">{label}</p><p className="mt-1 text-2xl font-semibold tabular-nums">{value}</p>{note && <p className="mt-0.5 text-xs text-faint">{note}</p>}</Card>;
 }
-const statusChip = (s: CallRow['status']) => <span className={cx('whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium', s === 'answered' ? 'bg-good-soft text-good' : s === 'failed' ? 'bg-hot-soft text-hot' : 'bg-slate-100 text-slate-600')}>{CALL_STATUS_LABEL[s] ?? s}</span>;
+const statusChip = (s: CallRow['status']) => <span className={cx('whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium', s === 'answered' ? 'bg-good-soft text-good' : s === 'failed' ? 'bg-hot-soft text-hot' : 'bg-sunken text-muted')}>{CALL_STATUS_LABEL[s] ?? s}</span>;
 
 export function CallsScreen() {
   const [f, setF] = useState(EMPTY);
@@ -52,13 +52,13 @@ export function CallsScreen() {
         <Tile label="Hot" value={String(s.hot)} note="Calls scored Hot" />
       </> : Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-24" />)}
     </div>
-    {allSimulated && <p className="mb-4 rounded-xl border border-dashed border-faint/60 bg-white px-4 py-2.5 text-sm text-muted">Every call here was made by the <strong>simulated engine</strong>. No real call was placed and no real person was reached.</p>}
+    {allSimulated && <p className="mb-4 rounded-xl border border-dashed border-faint/60 bg-card px-4 py-2.5 text-sm text-muted">Every call here was made by the <strong>simulated engine</strong>. No real call was placed and no real person was reached.</p>}
 
     <Card className="overflow-hidden">
       <div className="flex flex-wrap items-center gap-2 border-b border-line p-3">
         <label className="relative min-w-52 flex-1"><span className="sr-only">Search by lead name</span>
           <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-faint" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by lead name" maxLength={80} className="h-10 w-full rounded-xl border border-line bg-white pl-9 pr-3 text-sm outline-none focus:border-brand" /></label>
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by lead name" maxLength={80} className="h-10 w-full rounded-xl border border-line bg-card pl-9 pr-3 text-sm outline-none focus:border-brand" /></label>
         <select aria-label="Status" className={SELECT} value={f.status} onChange={(e) => change({ status: e.target.value })}><option value="">Any status</option><option value="answered">Answered</option><option value="not_answered">Not answered</option><option value="failed">Failed</option></select>
         <select aria-label="Outcome" className={SELECT} value={f.outcome} onChange={(e) => change({ outcome: e.target.value })}><option value="">Any outcome</option>{Object.entries(OUTCOME_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
         <select aria-label="Temperature" className={SELECT} value={f.temperature} onChange={(e) => change({ temperature: e.target.value })}><option value="">Any temperature</option><option value="hot">Hot</option><option value="warm">Warm</option><option value="cool">Cool</option></select>

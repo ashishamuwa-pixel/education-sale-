@@ -7,7 +7,7 @@ import type { BookResult, Filters, LeadList, SessionKind } from '@/lib/types';
 import { useMe } from './shell';
 import { Button, Modal, cx } from './ui';
 
-const FIELD = 'h-10 w-full rounded-xl border border-line bg-white px-3 text-sm text-ink outline-none focus:border-brand disabled:bg-slate-50 disabled:text-muted';
+const FIELD = 'h-10 w-full rounded-xl border border-line bg-card px-3 text-sm text-ink outline-none focus:border-brand disabled:bg-sunken disabled:text-muted';
 const LABEL = 'mb-1 block text-xs font-medium text-ink';
 const DURATIONS = [15, 30, 45, 60, 90, 120];
 const NOTE_MAX = 500;

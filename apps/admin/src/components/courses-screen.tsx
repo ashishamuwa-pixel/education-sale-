@@ -51,12 +51,12 @@ export function CoursesScreen() {
         {TABS.map((t) => { const on = status === t.id;
           return <button key={t.id} role="tab" aria-selected={on} onClick={() => setStatus(t.id)}
             className={cx('flex items-center gap-2 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium transition', on ? 'border-brand text-brand' : 'border-transparent text-muted hover:text-ink')}>
-            {t.label}{list && <span className={cx('rounded-full px-2 py-0.5 text-xs tabular-nums', on ? 'bg-brand-soft text-brand' : 'bg-slate-100 text-muted')}>{list.counts[t.id]}</span>}</button>; })}
+            {t.label}{list && <span className={cx('rounded-full px-2 py-0.5 text-xs tabular-nums', on ? 'bg-brand-soft text-brand' : 'bg-sunken text-muted')}>{list.counts[t.id]}</span>}</button>; })}
       </div>
       <div className="p-3"><label className="relative block"><span className="sr-only">Search courses</span>
         <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-faint" />
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name, code or other name" maxLength={80}
-          className="h-10 w-full rounded-xl border border-line bg-white pl-9 pr-3 text-sm outline-none focus:border-brand" /></label></div>
+          className="h-10 w-full rounded-xl border border-line bg-card pl-9 pr-3 text-sm outline-none focus:border-brand" /></label></div>
     </Card>
 
     {error ? <ErrorNote message={error} onRetry={load} />
@@ -82,17 +82,17 @@ function CourseCard({ c, canEdit, open, onToggle, onEdit, onOff, onOn, onAddBatc
   onEditBatch: (b: BatchItem) => void; onBatchOff: (b: BatchItem) => void; onBatchOn: (b: BatchItem) => void;
 }) {
   const panel = `batches-${c.id}`;
-  return <Card className={cx('overflow-hidden', !c.active && 'bg-slate-50/60')}>
+  return <Card className={cx('overflow-hidden', !c.active && 'bg-sunken/60')}>
     <div className="p-4 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-base font-semibold">{c.name}</h2>
-            <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-xs font-medium text-muted">{c.code}</span>
+            <span className="rounded-md bg-sunken px-1.5 py-0.5 text-xs font-medium text-muted">{c.code}</span>
             {c.isSample && <SampleBadge label="Sample" />}
-            {!c.active && <span className="rounded-full bg-slate-200 px-2 py-0.5 text-xs font-medium text-muted">Inactive</span>}
+            {!c.active && <span className="rounded-full bg-sunken px-2 py-0.5 text-xs font-medium text-muted">Inactive</span>}
           </div>
-          <p className="mt-1.5 text-xs text-muted">{c.aliases.length ? <>Also called: {c.aliases.map((a) => <span key={a} className="mr-1.5 inline-block rounded-full border border-line bg-white px-2 py-0.5">{a}</span>)}</> : 'No other names'}</p>
+          <p className="mt-1.5 text-xs text-muted">{c.aliases.length ? <>Also called: {c.aliases.map((a) => <span key={a} className="mr-1.5 inline-block rounded-full border border-line bg-card px-2 py-0.5">{a}</span>)}</> : 'No other names'}</p>
           <p className="mt-1.5 text-xs text-muted">{c.brochureUrl
             ? <>Brochure link set · <a href={c.brochureUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-medium text-brand hover:underline">Open <ExternalLink size={11} aria-hidden /></a></>
             : 'No brochure link yet'}</p>
@@ -110,15 +110,15 @@ function CourseCard({ c, canEdit, open, onToggle, onEdit, onOff, onOn, onAddBatc
     </div>
     <button onClick={onToggle} aria-expanded={open} aria-controls={panel}
       className="flex w-full items-center justify-between border-t border-line px-4 py-2.5 text-sm font-medium text-muted hover:bg-brand-soft/40 sm:px-5">
-      <span>Batches <span className="ml-1 rounded-full bg-slate-100 px-2 py-0.5 text-xs tabular-nums">{c.batches.length}</span></span>
+      <span>Batches <span className="ml-1 rounded-full bg-sunken px-2 py-0.5 text-xs tabular-nums">{c.batches.length}</span></span>
       <ChevronDown size={16} className={cx('transition', open && 'rotate-180')} aria-hidden />
     </button>
-    {open && <div id={panel} className="border-t border-line bg-white px-4 py-3 sm:px-5">
+    {open && <div id={panel} className="border-t border-line bg-card px-4 py-3 sm:px-5">
       {c.batches.length === 0 ? <p className="py-2 text-sm text-muted">No batches yet. Start dates and seats are never filled in for you.</p>
         : <ul className="divide-y divide-line/70">{c.batches.map((b) => <li key={b.id} className="flex flex-wrap items-start justify-between gap-3 py-3">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2"><span className={cx('text-sm font-medium', !b.active && 'text-muted')}>{b.name}</span>
-              {b.isSample && <SampleBadge label="Sample" />}{!b.active && <span className="rounded-full bg-slate-200 px-2 py-0.5 text-xs font-medium text-muted">Inactive</span>}</div>
+              {b.isSample && <SampleBadge label="Sample" />}{!b.active && <span className="rounded-full bg-sunken px-2 py-0.5 text-xs font-medium text-muted">Inactive</span>}</div>
             <dl className="mt-1 grid grid-cols-2 gap-x-6 gap-y-0.5 text-xs sm:grid-cols-4">
               <Fact label="Mode" value={b.mode ? MODE[b.mode] ?? null : null} /><Fact label="Language" value={b.language ? LANG[b.language] ?? null : null} />
               <Fact label="Starts" value={b.startsOn ? fmtDay(b.startsOn) : null} /><Fact label="Seats" value={b.seats == null ? null : String(b.seats)} />

@@ -11,7 +11,7 @@ export function Card({ children, className, ...rest }: { children: ReactNode; cl
 }
 
 const STAGE_STYLE: Record<StageId, string> = {
-  new_lead: 'bg-slate-100 text-slate-700', ai_calling: 'bg-violet-soft text-violet', qualified: 'bg-brand-soft text-brand',
+  new_lead: 'bg-sunken text-ink-2', ai_calling: 'bg-violet-soft text-violet', qualified: 'bg-brand-soft text-brand',
   counselling_booked: 'bg-cool-soft text-cool', admitted: 'bg-good-soft text-good', lost: 'bg-hot-soft text-hot', nurture: 'bg-warm-soft text-warm',
 };
 export function StageChip({ stage }: { stage: StageId }) {
@@ -26,21 +26,21 @@ export function TempChip({ temperature }: { temperature: Temperature | null }) {
 
 /** Made-up data is always labelled: "Sample" for seeded rows, "Simulated" for what the mock engine produced. */
 export function SampleBadge({ label = 'Sample data', title }: { label?: string; title?: string }) {
-  return <span title={title ?? 'This is made-up data, not a real person or event'} className="inline-flex items-center whitespace-nowrap rounded-md border border-dashed border-faint/70 bg-white px-1.5 py-0.5 text-[11px] font-medium uppercase tracking-wide text-muted">{label}</span>;
+  return <span title={title ?? 'This is made-up data, not a real person or event'} className="inline-flex items-center whitespace-nowrap rounded-md border border-dashed border-faint/70 bg-card px-1.5 py-0.5 text-[11px] font-medium uppercase tracking-wide text-muted">{label}</span>;
 }
 export const SimulatedBadge = () => <SampleBadge label="Simulated" title="Produced by the simulated engine. Nothing was really sent or called." />;
 
 export function Avatar({ name, size = 36 }: { name: string; size?: number }) {
   return <span aria-hidden style={{ width: size, height: size, fontSize: size * 0.36 }}
-    className="inline-flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand to-violet font-semibold text-white">{initials(name)}</span>;
+    className="inline-flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-grad-a to-grad-b font-semibold text-white">{initials(name)}</span>;
 }
 
 type BtnProps = { variant?: 'primary' | 'secondary' | 'danger' | 'ghost'; size?: 'sm' | 'md' } & React.ButtonHTMLAttributes<HTMLButtonElement>;
 export function Button({ variant = 'secondary', size = 'md', className, ...p }: BtnProps) {
   const v = {
-    primary: 'bg-gradient-to-r from-brand to-violet text-white hover:opacity-95 shadow-sm',
-    secondary: 'border border-line bg-white text-ink hover:bg-brand-soft/60',
-    danger: 'bg-hot text-white hover:opacity-95',
+    primary: 'bg-gradient-to-r from-grad-a to-grad-b text-white hover:opacity-95 shadow-sm',
+    secondary: 'border border-line bg-card text-ink hover:bg-brand-soft/60',
+    danger: 'bg-hot text-on-brand hover:opacity-95',
     ghost: 'text-muted hover:bg-brand-soft/60 hover:text-ink',
   }[variant];
   return <button {...p} className={cx('inline-flex items-center justify-center gap-2 rounded-xl font-medium transition disabled:cursor-not-allowed disabled:opacity-50', size === 'sm' ? 'h-8 px-3 text-sm' : 'h-10 px-4 text-sm', v, className)} />;
@@ -85,8 +85,8 @@ export function Modal({ title, children, onClose, footer }: { title: string; chi
     document.addEventListener('keydown', key);
     return () => { document.removeEventListener('keydown', key); prev?.focus(); };
   }, []);
-  return <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-    <div ref={ref} role="dialog" aria-modal="true" aria-label={title} className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+  return <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <div ref={ref} role="dialog" aria-modal="true" aria-label={title} className="w-full max-w-md rounded-2xl bg-card p-6 shadow-xl">
       <div className="mb-3 flex items-start justify-between gap-4"><h2 className="text-lg font-semibold">{title}</h2>
         <button onClick={onClose} aria-label="Close" className="rounded-lg p-1 text-muted hover:bg-brand-soft"><X size={18} /></button></div>
       <div className="text-sm text-muted">{children}</div>

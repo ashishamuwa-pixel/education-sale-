@@ -8,7 +8,7 @@ import { KIND_LABEL, KindIcon, StatusLine, TodoActions } from './todo-parts';
 import { useMe } from './shell';
 import { Button, Card, EmptyState, ErrorNote, SampleBadge, Skeleton, StageChip, cx } from './ui';
 
-const SELECT = 'h-10 min-w-[calc(50%-0.25rem)] flex-1 rounded-xl border border-line bg-white px-3 text-sm text-ink outline-none focus:border-brand sm:min-w-0 sm:flex-none';
+const SELECT = 'h-10 min-w-[calc(50%-0.25rem)] flex-1 rounded-xl border border-line bg-card px-3 text-sm text-ink outline-none focus:border-brand sm:min-w-0 sm:flex-none';
 const TABS: { id: TodoTab; label: string }[] = [{ id: 'overdue', label: 'Overdue' }, { id: 'today', label: 'Today' }, { id: 'upcoming', label: 'Upcoming' }, { id: 'done', label: 'Done' }];
 const POLL_MS = 15000;
 export const isTodoTab = (v: string | null | undefined): v is TodoTab => TABS.some((t) => t.id === v);
@@ -49,12 +49,12 @@ export function TodosView({ initialTab, onTab }: { initialTab: TodoTab; onTab: (
       {TABS.map((t) => { const on = tab === t.id; const n = count(t.id);
         return <button key={t.id} role="tab" aria-selected={on} onClick={() => pick(t.id)}
           className={cx('flex items-center gap-2 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium transition', on ? 'border-brand text-brand' : 'border-transparent text-muted hover:text-ink')}>
-          {t.label}{n !== undefined && <span className={cx('rounded-full px-2 py-0.5 text-xs tabular-nums', on ? 'bg-brand-soft text-brand' : t.id === 'overdue' && n > 0 ? 'bg-hot-soft text-hot' : 'bg-slate-100 text-muted')}>{n}</span>}</button>; })}
+          {t.label}{n !== undefined && <span className={cx('rounded-full px-2 py-0.5 text-xs tabular-nums', on ? 'bg-brand-soft text-brand' : t.id === 'overdue' && n > 0 ? 'bg-hot-soft text-hot' : 'bg-sunken text-muted')}>{n}</span>}</button>; })}
     </div>
     <div className="flex flex-wrap items-center gap-2 border-b border-line p-3">
       <label className="relative min-w-52 flex-1"><span className="sr-only">Search to-dos by lead name</span>
         <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-faint" />
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by lead name" maxLength={80} className="h-10 w-full rounded-xl border border-line bg-white pl-9 pr-3 text-sm outline-none focus:border-brand" /></label>
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by lead name" maxLength={80} className="h-10 w-full rounded-xl border border-line bg-card pl-9 pr-3 text-sm outline-none focus:border-brand" /></label>
       <select aria-label="Course" className={SELECT} value={courseId} onChange={(e) => { setCourseId(e.target.value); setPage(1); }}>
         <option value="">All courses</option>{filters?.courses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
       {seesAll && <select aria-label="Lead owner" className={SELECT} value={ownerId} onChange={(e) => { setOwnerId(e.target.value); setPage(1); }}>

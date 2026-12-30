@@ -9,7 +9,7 @@ import { Button, Modal, cx } from './ui';
 type Role = TeamPerson['role'];
 const ROLES: Role[] = ['admin', 'manager', 'counsellor'];
 const errText = (e: unknown) => (e instanceof Error ? e.message : 'Something went wrong. Please try again.');
-const INPUT = 'h-10 w-full rounded-xl border border-line bg-white px-3 text-sm text-ink outline-none focus:border-brand disabled:bg-slate-50';
+const INPUT = 'h-10 w-full rounded-xl border border-line bg-card px-3 text-sm text-ink outline-none focus:border-brand disabled:bg-sunken';
 
 /** The three roles as a pick-one list, each with what it means in words. */
 function RolePicker({ value, onChange, disabled, current }: { value: Role | null; onChange: (r: Role) => void; disabled?: boolean; current?: Role }) {

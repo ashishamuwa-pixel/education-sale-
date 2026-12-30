@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
-import { GraduationCap, KeyRound, LogOut, Menu, ShieldAlert, X } from 'lucide-react';
+import { GraduationCap, KeyRound, LogOut, Menu, MoreHorizontal, Moon, PanelLeft, Search, ShieldAlert, Sun, X } from 'lucide-react';
 import { api, ApiFailure, toSignIn } from '@/lib/api';
 import { auth } from '@/lib/auth';
 import { SESSION_KEY, getToken, store } from '@/lib/session';
@@ -10,6 +10,8 @@ import type { Me } from '@/lib/types';
 import { Avatar, Button, ErrorNote, SampleBadge, Skeleton, cx } from './ui';
 import { ChangePasswordDialog } from './change-password-dialog';
 import { NAV } from './nav';
+import { SearchPalette } from './search-palette';
+import { applyTheme, readTheme, type Theme } from '@/lib/theme';
 
 const MeContext = createContext<Me | null>(null);
 export const useMe = () => { const m = useContext(MeContext); if (!m) throw new Error('useMe outside the shell'); return m; };
@@ -19,26 +21,30 @@ export const useReloadMe = () => useContext(ReloadContext);
 
 const ROLE_LABEL = { admin: 'Admin', manager: 'Manager', counsellor: 'Counsellor' } as const;
 
-function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
+/** The five tabs on a phone: the four most used screens, then "More" for the full menu. */
+const TABS = ['/', '/leads', '/inbox', '/courses'];
+const isActive = (path: string, href: string) => (href === '/' ? path === '/' : path === href || path.startsWith(href + '/'));
+
+function Sidebar({ onNavigate, rail }: { onNavigate?: () => void; rail?: boolean }) {
   const path = usePathname();
   const me = useMe();
-  const active = (href: string) => (href === '/' ? path === '/' : path === href || path.startsWith(href + '/'));
+  const items = NAV.filter((n) => (!n.roles || n.roles.includes(me.role)));
   return <nav aria-label="Main" className="flex h-full flex-col">
-    <div className="flex items-center gap-3 px-5 py-5">
-      <span className="flex size-10 items-center justify-center rounded-xl bg-gradient-to-br from-brand to-violet text-white shadow-sm"><GraduationCap size={22} /></span>
-      <div className="leading-tight"><p className="text-[15px] font-semibold">JK Shah Classes</p><p className="text-xs text-muted">Admissions CRM</p></div>
+    <div className={cx('flex items-center gap-3 py-5', rail ? 'justify-center px-0' : 'px-5')}>
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-grad-a to-grad-b text-white shadow-sm"><GraduationCap size={22} /></span>
+      {!rail && <div className="leading-tight"><p className="text-[15px] font-semibold">JK Shah Classes</p><p className="text-xs text-muted">Admissions CRM</p></div>}
     </div>
-    <ul className="flex-1 space-y-1 overflow-y-auto px-3 pb-4">
-      {NAV.filter((n) => (!n.roles || n.roles.includes(me.role))).map(({ href, label, icon: Icon, built }) => (
-        <li key={href}>
-          <Link href={href} onClick={onNavigate} aria-current={active(href) ? 'page' : undefined}
-            className={cx('flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition',
-              active(href) ? 'bg-brand-soft text-brand' : 'text-muted hover:bg-brand-soft/50 hover:text-ink')}>
-            <Icon size={18} aria-hidden /><span className="flex-1">{label}</span>
-            {!built && <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-faint">Soon</span>}
+    <div className={cx('flex-1 overflow-y-auto pb-4', rail ? 'px-2' : 'px-3')}>
+      {items.map(({ group, href, label, icon: Icon, built }, i) => (
+        <div key={href} role="group" aria-label={group} className={cx(items[i - 1]?.group !== group && i > 0 && 'mt-2 border-t border-line pt-2')}>
+          <Link href={href} onClick={onNavigate} aria-current={isActive(path, href) ? 'page' : undefined} aria-label={rail ? label : undefined} title={rail ? label : undefined}
+            className={cx('mb-0.5 flex items-center gap-3 rounded-xl py-2.5 text-sm font-medium transition', rail ? 'justify-center px-0' : 'px-3',
+              isActive(path, href) ? 'bg-brand-soft text-brand' : 'text-muted hover:bg-sunken hover:text-ink')}>
+            <Icon size={18} aria-hidden />{!rail && <><span className="flex-1">{label}</span>
+            {!built && <span className="rounded-md bg-sunken px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-faint">Soon</span>}</>}
           </Link>
-        </li>))}
-    </ul>
+        </div>))}
+    </div>
   </nav>;
 }
 
@@ -50,6 +56,15 @@ export function Shell({ children }: { children: ReactNode }) {
   const [notSetUp, setNotSetUp] = useState(false);
   const [open, setOpen] = useState(false);
   const [changing, setChanging] = useState(false);
+  const [searching, setSearching] = useState(false);
+  const [rail, setRail] = useState(false);
+  const [theme, setTheme] = useState<Theme>('dark');
+  useEffect(() => setTheme(readTheme()), []);
+  const toggleTheme = () => { const next: Theme = theme === 'dark' ? 'light' : 'dark'; applyTheme(next); setTheme(next); };
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setSearching(true); } };
+    window.addEventListener('keydown', on); return () => window.removeEventListener('keydown', on);
+  }, []);
   const [canChangePassword, setCanChangePassword] = useState(false);
   const path = usePathname();
   useEffect(() => setOpen(false), [path]);
@@ -76,31 +91,50 @@ export function Shell({ children }: { children: ReactNode }) {
     <p className="mt-1 text-sm text-muted">You signed in correctly, but there is no access here for this account, or it has been switched off. Ask an admin to add you or switch you back on.</p>
     <div className="mt-4"><Button variant="primary" onClick={signOut}>Sign out</Button></div></div>;
   if (error) return <div className="mx-auto mt-24 max-w-md p-4"><ErrorNote message={error} onRetry={load} /><div className="mt-3 text-center"><Button variant="ghost" onClick={signOut}>Sign out</Button></div></div>;
-  if (!me) return <div className="flex min-h-screen"><div className="hidden w-64 border-r border-line bg-white lg:block" /><div className="flex-1 p-8"><Skeleton className="h-8 w-48" /><Skeleton className="mt-6 h-64 w-full" /></div></div>;
+  if (!me) return <div className="flex min-h-screen"><div className="hidden w-16 border-r border-line bg-card md:block xl:w-64" /><div className="flex-1 p-8"><Skeleton className="h-8 w-48" /><Skeleton className="mt-6 h-64 w-full" /></div></div>;
+
+  const title = NAV.find((n) => isActive(path, n.href))?.label ?? 'JK Shah Classes';
+  const iconBtn = 'rounded-lg p-2 text-muted hover:bg-sunken hover:text-ink max-md:p-3';
 
   return <MeContext.Provider value={me}><ReloadContext.Provider value={reloadMe}>
     <div className="flex min-h-screen">
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 border-r border-line bg-white lg:block"><Sidebar /></aside>
-      {open && <div className="fixed inset-0 z-40 lg:hidden" role="presentation">
-        <div className="absolute inset-0 bg-ink/40" onClick={() => setOpen(false)} />
-        <aside className="absolute inset-y-0 left-0 w-72 bg-white shadow-xl"><button onClick={() => setOpen(false)} aria-label="Close menu" className="absolute right-3 top-4 rounded-lg p-1 text-muted"><X size={20} /></button><Sidebar onNavigate={() => setOpen(false)} /></aside>
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-lg focus:bg-card focus:px-3 focus:py-2">Skip to content</a>
+      {/* Tablet: icon rail. Wide screens: the full sidebar, which can be collapsed to the rail. */}
+      <aside className={cx('sticky top-0 hidden h-screen shrink-0 border-r border-line bg-card md:block', rail ? 'w-16' : 'w-16 xl:w-64')}>
+        <div className={cx('h-full', !rail && 'xl:hidden')}><Sidebar rail /></div>
+        {!rail && <div className="hidden h-full xl:block"><Sidebar /></div>}
+      </aside>
+      {open && <div className="fixed inset-0 z-40 md:hidden" role="presentation">
+        <div className="absolute inset-0 bg-black/50" onClick={() => setOpen(false)} />
+        <aside className="absolute inset-y-0 left-0 w-72 bg-card shadow-xl"><button onClick={() => setOpen(false)} aria-label="Close menu" className="absolute right-3 top-4 rounded-lg p-1 text-muted"><X size={20} /></button><Sidebar onNavigate={() => setOpen(false)} /></aside>
       </div>}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-line bg-white/90 px-4 backdrop-blur sm:px-8">
-          <button onClick={() => setOpen(true)} aria-label="Open menu" className="rounded-lg p-2 text-muted hover:bg-brand-soft lg:hidden"><Menu size={20} /></button>
-          <div className="flex-1" />
-          {(me.business.isSample || me.isSample) && <SampleBadge label="Sample business" title="This business and its people are made-up sample data" />}
-          {me.business.demoSpeed && <span className="rounded-full bg-violet-soft px-2.5 py-1 text-xs font-medium text-violet" title="A whole follow-up cycle takes about a minute">Demo speed</span>}
-          <div className="flex items-center gap-3 border-l border-line pl-4">
+        <header className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b border-line bg-card/90 px-3 backdrop-blur sm:px-6">
+          <button onClick={() => setOpen(true)} aria-label="Open menu" className={cx(iconBtn, 'md:hidden')}><Menu size={20} /></button>
+          <button onClick={() => setRail(!rail)} aria-label={rail ? 'Expand sidebar' : 'Collapse sidebar'} aria-pressed={rail} className={cx(iconBtn, 'hidden xl:block')}><PanelLeft size={18} /></button>
+          <p className="min-w-0 flex-1 truncate text-lg font-semibold">{title}</p>
+          {(me.business.isSample || me.isSample) && <span className="hidden sm:inline"><SampleBadge label="Sample business" title="This business and its people are made-up sample data" /></span>}
+          {me.business.demoSpeed && <span className="hidden rounded-full bg-violet-soft px-2.5 py-1 text-xs font-medium text-violet sm:inline" title="A whole follow-up cycle takes about a minute">Demo speed</span>}
+          <button onClick={() => setSearching(true)} aria-label="Search" className="flex h-9 items-center gap-2 rounded-lg border border-line bg-card px-3 text-[13px] text-muted hover:text-ink max-md:h-11 max-md:w-11 max-md:justify-center max-md:px-0 md:w-48 lg:w-60">
+            <Search size={16} aria-hidden /><span className="flex-1 text-left max-md:hidden">Search</span><kbd className="font-sans text-[11px] max-lg:hidden">Ctrl K</kbd></button>
+          <button onClick={toggleTheme} aria-label={theme === 'dark' ? 'Switch to the light theme' : 'Switch to the dark theme'} title={theme === 'dark' ? 'Light theme' : 'Dark theme'} className={iconBtn}>{theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}</button>
+          <div className="flex items-center gap-2 border-l border-line pl-3">
             <Avatar name={me.name} size={34} />
-            <div className="hidden leading-tight sm:block"><p className="text-sm font-medium">{me.name}</p><p className="text-xs text-muted">{ROLE_LABEL[me.role]}</p></div>
-            {canChangePassword && <button onClick={() => setChanging(true)} aria-label="Change password" title="Change password" className="rounded-lg p-2 text-muted hover:bg-brand-soft hover:text-ink"><KeyRound size={18} /></button>}
-            <button onClick={signOut} aria-label="Sign out" title="Sign out" className="rounded-lg p-2 text-muted hover:bg-brand-soft hover:text-ink"><LogOut size={18} /></button>
+            <div className="hidden leading-tight lg:block"><p className="text-sm font-medium">{me.name}</p><p className="text-xs text-muted">{ROLE_LABEL[me.role]}</p></div>
+            {canChangePassword && <button onClick={() => setChanging(true)} aria-label="Change password" title="Change password" className={cx(iconBtn, 'max-md:hidden')}><KeyRound size={18} /></button>}
+            <button onClick={signOut} aria-label="Sign out" title="Sign out" className={cx(iconBtn, 'max-md:hidden')}><LogOut size={18} /></button>
           </div>
         </header>
-        <main className="flex-1 px-4 py-6 sm:px-8">{children}</main>
-        <footer className="px-4 pb-6 pt-2 text-center text-xs text-faint sm:px-8">{me.business.footerText}</footer>
+        <main id="main" tabIndex={-1} className="flex-1 px-4 py-6 pb-24 outline-none sm:px-6 md:pb-6"><div key={path} className="enter">{children}</div></main>
+        <footer className="px-4 pb-24 pt-2 text-center text-xs text-faint sm:px-8 md:pb-6">{me.business.footerText}</footer>
       </div>
+      {/* On a phone: the four most used screens, and More for everything else. */}
+      <nav aria-label="Tabs" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-card pb-[env(safe-area-inset-bottom)] md:hidden">
+        {TABS.map((href) => NAV.find((n) => n.href === href)!).map(({ href, label, icon: Icon }) =>
+          <Link key={href} href={href} aria-current={isActive(path, href) ? 'page' : undefined} className={cx('flex h-14 flex-col items-center justify-center gap-1 text-[11px]', isActive(path, href) ? 'font-semibold text-brand' : 'text-muted')}><Icon size={20} aria-hidden />{label}</Link>)}
+        <button onClick={() => setOpen(true)} className="flex h-14 flex-col items-center justify-center gap-1 text-[11px] text-muted"><MoreHorizontal size={20} aria-hidden />More</button>
+      </nav>
+      {searching && <SearchPalette onClose={() => setSearching(false)} />}
       {changing && <ChangePasswordDialog onClose={() => setChanging(false)} />}
     </div>
   </ReloadContext.Provider></MeContext.Provider>;

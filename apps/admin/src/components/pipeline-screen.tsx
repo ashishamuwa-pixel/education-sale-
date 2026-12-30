@@ -9,9 +9,9 @@ import type { Filters, Lead, PipelineColumn, PipelineData } from '@/lib/types';
 import { useMe } from './shell';
 import { Avatar, Button, Card, EmptyState, ErrorNote, Modal, SampleBadge, Skeleton, TempChip, cx } from './ui';
 
-const SELECT = 'h-10 rounded-xl border border-line bg-white px-3 text-sm text-ink outline-none focus:border-brand';
+const SELECT = 'h-10 rounded-xl border border-line bg-card px-3 text-sm text-ink outline-none focus:border-brand';
 const COLUMN_TONE: Record<StageId, string> = {
-  new_lead: 'bg-slate-400', ai_calling: 'bg-violet', qualified: 'bg-brand', counselling_booked: 'bg-cool', admitted: 'bg-good', lost: 'bg-hot', nurture: 'bg-warm',
+  new_lead: 'bg-faint', ai_calling: 'bg-violet', qualified: 'bg-brand', counselling_booked: 'bg-cool', admitted: 'bg-good', lost: 'bg-hot', nurture: 'bg-warm',
 };
 
 /** Moves a card in the local copy of the board: out of its column, to the top of the new one, totals adjusted. */
@@ -78,7 +78,7 @@ export function PipelineScreen() {
     <div className="mb-4 flex flex-wrap items-center gap-2">
       <label className="relative min-w-52 flex-1 sm:max-w-sm"><span className="sr-only">Search leads</span>
         <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-faint" />
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name or email" maxLength={80} className="h-10 w-full rounded-xl border border-line bg-white pl-9 pr-3 text-sm outline-none focus:border-brand" /></label>
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name or email" maxLength={80} className="h-10 w-full rounded-xl border border-line bg-card pl-9 pr-3 text-sm outline-none focus:border-brand" /></label>
       <select aria-label="Temperature" className={SELECT} value={f.temperature} onChange={(e) => setF({ ...f, temperature: e.target.value })}><option value="">Any temperature</option><option value="hot">Hot</option><option value="warm">Warm</option><option value="cool">Cool</option></select>
       <select aria-label="Course" className={SELECT} value={f.courseId} onChange={(e) => setF({ ...f, courseId: e.target.value })}><option value="">All courses</option>{filters?.courses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
       <select aria-label="Owner" className={SELECT} value={f.owner} onChange={(e) => setF({ ...f, owner: e.target.value })}><option value="">Any owner</option><option value="me">Mine</option><option value="unassigned">Unassigned</option>{filters?.people.filter((p) => p.id !== me.id).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
@@ -94,9 +94,9 @@ export function PipelineScreen() {
           onDragOver={(e) => { const d = dragRef.current; if (d && d.stage !== col.stage) { e.preventDefault(); setOver(col.stage); } }}
           onDragLeave={() => setOver((o) => (o === col.stage ? null : o))}
           onDrop={(e) => { e.preventDefault(); setOver(null); const d = dragRef.current; if (d) request(d, col.stage); startDrag(null); }}
-          className={cx('flex w-72 shrink-0 snap-start flex-col rounded-2xl border bg-white/60 transition', over === col.stage ? 'border-brand bg-brand-soft/60' : 'border-line')}>
+          className={cx('flex w-72 shrink-0 snap-start flex-col rounded-2xl border bg-card/60 transition', over === col.stage ? 'border-brand bg-brand-soft/60' : 'border-line')}>
           <header className="flex items-center gap-2 px-4 py-3"><span className={cx('size-2.5 rounded-full', COLUMN_TONE[col.stage])} aria-hidden />
-            <h2 className="flex-1 text-sm font-semibold">{stageLabel(col.stage)}</h2><span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-muted">{col.total}</span></header>
+            <h2 className="flex-1 text-sm font-semibold">{stageLabel(col.stage)}</h2><span className="rounded-full bg-sunken px-2 py-0.5 text-xs font-medium text-muted">{col.total}</span></header>
           <ul className="flex min-h-24 flex-1 flex-col gap-2.5 px-3 pb-3">
             {col.cards.map((l) => <CardItem key={l.id} lead={l} movable={canMove(l)} dragging={dragging?.id === l.id} disabled={saving}
               onDragStart={() => startDrag(l)} onDragEnd={() => { startDrag(null); setOver(null); }} onMove={(to) => request(l, to)} />)}
@@ -117,7 +117,7 @@ function CardItem({ lead: l, movable, dragging, disabled, onDragStart, onDragEnd
   lead: Lead; movable: boolean; dragging: boolean; disabled: boolean; onDragStart: () => void; onDragEnd: () => void; onMove: (to: StageId) => void;
 }) {
   return <li draggable={movable && !disabled} onDragStart={(e) => { e.dataTransfer.setData('text/plain', l.id); e.dataTransfer.effectAllowed = 'move'; onDragStart(); }} onDragEnd={onDragEnd}
-    className={cx('rounded-xl border border-line bg-white p-3 shadow-card', movable && 'cursor-grab active:cursor-grabbing', dragging && 'opacity-40')}>
+    className={cx('rounded-xl border border-line bg-card p-3 shadow-card', movable && 'cursor-grab active:cursor-grabbing', dragging && 'opacity-40')}>
     <div className="flex items-start gap-2.5">
       <Avatar name={l.name} size={32} />
       <div className="min-w-0 flex-1 leading-tight">
@@ -133,7 +133,7 @@ function CardItem({ lead: l, movable, dragging, disabled, onDragStart, onDragEnd
       <span className="truncate text-xs text-faint" title={l.ownerName ?? 'Unassigned'}>{l.ownerName ?? 'Unassigned'} · {ago(l.lastActivityAt)}</span>
       {movable && <label className="shrink-0"><span className="sr-only">Move {l.name} to</span>
         <select value="" disabled={disabled} onChange={(e) => { if (e.target.value) onMove(e.target.value as StageId); }} aria-label={`Move ${l.name} to`}
-          className="h-7 max-w-24 rounded-lg border border-line bg-white px-1.5 text-xs text-muted outline-none focus:border-brand">
+          className="h-7 max-w-24 rounded-lg border border-line bg-card px-1.5 text-xs text-muted outline-none focus:border-brand">
           <option value="">Move to…</option>
           {STAGES.filter((s) => s.id !== l.stage).map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</select></label>}
     </div>

@@ -8,7 +8,7 @@ import type { CourseList, ReportData, SessionCounts } from '@/lib/types';
 import { useMe } from './shell';
 import { Card, ErrorNote, SampleBadge, Skeleton, cx } from './ui';
 
-const FIELD = 'h-10 rounded-xl border border-line bg-white px-3 text-sm text-ink outline-none focus:border-brand';
+const FIELD = 'h-10 rounded-xl border border-line bg-card px-3 text-sm text-ink outline-none focus:border-brand';
 const srcName = (id: string) => (id === 'manual' ? 'Added by hand' : sourceLabel(id));
 const num = (v: number) => v.toLocaleString('en-IN');
 
@@ -51,7 +51,7 @@ export function ReportsScreen() {
     <Card className="mb-4 p-3 sm:p-4">
       <div role="group" aria-label="Period" className="flex flex-wrap gap-1.5">
         {PRESETS.map((p) => <button key={p.id} aria-pressed={preset === p.id} onClick={() => setPreset(p.id)}
-          className={cx('h-9 rounded-xl border px-3 text-sm font-medium transition', preset === p.id ? 'border-brand bg-brand-soft text-brand' : 'border-line bg-white text-muted hover:text-ink')}>{p.label}</button>)}
+          className={cx('h-9 rounded-xl border px-3 text-sm font-medium transition', preset === p.id ? 'border-brand bg-brand-soft text-brand' : 'border-line bg-card text-muted hover:text-ink')}>{p.label}</button>)}
       </div>
       <div className="mt-3 flex flex-wrap items-end gap-3">
         {preset === 'custom' && <>
@@ -70,7 +70,7 @@ export function ReportsScreen() {
     {error ? <ErrorNote message={error} onRetry={load}/>
       : !data ? <div className="space-y-3">{Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-32" />)}</div>
       : <div className={cx('space-y-4 transition-opacity', loading && 'opacity-60')}>
-        {sim > 0 && <p role="note" className="rounded-xl border border-dashed border-line bg-white px-4 py-3 text-xs text-muted">
+        {sim > 0 && <p role="note" className="rounded-xl border border-dashed border-line bg-card px-4 py-3 text-xs text-muted">
           <SampleBadge label="Sample" /> These numbers include made-up data: {data.notes.sampleLeads} sample {data.notes.sampleLeads === 1 ? 'lead' : 'leads'}, {data.notes.simulatedCalls} simulated {data.notes.simulatedCalls === 1 ? 'call' : 'calls'} and {data.notes.simulatedMessages} simulated {data.notes.simulatedMessages === 1 ? 'message' : 'messages'}. They are not real people or events.</p>}
 
         <Tiles d={data} />
@@ -110,7 +110,7 @@ function FunnelCard({ d }: { d: ReportData }) {
     {f.arrived === 0 ? <p className="text-sm text-muted">No leads arrived in this period.</p> : <ol className="space-y-2">{steps.map(([label, n]) =>
       <li key={label} className="grid grid-cols-[8.5rem_1fr_auto] items-center gap-3 text-sm sm:grid-cols-[11rem_1fr_auto]">
         <span className="text-muted">{label}</span>
-        <span className="h-3 overflow-hidden rounded-full bg-slate-100" aria-hidden><span className="block h-full rounded-full bg-brand" style={{ width: `${f.arrived ? (100 * n) / f.arrived : 0}%` }} /></span>
+        <span className="h-3 overflow-hidden rounded-full bg-sunken" aria-hidden><span className="block h-full rounded-full bg-brand" style={{ width: `${f.arrived ? (100 * n) / f.arrived : 0}%` }} /></span>
         <span className="min-w-20 text-right tabular-nums"><span className="font-semibold">{num(n)}</span> <span className="text-xs text-muted">{share(n, f.arrived)}</span></span>
       </li>)}</ol>}
     <p className="mt-3 text-xs text-muted">Right now, of the same leads: {num(f.lost)} Lost and {num(f.nurture)} in Nurture.</p>
@@ -172,7 +172,7 @@ function TeamCard({ d, counsellor }: { d: ReportData; counsellor: boolean }) {
       <thead className="text-xs text-muted"><tr><th className="py-1.5 pr-3 font-medium">Person</th><th className="px-2 text-right font-medium">Messages sent</th><th className="px-2 text-right font-medium">Stage moves</th><th className="px-2 text-right font-medium">Take-overs</th>
         <th className="px-2 text-right font-medium">Sessions booked</th><th className="px-2 text-right font-medium">Sessions completed</th><th className="px-2 text-right font-medium">No-shows recorded</th><th className="pl-2 text-right font-medium">Open leads</th></tr></thead>
       <tbody>{d.team.map((p) => <tr key={p.id} className="border-t border-line/70">
-        <th scope="row" className="py-2 pr-3 font-medium">{p.name}{p.isSample && <span className="ml-2 align-middle"><SampleBadge label="Sample" /></span>}{p.suspended && <span className="ml-2 rounded-full bg-slate-200 px-2 py-0.5 text-xs font-medium text-muted">Suspended</span>}</th>
+        <th scope="row" className="py-2 pr-3 font-medium">{p.name}{p.isSample && <span className="ml-2 align-middle"><SampleBadge label="Sample" /></span>}{p.suspended && <span className="ml-2 rounded-full bg-sunken px-2 py-0.5 text-xs font-medium text-muted">Suspended</span>}</th>
         <td className="px-2 text-right tabular-nums">{num(p.messagesSent)}</td><td className="px-2 text-right tabular-nums">{num(p.stageMoves)}</td><td className="px-2 text-right tabular-nums">{num(p.takeOvers)}</td>
         <td className="px-2 text-right tabular-nums">{num(p.sessionsBooked)}</td><td className="px-2 text-right tabular-nums">{num(p.sessionsCompleted)}</td><td className="px-2 text-right tabular-nums">{num(p.noShows)}</td><td className="pl-2 text-right tabular-nums">{num(p.openLeads)}</td></tr>)}</tbody>
     </table></div>

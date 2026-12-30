@@ -80,7 +80,7 @@ export function HomeScreen() {
   return <div>
     {header}
     {error && <div className="mb-4"><ErrorNote message={error} onRetry={load} /></div>}
-    {sim > 0 && <p role="note" className="mb-4 rounded-xl border border-dashed border-line bg-white px-4 py-3 text-xs text-muted">
+    {sim > 0 && <p role="note" className="mb-4 rounded-xl border border-dashed border-line bg-card px-4 py-3 text-xs text-muted">
       <SampleBadge label="Sample" /> These numbers include made-up data: {data.notes.sampleLeads} sample {data.notes.sampleLeads === 1 ? 'lead' : 'leads'}, {data.notes.simulatedCalls} simulated {data.notes.simulatedCalls === 1 ? 'call' : 'calls'} and {data.notes.simulatedMessages} simulated {data.notes.simulatedMessages === 1 ? 'message' : 'messages'} today. They are not real people or events.</p>}
 
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6" aria-label="Today at a glance">
@@ -116,7 +116,7 @@ export function HomeScreen() {
             <span className="w-16 shrink-0 text-sm font-medium tabular-nums">{fmtTime(s.startsAt)}</span>
             <div className="min-w-0 flex-1"><Link href={`/leads/${s.leadId}`} className="block truncate text-sm font-medium hover:text-brand">{s.leadName}</Link>
               <p className="truncate text-xs text-muted">{s.kind === 'demo_lecture' ? 'Demo lecture' : 'Counselling'}{s.counsellorName ? ` · ${s.counsellorName}` : ''}{s.simulated ? ' · Simulated' : ''}</p></div>
-            <span className={cx('shrink-0 rounded-full px-2 py-0.5 text-xs', st.tone === 'warn' ? 'bg-warm-soft text-warm' : st.tone === 'good' ? 'bg-good-soft text-good' : 'bg-slate-100 text-muted')}>{st.label}</span>
+            <span className={cx('shrink-0 rounded-full px-2 py-0.5 text-xs', st.tone === 'warn' ? 'bg-warm-soft text-warm' : st.tone === 'good' ? 'bg-good-soft text-good' : 'bg-sunken text-muted')}>{st.label}</span>
           </li>; })}</ul>}
       </Section>
 
@@ -125,7 +125,7 @@ export function HomeScreen() {
           <ul className="space-y-2" aria-label="Leads by stage">{data.stages.map((s) => <li key={s.stage}>
             <Link href={`/leads?stage=${s.stage}`} className="grid grid-cols-[8.5rem_1fr_auto] items-center gap-3 text-sm hover:text-brand sm:grid-cols-[10rem_1fr_auto]">
               <span className="text-muted">{STAGES.find((x) => x.id === s.stage)?.label}</span>
-              <span className="h-2.5 rounded-full bg-slate-100" aria-hidden><span className="block h-full rounded-full bg-gradient-to-r from-brand to-violet" style={{ width: `${barPercent(s.count, maxStage)}%` }} /></span>
+              <span className="h-2.5 rounded-full bg-sunken" aria-hidden><span className="block h-full rounded-full bg-gradient-to-r from-grad-a to-grad-b" style={{ width: `${barPercent(s.count, maxStage)}%` }} /></span>
               <span className="w-10 text-right font-medium tabular-nums">{num(s.count)}</span>
             </Link></li>)}</ul>}
       </Section>

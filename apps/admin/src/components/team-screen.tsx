@@ -31,15 +31,15 @@ export function TeamScreen() {
         <p className="text-sm text-muted">The people who can sign in to this CRM.{data && !data.canEdit ? ' Only admins can add or change people.' : ''}</p></div>
       {data?.canInvite && <Button variant="primary" onClick={() => setDialog({ t: 'add' })}><Plus size={16} aria-hidden /> Add a person</Button>}
     </div>
-    {data?.canEdit && !data.canInvite && <p className="mb-4 flex items-start gap-2 rounded-xl border border-line bg-white px-4 py-3 text-sm text-muted"><Info size={16} className="mt-0.5 shrink-0" aria-hidden />
-      <span>Inviting from this screen is not set up on this server. Add people with <code className="rounded bg-slate-100 px-1">npm run add-person</code> for now; changing roles and switching people off still works here.</span></p>}
+    {data?.canEdit && !data.canInvite && <p className="mb-4 flex items-start gap-2 rounded-xl border border-line bg-card px-4 py-3 text-sm text-muted"><Info size={16} className="mt-0.5 shrink-0" aria-hidden />
+      <span>Inviting from this screen is not set up on this server. Add people with <code className="rounded bg-sunken px-1">npm run add-person</code> for now; changing roles and switching people off still works here.</span></p>}
 
     {error ? <ErrorNote message={error} onRetry={load} />
       : !data ? <div className="space-y-3">{Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-20" />)}</div>
       : data.people.length === 0 ? <Card><EmptyState icon={<UserCog size={22} />} title="No one here yet">Add the first person to get started.</EmptyState></Card>
       : <ul className="space-y-3" aria-label="People">{data.people.map((p) => {
           const you = p.id === data.me;
-          return <li key={p.id}><Card className={cx('p-4', !p.active && 'bg-slate-50/60')}>
+          return <li key={p.id}><Card className={cx('p-4', !p.active && 'bg-sunken/60')}>
             <div className="flex flex-wrap items-center gap-3">
               <Avatar name={p.name} size={40} />
               <div className="min-w-[10rem] flex-1">
@@ -47,7 +47,7 @@ export function TeamScreen() {
                   <h2 className="text-base font-semibold">{p.name}</h2>
                   {you && <span className="rounded-full bg-brand-soft px-2 py-0.5 text-xs font-medium text-brand">You</span>}
                   {p.isSample && <SampleBadge label="Sample" />}
-                  {!p.active && <span className="rounded-full bg-slate-200 px-2 py-0.5 text-xs font-medium text-muted">Switched off</span>}
+                  {!p.active && <span className="rounded-full bg-sunken px-2 py-0.5 text-xs font-medium text-muted">Switched off</span>}
                 </div>
                 <p className="mt-0.5 text-xs text-muted"><span className="font-medium text-ink">{ROLE_INFO[p.role].label}</span> · Added {fmtDate(p.createdAt)}</p>
               </div>
