@@ -16,7 +16,7 @@ import { BOOKED_VIA, SessionActions, StateChip, stateOf, useCanAct } from './ses
 import { AssignModal, EditLeadModal, MergeModal } from './lead-dialogs';
 import { TodosCard } from './todo-parts';
 import { Transcript } from './transcript';
-import { Avatar, Button, Card, EmptyState, ErrorNote, Modal, SampleBadge, SimulatedBadge, Skeleton, StageChip, TempChip, cx } from './ui';
+import { Avatar, Button, Card, cx, EmptyState, ErrorNote, ErrorState, Modal, SampleBadge, SimulatedBadge, Skeleton, StageChip, TempChip } from './ui';
 
 type Tab = 'timeline' | 'notes' | 'calls' | 'whatsapp';
 
@@ -46,7 +46,7 @@ export function LeadProfileScreen({ id }: { id: string }) {
   if (error) return <div className="mx-auto max-w-xl pt-10">
     {error.status === 404
       ? <Card><EmptyState icon={<UserRound size={22} />} title="Lead not found" action={<Link href="/leads"><Button>Back to leads</Button></Link>}>It may not exist, or it belongs to someone else.</EmptyState></Card>
-      : <ErrorNote message={error.message} onRetry={load} />}</div>;
+      : <Card><ErrorState message={error.message} onRetry={load} /></Card>}</div>;
   if (!data) return <div className="mx-auto max-w-[1400px] space-y-4"><Skeleton className="h-32 w-full" /><div className="grid gap-4 lg:grid-cols-3"><Skeleton className="h-96" /><Skeleton className="h-96 lg:col-span-2" /></div></div>;
 
   const { lead, calls, messages, timeline, sessions, cycle, notes, todos, merged, mergedLeads } = data;

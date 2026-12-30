@@ -6,7 +6,7 @@ import { api } from '@/lib/api';
 import type { Filters, TodoList, TodoTab } from '@/lib/types';
 import { KIND_LABEL, KindIcon, StatusLine, TodoActions } from './todo-parts';
 import { useMe } from './shell';
-import { Button, Card, EmptyState, ErrorNote, SampleBadge, Skeleton, StageChip, cx } from './ui';
+import { Button, Card, cx, EmptyState, ErrorState, SampleBadge, Skeleton, StageChip } from './ui';
 
 const SELECT = 'h-10 min-w-[calc(50%-0.25rem)] flex-1 rounded-xl border border-line bg-card px-3 text-sm text-ink outline-none focus:border-brand sm:min-w-0 sm:flex-none';
 const TABS: { id: TodoTab; label: string }[] = [{ id: 'overdue', label: 'Overdue' }, { id: 'today', label: 'Today' }, { id: 'upcoming', label: 'Upcoming' }, { id: 'done', label: 'Done' }];
@@ -61,7 +61,7 @@ export function TodosView({ initialTab, onTab }: { initialTab: TodoTab; onTab: (
         <option value="">All owners</option>{filters?.people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>}
     </div>
     {actionError && <p role="alert" className="border-b border-line px-4 py-2 text-sm text-hot">{actionError}</p>}
-    {error ? <div className="p-4"><ErrorNote message={error} onRetry={load} /></div>
+    {error ? <div className="p-4"><ErrorState message={error} onRetry={load} /></div>
       : !list ? <div className="space-y-2 p-4">{Array.from({ length: 5 }, (_, i) => <Skeleton key={i} className="h-16" />)}</div>
       : list.items.length === 0 ? (filtered
         ? <EmptyState icon={<SearchX size={22} />} title="No to-dos match" action={<Button onClick={() => { setQ(''); setQuery(''); setCourseId(''); setOwnerId(''); }}>Clear filters</Button>}>Try another tab, course or name.</EmptyState>

@@ -8,7 +8,7 @@ import type { BookResult, CounsellingItem, CounsellingList, CounsellingTab, Filt
 import { BookModal } from './session-dialogs';
 import { BOOKED_VIA, SessionActions, StateChip, useCanAct } from './session-actions';
 import { useMe } from './shell';
-import { Button, Card, EmptyState, ErrorNote, SampleBadge, SimulatedBadge, Skeleton, cx } from './ui';
+import { Button, Card, cx, EmptyState, ErrorState, SampleBadge, SimulatedBadge, Skeleton } from './ui';
 
 const SELECT = 'h-10 min-w-[calc(50%-0.25rem)] flex-1 rounded-xl border border-line bg-card px-3 text-sm text-ink outline-none focus:border-brand sm:min-w-0 sm:flex-none';
 const POLL_MS = 15000;
@@ -102,7 +102,7 @@ export function CounsellingScreen() {
           {PERIODS.map((p) => <option key={p.v} value={p.v}>{p.label}</option>)}</select>
       </div>
 
-      {error ? <div className="p-4"><ErrorNote message={error} onRetry={load} /></div>
+      {error ? <div className="p-4"><ErrorState message={error} onRetry={load} /></div>
         : !list ? <div className="space-y-2 p-4">{Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-16" />)}</div>
         : list.items.length === 0 ? (filtered
           ? <EmptyState icon={<SearchX size={22} />} title="No sessions match" action={<Button onClick={clear}>Clear filters</Button>}>Try another tab, course or name.</EmptyState>

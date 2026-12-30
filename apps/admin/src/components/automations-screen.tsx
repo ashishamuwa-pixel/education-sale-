@@ -5,7 +5,7 @@ import { api, ApiFailure } from '@/lib/api';
 import { describeChanges, fromForm, hmLabel, preview, problem, sameRules, sentence, timeOptions, toForm, type RulesForm } from '@/lib/automations';
 import type { AutomationsData } from '@/lib/types';
 import { useReloadMe } from './shell';
-import { Button, Card, ErrorNote, Modal, Skeleton, cx } from './ui';
+import { Button, Card, cx, ErrorState, Modal, Skeleton } from './ui';
 
 const SELECT = 'h-10 w-full rounded-xl border border-line bg-card px-3 text-sm text-ink outline-none focus:border-brand disabled:bg-sunken disabled:text-muted';
 const LABEL = 'mb-1 block text-xs font-medium text-muted';
@@ -79,7 +79,7 @@ export function AutomationsScreen() {
     finally { setSwitching(false); }
   };
 
-  if (error && !data) return <div className="mx-auto max-w-5xl"><ErrorNote message={error} onRetry={load} /></div>;
+  if (error && !data) return <div className="mx-auto max-w-5xl"><Card><ErrorState message={error} onRetry={load} /></Card></div>;
   if (!data || !form || !rules) return <div className="mx-auto max-w-5xl space-y-4" aria-busy="true"><Skeleton className="h-8 w-56" /><Skeleton className="h-40" /><Skeleton className="h-40" /></div>;
 
   const demoSpeed = data.settings.demoSpeed;

@@ -6,7 +6,7 @@ import { api } from '@/lib/api';
 import { CALL_STATUS_LABEL, OUTCOME_LABEL, fmtDateTime, fmtDuration, languageLabel } from '@/lib/format';
 import type { CallRow, CallsList } from '@/lib/types';
 import { Transcript } from './transcript';
-import { Button, Card, EmptyState, ErrorNote, SampleBadge, SimulatedBadge, Skeleton, TempChip, cx } from './ui';
+import { Button, Card, cx, EmptyState, ErrorState, SampleBadge, SimulatedBadge, Skeleton, TempChip } from './ui';
 
 const SELECT = 'h-10 rounded-xl border border-line bg-card px-3 text-sm text-ink outline-none focus:border-brand';
 const EMPTY = { q: '', status: '', outcome: '', temperature: '', days: '30' };
@@ -66,7 +66,7 @@ export function CallsScreen() {
         {filtered && <Button variant="ghost" size="sm" onClick={clear}>Clear filters</Button>}
       </div>
 
-      {error ? <div className="p-4"><ErrorNote message={error} onRetry={load} /></div>
+      {error ? <div className="p-4"><ErrorState message={error} onRetry={load} /></div>
         : !data ? <div className="space-y-3 p-4">{Array.from({ length: 5 }, (_, i) => <Skeleton key={i} className="h-14" />)}</div>
         : data.items.length === 0 ? (filtered
           ? <EmptyState icon={<SearchX size={22} />} title="No calls match these filters" action={<Button onClick={clear}>Clear filters</Button>}>Try a different period or remove a filter.</EmptyState>

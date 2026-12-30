@@ -7,7 +7,7 @@ import { ago } from '@/lib/format';
 import type { SourceItem, SourceKind, SourceSecret } from '@/lib/types';
 import { AddSourceModal, EditSourceModal, ImportModal, SecretModal, SourceConfirmModal } from './source-dialogs';
 import { useMe } from './shell';
-import { Button, Card, EmptyState, ErrorNote, SampleBadge, Skeleton, cx } from './ui';
+import { Button, Card, cx, EmptyState, ErrorState, SampleBadge, Skeleton } from './ui';
 
 const ICON: Record<SourceKind, LucideIcon> = { meta_lead_ads: Megaphone, website_form: Globe, whatsapp_click_to_chat: MessageCircle, google_business_profile: MapPin, csv_import: FileSpreadsheet };
 const kindLabel = (k: string) => SOURCES.find((s) => s.id === k)?.label ?? k;
@@ -54,7 +54,7 @@ export function SourcesScreen() {
       </div>
     </div>
 
-    {error ? <ErrorNote message={error} onRetry={load} />
+    {error ? <Card><ErrorState message={error} onRetry={load} /></Card>
       : !list ? <div className="space-y-3">{Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-36" />)}</div>
       : list.length === 0 ? <Card><EmptyState icon={<Plug size={22} />} title="No lead sources yet" action={isAdmin ? <Button variant="primary" onClick={() => setDialog({ t: 'add' })}>Add a source</Button> : undefined}>
           Add one for each place leads arrive from: a website form, Meta ads, WhatsApp, Google, or a CSV file.</EmptyState></Card>

@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, type ReactNode } from 'react';
-import { X } from 'lucide-react';
+import { AlertTriangle, X } from 'lucide-react';
 import { STAGES, type StageId, type Temperature } from '@crm/shared/stages';
 import { initials } from '@/lib/format';
 
@@ -60,6 +60,16 @@ export function EmptyState({ icon, title, children, action }: { icon?: ReactNode
 export function ErrorNote({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return <div role="alert" className="flex items-center justify-between gap-3 rounded-xl border border-hot/30 bg-hot-soft px-4 py-3 text-sm text-hot">
     <span>{message}</span>{onRetry && <Button size="sm" onClick={onRetry}>Try again</Button>}</div>;
+}
+
+/** A whole panel or page that could not load: what happened, and a way to try again. (ErrorNote is the small banner for a failed action.) */
+export function ErrorState({ message, onRetry, title = 'This could not load', children }: { message?: string; onRetry?: () => void; title?: string; children?: ReactNode }) {
+  return <div role="alert" className="flex flex-col items-center px-6 py-14 text-center">
+    <div className="mb-3 flex size-12 items-center justify-center rounded-2xl bg-hot-soft text-hot"><AlertTriangle size={22} aria-hidden /></div>
+    <p className="text-base font-semibold">{title}</p>
+    <p className="mt-1 max-w-sm text-sm text-muted">{message ?? 'Check your connection and try again.'}</p>
+    {(onRetry || children) && <div className="mt-4 flex flex-wrap items-center justify-center gap-2">{onRetry && <Button onClick={onRetry}>Try again</Button>}{children}</div>}
+  </div>;
 }
 
 /** A plain dialog: closes on Escape and on the backdrop, keeps focus inside while open, and gives focus back. */

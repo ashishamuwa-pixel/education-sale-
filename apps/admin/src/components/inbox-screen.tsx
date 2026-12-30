@@ -7,7 +7,7 @@ import { api, ApiFailure } from '@/lib/api';
 import { TEMPLATE_LABEL, ago, fmtDate, fmtDateTime } from '@/lib/format';
 import type { InboxItem, InboxList, InboxTab, Message, Thread } from '@/lib/types';
 import { MessageBubble } from './message-bubble';
-import { Avatar, Button, Card, EmptyState, ErrorNote, Modal, SampleBadge, Skeleton, StageChip, cx } from './ui';
+import { Avatar, Button, Card, cx, EmptyState, ErrorNote, ErrorState, Modal, SampleBadge, Skeleton, StageChip } from './ui';
 
 const TABS: { id: InboxTab; label: string; count: keyof InboxList['counts'] }[] = [
   { id: 'all', label: 'All', count: 'all' }, { id: 'unread', label: 'Unread', count: 'unread' },
@@ -71,7 +71,7 @@ export function InboxScreen() {
           </div>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto">
-          {error ? <div className="p-3"><ErrorNote message={error} onRetry={load} /></div>
+          {error ? <div className="p-3"><ErrorState message={error} onRetry={load} /></div>
             : !list ? <div className="space-y-2 p-3">{Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-16" />)}</div>
             : list.items.length === 0 ? (filtered
               ? <EmptyState icon={<SearchX size={22} />} title="No conversations match" action={<Button onClick={() => { setQ(''); setQuery(''); setTab('all'); }}>Clear filters</Button>}>Try another tab or a different name.</EmptyState>
@@ -168,7 +168,7 @@ function ThreadPane({ leadId, onChanged }: { leadId: string; onChanged: () => vo
   };
 
   if (missing) return <EmptyState icon={<MessageCircle size={22} />} title="Conversation not found" action={<Link href="/inbox" className="text-sm font-medium text-brand hover:underline">Back to the Inbox</Link>}>It may belong to someone else, or it does not exist.</EmptyState>;
-  if (error && !thread) return <div className="p-4"><ErrorNote message={error} onRetry={load} /></div>;
+  if (error && !thread) return <div className="p-4"><ErrorState message={error} onRetry={load} /></div>;
   if (!thread) return <div className="space-y-3 p-4"><Skeleton className="h-12" /><Skeleton className="h-24" /><Skeleton className="h-24" /></div>;
 
   const { lead, messages, compose } = thread;

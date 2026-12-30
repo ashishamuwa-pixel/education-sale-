@@ -9,7 +9,7 @@ import type { FollowUpItem, FollowUpList, FollowUpState, FollowUpTab, TodoTab } 
 import { DayDots } from './day-dots';
 import { TodosView, isTodoTab } from './todos-view';
 import { useMe, useReloadMe } from './shell';
-import { Button, Card, EmptyState, ErrorNote, Modal, SampleBadge, SimulatedBadge, Skeleton, cx } from './ui';
+import { Button, Card, cx, EmptyState, ErrorState, Modal, SampleBadge, SimulatedBadge, Skeleton } from './ui';
 
 const SELECT = 'h-10 min-w-[calc(50%-0.25rem)] flex-1 rounded-xl border border-line bg-card px-3 text-sm text-ink outline-none focus:border-brand sm:min-w-0 sm:flex-none';
 const POLL_MS = 8000;
@@ -125,7 +125,7 @@ function CycleView() {
           {PERIODS.map((p) => <option key={p.v} value={p.v}>{p.label}</option>)}</select>
       </div>
 
-      {error ? <div className="p-4"><ErrorNote message={error} onRetry={load} /></div>
+      {error ? <div className="p-4"><ErrorState message={error} onRetry={load} /></div>
         : !list ? <div className="space-y-2 p-4">{Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-16" />)}</div>
         : list.items.length === 0 ? (filtered
           ? <EmptyState icon={<SearchX size={22} />} title="No follow-ups match" action={<Button onClick={() => { setQ(''); setQuery(''); setCourseId(''); setTab('all'); }}>Clear filters</Button>}>Try another tab, course or name.</EmptyState>

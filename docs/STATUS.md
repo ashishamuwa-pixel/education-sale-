@@ -23,6 +23,13 @@ Last updated: 22 December 2026 (first deployment: Vercel admin app, Supabase sch
 - **Not tested on the real project:** the screens behind sign-in (the owner says the error is solved, but I have not seen Home), invitations, and the Supabase Auth redirect URL for `ADMIN_URL/reset-password` (a dashboard setting).
   More people are added with `npm run add-person` (needs the service-role key on the machine running it, never in chat) or the Team screen. Switch dev sign-in off in production (`DEV_LOGIN` unset).
 
+## Built and tested (new look, part 3: loading, empty and error screens)
+- Every screen that fails to load now shows one shared panel (`ErrorState`: icon, what happened, **Try again**) instead of a thin red banner; the small banner (`ErrorNote`) stays for a failed action such as a move or a send.
+- New safety nets: a screen that breaks while drawing is replaced by "Something went wrong on this screen" with the sidebar and top bar kept (`app/(app)/error.tsx`); a themed "Page not found" (`app/not-found.tsx`); a plain last-resort page if the whole app cannot draw (`app/global-error.tsx`). Error text on these never shows technical detail.
+- The first-load screen (while "who am I" loads) is now the frame of the real page, so nothing jumps. Empty states already existed on every list and are unchanged.
+- Fixed on the way: an unknown address such as `/nope` used to crash the screen in development; it now gives the Page not found screen.
+- Seen in a real browser with the API stopped (Courses, Home), a deliberately broken test page (removed again) and an unknown address. Typecheck, 85 admin tests and the build pass.
+
 ## Built and tested (new look, part 2: Home chart)
 - **Leads per week** chart on Home: leads that arrived in each of the last 12 India weeks (Monday start) and how many of those are now Qualified or further. Whole-business totals, never per person; a counsellor sees only what they may see. Hover shows a week; a hidden table gives the same numbers to screen readers. Drawn as plain SVG (no chart library).
 - New read-only database function `public.home_weekly(int)` (migration `20261231000900_home_weekly.sql`, applied to the live database) and `GET /api/v1/home/weekly`. The chart has its own request, so if it fails Home still loads and the chart offers "Try again".

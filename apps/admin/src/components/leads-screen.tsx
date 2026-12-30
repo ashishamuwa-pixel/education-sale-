@@ -10,7 +10,7 @@ import { OUTCOME_LABEL, ago, fmtDuration, sourceLabel } from '@/lib/format';
 import type { Filters, Lead, LeadList } from '@/lib/types';
 import { AddLeadModal, AssignModal } from './lead-dialogs';
 import { useMe } from './shell';
-import { Avatar, Button, Card, EmptyState, ErrorNote, SampleBadge, Skeleton, StageChip, TempChip, cx } from './ui';
+import { Avatar, Button, Card, cx, EmptyState, ErrorState, SampleBadge, Skeleton, StageChip, TempChip } from './ui';
 
 const PARAMS = ['q', 'stage', 'temperature', 'source', 'courseId', 'owner', 'page'] as const;
 const SELECT = 'h-10 min-w-[calc(50%-0.25rem)] flex-1 rounded-xl sm:min-w-0 sm:flex-none border border-line bg-card px-3 text-sm text-ink outline-none focus:border-brand';
@@ -116,7 +116,7 @@ export function LeadsScreen() {
         <Button size="sm" variant="primary" onClick={() => setAssigning(true)}><UserPlus size={14} /> Assign to…</Button>
         <Button size="sm" variant="ghost" onClick={() => setPicked(new Map())}>Clear selection</Button>
         {picked.size >= 100 && <span className="text-xs text-muted">That is the most you can assign at once.</span>}</div>}
-      {error ? <div className="p-4"><ErrorNote message={error} onRetry={load} /></div>
+      {error ? <div className="p-4"><ErrorState message={error} onRetry={load} /></div>
         : !data ? <div className="space-y-3 p-4">{Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-14" />)}</div>
         : data.items.length === 0 ? (hasFilter
           ? <EmptyState icon={<SearchX size={22} />} title="No leads match these filters" action={<Button onClick={clearAll}>Clear filters</Button>}>Try a different search or remove a filter.</EmptyState>

@@ -6,7 +6,7 @@ import { api, ApiFailure } from '@/lib/api';
 import { fmtDate } from '@/lib/format';
 import type { TeamData, TeamPerson } from '@/lib/types';
 import { AddPersonDialog, PasswordLinkDialog, RenameDialog, RoleDialog, SwitchOffDialog } from './team-dialogs';
-import { Avatar, Button, Card, EmptyState, ErrorNote, SampleBadge, Skeleton, cx } from './ui';
+import { Avatar, Button, Card, cx, EmptyState, ErrorState, SampleBadge, Skeleton } from './ui';
 
 type Dialog = null | { t: 'add' } | { t: 'rename' | 'role' | 'off' | 'link'; person: TeamPerson };
 
@@ -34,7 +34,7 @@ export function TeamScreen() {
     {data?.canEdit && !data.canInvite && <p className="mb-4 flex items-start gap-2 rounded-xl border border-line bg-card px-4 py-3 text-sm text-muted"><Info size={16} className="mt-0.5 shrink-0" aria-hidden />
       <span>Inviting from this screen is not set up on this server. Add people with <code className="rounded bg-sunken px-1">npm run add-person</code> for now; changing roles and switching people off still works here.</span></p>}
 
-    {error ? <ErrorNote message={error} onRetry={load} />
+    {error ? <Card><ErrorState message={error} onRetry={load} /></Card>
       : !data ? <div className="space-y-3">{Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-20" />)}</div>
       : data.people.length === 0 ? <Card><EmptyState icon={<UserCog size={22} />} title="No one here yet">Add the first person to get started.</EmptyState></Card>
       : <ul className="space-y-3" aria-label="People">{data.people.map((p) => {

@@ -6,7 +6,7 @@ import { fmtDay } from '@/lib/format';
 import type { BatchItem, CourseItem, CourseList } from '@/lib/types';
 import { ActiveModal, BatchModal, CourseModal } from './course-dialogs';
 import { useMe } from './shell';
-import { Button, Card, EmptyState, ErrorNote, SampleBadge, Skeleton, cx } from './ui';
+import { Button, Card, cx, EmptyState, ErrorState, SampleBadge, Skeleton } from './ui';
 
 type Status = 'all' | 'active' | 'inactive';
 const TABS: { id: Status; label: string }[] = [{ id: 'all', label: 'All' }, { id: 'active', label: 'Active' }, { id: 'inactive', label: 'Inactive' }];
@@ -59,7 +59,7 @@ export function CoursesScreen() {
           className="h-10 w-full rounded-xl border border-line bg-card pl-9 pr-3 text-sm outline-none focus:border-brand" /></label></div>
     </Card>
 
-    {error ? <ErrorNote message={error} onRetry={load} />
+    {error ? <Card><ErrorState message={error} onRetry={load} /></Card>
       : !list ? <div className="space-y-3">{Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-24" />)}</div>
       : list.items.length === 0 ? <Card>{filtered
           ? <EmptyState icon={<SearchX size={22} />} title="No courses match" action={<Button onClick={() => { setQ(''); setQuery(''); setStatus('all'); }}>Clear filters</Button>}>Try another tab or a different word.</EmptyState>

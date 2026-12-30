@@ -6,7 +6,7 @@ import { fmtDay, fmtDuration, OUTCOME_LABEL, sourceLabel } from '@/lib/format';
 import { PRESETS, presetRange, rangeError, share, type Preset } from '@/lib/report';
 import type { CourseList, ReportData, SessionCounts } from '@/lib/types';
 import { useMe } from './shell';
-import { Card, ErrorNote, SampleBadge, Skeleton, cx } from './ui';
+import { Card, cx, ErrorState, SampleBadge, Skeleton } from './ui';
 
 const FIELD = 'h-10 rounded-xl border border-line bg-card px-3 text-sm text-ink outline-none focus:border-brand';
 const srcName = (id: string) => (id === 'manual' ? 'Added by hand' : sourceLabel(id));
@@ -67,7 +67,7 @@ export function ReportsScreen() {
       <p className="mt-3 text-xs text-muted" aria-live="polite">{problem ? <span role="alert" className="text-hot">{problem}</span> : <>Showing {fmtDay(range.from)} to {fmtDay(range.to)}, in India time.{loading && ' Updating…'}</>}</p>
     </Card>
 
-    {error ? <ErrorNote message={error} onRetry={load}/>
+    {error ? <Card><ErrorState message={error} onRetry={load} /></Card>
       : !data ? <div className="space-y-3">{Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-32" />)}</div>
       : <div className={cx('space-y-4 transition-opacity', loading && 'opacity-60')}>
         {sim > 0 && <p role="note" className="rounded-xl border border-dashed border-line bg-card px-4 py-3 text-xs text-muted">

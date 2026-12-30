@@ -10,7 +10,7 @@ import { barPercent, greeting, NOTIFICATION_LABEL, sessionState, todayLong } fro
 import type { HomeData, HomeNotification, WeeklyPoint } from '@/lib/types';
 import { TrendChart } from './trend-chart';
 import { useMe } from './shell';
-import { Button, Card, EmptyState, ErrorNote, SampleBadge, Skeleton, cx } from './ui';
+import { Button, Card, cx, EmptyState, ErrorNote, ErrorState, SampleBadge, Skeleton } from './ui';
 
 const POLL_MS = 30_000;
 const num = (v: number) => v.toLocaleString('en-IN');
@@ -75,7 +75,7 @@ export function HomeScreen() {
   const header = <div className="mb-5 flex flex-wrap items-center gap-3">
     <div className="min-w-0 flex-1"><h1 className="text-xl font-semibold">{greeting(now, me.name)}</h1><p className="text-sm text-muted">{todayLong(now)}</p></div>
   </div>;
-  if (error && !data) return <div>{header}<ErrorNote message={error} onRetry={load} /></div>;
+  if (error && !data) return <div>{header}<Card><ErrorState message={error} onRetry={load} /></Card></div>;
   if (!data) return <div>{header}<div className="grid grid-cols-2 gap-3 lg:grid-cols-6">{Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-28" />)}</div><Skeleton className="mt-4 h-64 w-full" /></div>;
 
   const t = data.tiles; const sim = data.notes.sampleLeads + data.notes.simulatedCalls + data.notes.simulatedMessages;

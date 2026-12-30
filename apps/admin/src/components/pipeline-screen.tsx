@@ -7,7 +7,7 @@ import { api } from '@/lib/api';
 import { ago } from '@/lib/format';
 import type { Filters, Lead, PipelineColumn, PipelineData } from '@/lib/types';
 import { useMe } from './shell';
-import { Avatar, Button, Card, EmptyState, ErrorNote, Modal, SampleBadge, Skeleton, TempChip, cx } from './ui';
+import { Avatar, Button, Card, cx, EmptyState, ErrorNote, ErrorState, Modal, SampleBadge, Skeleton, TempChip } from './ui';
 
 const SELECT = 'h-10 rounded-xl border border-line bg-card px-3 text-sm text-ink outline-none focus:border-brand';
 const COLUMN_TONE: Record<StageId, string> = {
@@ -86,7 +86,7 @@ export function PipelineScreen() {
     </div>
 
     {moveError && <div className="mb-3"><ErrorNote message={moveError} /></div>}
-    {error ? <ErrorNote message={error} onRetry={load} />
+    {error ? <Card><ErrorState message={error} onRetry={load} /></Card>
       : !data ? <div className="flex gap-4 overflow-hidden">{Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-96 w-72 shrink-0" />)}</div>
       : total === 0 && !hasFilter ? <Card><EmptyState icon={<Kanban size={22} />} title="No leads yet">Leads appear here in their stage the moment one is captured.</EmptyState></Card>
       : <div className="relative -mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-4 sm:-mx-8 sm:px-8" role="list" aria-label="Pipeline stages">

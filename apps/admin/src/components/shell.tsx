@@ -7,7 +7,7 @@ import { api, ApiFailure, toSignIn } from '@/lib/api';
 import { auth } from '@/lib/auth';
 import { SESSION_KEY, getToken, store } from '@/lib/session';
 import type { Me } from '@/lib/types';
-import { Avatar, Button, ErrorNote, SampleBadge, Skeleton, cx } from './ui';
+import { Avatar, Button, Card, ErrorState, SampleBadge, Skeleton, cx } from './ui';
 import { ChangePasswordDialog } from './change-password-dialog';
 import { NAV } from './nav';
 import { SearchPalette } from './search-palette';
@@ -90,8 +90,12 @@ export function Shell({ children }: { children: ReactNode }) {
     <h1 className="text-lg font-semibold">This account is not set up for the CRM</h1>
     <p className="mt-1 text-sm text-muted">You signed in correctly, but there is no access here for this account, or it has been switched off. Ask an admin to add you or switch you back on.</p>
     <div className="mt-4"><Button variant="primary" onClick={signOut}>Sign out</Button></div></div>;
-  if (error) return <div className="mx-auto mt-24 max-w-md p-4"><ErrorNote message={error} onRetry={load} /><div className="mt-3 text-center"><Button variant="ghost" onClick={signOut}>Sign out</Button></div></div>;
-  if (!me) return <div className="flex min-h-screen"><div className="hidden w-16 border-r border-line bg-card md:block xl:w-64" /><div className="flex-1 p-8"><Skeleton className="h-8 w-48" /><Skeleton className="mt-6 h-64 w-full" /></div></div>;
+  if (error) return <div className="mx-auto mt-24 max-w-md p-4"><Card><ErrorState title="The app could not load" message={error} onRetry={load}><Button variant="ghost" onClick={signOut}>Sign out</Button></ErrorState></Card></div>;
+  // While "who am I" loads: the frame of the real page (sidebar, top bar, a few blocks), so nothing jumps when it arrives.
+  if (!me) return <div className="flex min-h-screen" role="status" aria-label="Loading">
+    <div className="hidden w-16 shrink-0 border-r border-line bg-card md:block xl:w-64"><div className="space-y-3 p-4">{Array.from({ length: 9 }, (_, i) => <Skeleton key={i} className="h-8 w-full" />)}</div></div>
+    <div className="flex-1"><div className="h-16 border-b border-line bg-card" /><div className="space-y-4 p-4 sm:p-6"><Skeleton className="h-8 w-48" /><div className="grid grid-cols-2 gap-3 lg:grid-cols-6">{Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-28" />)}</div><Skeleton className="h-64 w-full" /></div></div>
+  </div>;
 
   const title = NAV.find((n) => isActive(path, n.href))?.label ?? 'JK Shah Classes';
   const iconBtn = 'rounded-lg p-2 text-muted hover:bg-sunken hover:text-ink max-md:p-3';
