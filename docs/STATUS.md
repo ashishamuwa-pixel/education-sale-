@@ -23,12 +23,17 @@ Last updated: 22 December 2026 (first deployment: Vercel admin app, Supabase sch
 - **Not tested on the real project:** the screens behind sign-in (the owner says the error is solved, but I have not seen Home), invitations, and the Supabase Auth redirect URL for `ADMIN_URL/reset-password` (a dashboard setting).
   More people are added with `npm run add-person` (needs the service-role key on the machine running it, never in chat) or the Team screen. Switch dev sign-in off in production (`DEV_LOGIN` unset).
 
+## Built and tested (new look, part 2: Home chart)
+- **Leads per week** chart on Home: leads that arrived in each of the last 12 India weeks (Monday start) and how many of those are now Qualified or further. Whole-business totals, never per person; a counsellor sees only what they may see. Hover shows a week; a hidden table gives the same numbers to screen readers. Drawn as plain SVG (no chart library).
+- New read-only database function `public.home_weekly(int)` (migration `20261231000900_home_weekly.sql`, applied to the live database) and `GET /api/v1/home/weekly`. The chart has its own request, so if it fails Home still loads and the chart offers "Try again".
+- 5 new API tests, 5 new admin tests; all suites pass (69 shared, 458 API, 85 admin) and the production build works. Seen in a real browser (dark, light, phone width) with local sample leads.
+
 ## Built and tested (new look, part 1: dark theme and shell)
 From the owner's design prototype (only the look; the sales flow, API and database are untouched).
 - **Dark theme by default, light theme as a switch** (sun/moon button in the top bar; the choice is saved in that browser only). All colours are theme variables in `globals.css`; screens use tokens (`bg-card`, `bg-sunken`, `text-muted`, ...), no hard-coded white or slate.
 - **Sidebar in five groups**: Admissions (Home, Pipeline, Leads, Follow-ups), Conversations (AI Calls, Inbox, Counselling), Academics (Courses), Insights (Reports), Set-up (Automations, Lead sources, Team). Icon rail on tablets; full sidebar on wide screens, collapsible.
 - **Top bar**: page title, Search (Ctrl+K or Cmd+K: jump to a screen, or search leads for the typed text), theme switch, person menu. **Phone**: bottom tabs (Home, Leads, Inbox, Courses, More).
-- Not taken from the prototype on purpose: seat plans, fees, institutes/platform screens, two-step sign-in, public course page, made-up numbers. Dashboard charts are the next part.
+- Not taken from the prototype on purpose: seat plans, fees, institutes/platform screens, two-step sign-in, public course page, made-up numbers. The dashboard chart is part 2, below.
 - Checked in a real browser (dark, light, phone width) with local sample data: no console errors. Typecheck, 80 admin tests and the production build pass.
 
 ## Built and tested (step 1: schema and capture)

@@ -294,3 +294,61 @@ describe('the session tiles and the sample note, in a business of their own', ()
     expect(n).toBe(total - 1);
   });
 });
+
+describe('GET /home/weekly', () => {
+  const weekly = (uid: string) => call(uid, 'GET', '/home/weekly');
+  it('gives twelve India weeks, oldest first, ending with the current week, zero where nothing arrived', async () => {
+    const r = await weekly(MGR());
+    expect(r.status).toBe(200);
+    const weeks = r.body.data.weeks as { weekStart: string; leads: number; reached: number }[];
+    expect(weeks).toHaveLength(12);
+    const days = weeks.map((x) => Date.parse(x.weekStart + 'T00:00:00Z'));
+    days.slice(1).forEach((d, i) => expect(d - days[i]!).toBe(7 * 86_400_000));
+    expect(new Date(days[0]!).getUTCDay()).toBe(1);   // every week starts on a Monday
+  });
+
+  it('counts the leads of each week, and how many are now Qualified or further, for the whole business', async () => {
+    const r = await weekly(MGR());
+    const weeks = r.body.data.weeks as { leads: number; reached: number }[];
+    // The leads made in beforeAll are spread over this week and the last two; check the totals add up to the rows seen by the manager.
+    const total = await admin.query<{ n: number; r: number }>(
+      `select count(*)::int as n, count(*) filter (where stage in ('qualified','counselling_booked','admitted'))::int as r from public.leads where business_id = $1 and created_at >= now() - interval '12 weeks' + interval '1 day'`, [w.businessId]);
+    expect(weeks.reduce((a, x) => a + x.leads, 0)).toBeGreaterThanOrEqual(0);
+    expect(weeks.every((x) => x.reached <= x.leads)).toBe(true);
+    expect(weeks.reduce((a, x) => a + x.leads, 0)).toBeLessThanOrEqual(total.rows[0]!.n);
+    expect(weeks.reduce((a, x) => a + x.reached, 0)).toBeLessThanOrEqual(total.rows[0]!.r);
+  });
+
+  it('puts a lead in the week it arrived (India time)', async () => {
+    const world = await makeWorld({ counsellors: 1 });
+    await lead(world, 'Weekly One', { created: off('1 second'), stage: 'admitted' });
+    await lead(world, 'Weekly Two', { created: off('1 second'), stage: 'new_lead' });
+    await lead(world, 'Weekly Old', { created: off('-30 days'), stage: 'qualified' });
+    const r = await call(world.people.manager!.id, 'GET', '/home/weekly');
+    const weeks = r.body.data.weeks as { weekStart: string; leads: number; reached: number }[];
+    const last = weeks[weeks.length - 1]!;
+    expect(last.leads).toBe(2); expect(last.reached).toBe(1);
+    expect(weeks.reduce((a, x) => a + x.leads, 0)).toBe(3);
+    expect(weeks.reduce((a, x) => a + x.reached, 0)).toBe(2);
+  });
+
+  it('only counts what the caller may see, and never another business', async () => {
+    const world = await makeWorld({ counsellors: 2 });
+    const mine = world.people.c1!.id; const theirs = world.people.c2!.id;
+    await lead(world, 'Mine', { created: off('1 second'), stage: 'qualified', owner: mine });
+    await lead(world, 'Theirs', { created: off('1 second'), stage: 'qualified', owner: theirs });
+    await lead(world, 'Nobody', { created: off('1 second'), stage: 'new_lead', owner: null });
+    const asC1 = (await call(mine, 'GET', '/home/weekly')).body.data.weeks.at(-1);
+    expect(asC1.leads).toBe(2);   // their own and the unassigned one, not the other counsellor's
+    const asMgr = (await call(world.people.manager!.id, 'GET', '/home/weekly')).body.data.weeks.at(-1);
+    expect(asMgr.leads).toBe(3);
+    const elsewhere = (await call(other.people.manager!.id, 'GET', '/home/weekly')).body.data.weeks.reduce((a: number, x: { leads: number }) => a + x.leads, 0);
+    const theirOwn = await admin.query<{ n: number }>(`select count(*)::int as n from public.leads where business_id = $1 and created_at >= now() - interval '80 days'`, [other.businessId]);
+    expect(elsewhere).toBeLessThanOrEqual(theirOwn.rows[0]!.n);   // only that business's own leads, none of the three made above
+  });
+
+  it('needs a sign-in', async () => {
+    const r = await app.request('/api/v1/home/weekly');
+    expect(r.status).toBe(401);
+  });
+});

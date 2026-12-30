@@ -7,7 +7,8 @@ import { STAGES } from '@crm/shared/stages';
 import { api } from '@/lib/api';
 import { ago, fmtTime } from '@/lib/format';
 import { barPercent, greeting, NOTIFICATION_LABEL, sessionState, todayLong } from '@/lib/home';
-import type { HomeData, HomeNotification } from '@/lib/types';
+import type { HomeData, HomeNotification, WeeklyPoint } from '@/lib/types';
+import { TrendChart } from './trend-chart';
 import { useMe } from './shell';
 import { Button, Card, EmptyState, ErrorNote, SampleBadge, Skeleton, cx } from './ui';
 
@@ -35,6 +36,8 @@ export function HomeScreen() {
   const router = useRouter();
   const [data, setData] = useState<HomeData | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [weeks, setWeeks] = useState<WeeklyPoint[] | null>(null);
+  const [weeksError, setWeeksError] = useState(false);
   const [marking, setMarking] = useState(false);
   const [markError, setMarkError] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
@@ -44,6 +47,9 @@ export function HomeScreen() {
     const id = ++requestId.current;
     api<HomeData>('/home').then((d) => { if (id === requestId.current) { setData(d); setError(null); setNow(Date.now()); } })
       .catch((e) => { if (id === requestId.current) setError(e.message); });
+    // The chart has its own request, so a problem with it never hides the rest of Home.
+    api<{ weeks: WeeklyPoint[] }>('/home/weekly').then((d) => { if (id === requestId.current) { setWeeks(d.weeks); setWeeksError(false); } })
+      .catch(() => { if (id === requestId.current) setWeeksError(true); });
   }, []);
   useEffect(load, [load]);
   // Every 30 seconds while the tab is showing, and straight away when you come back to it.
@@ -91,6 +97,12 @@ export function HomeScreen() {
       <Tile href="/counselling" icon={<CheckCheck size={16} aria-hidden />} label="Sessions to close" value={t.sessionsToClose} note="Happened, no outcome yet" warn={t.sessionsToClose > 0} />
       <Tile href={`/follow-ups?view=todos&tab=${t.todosOverdue > 0 ? 'overdue' : 'today'}`} icon={<ListTodo size={16} aria-hidden />} label="To-dos due" value={t.todosDue} note="Today or overdue" warn={t.todosOverdue > 0} />
     </div>
+
+    <div className="mt-4"><Section title="Leads per week" hint="Leads that arrived in each of the last 12 weeks, and how many of them are now Qualified or further. Weeks start on Monday.">
+      {weeks ? (weeks.some((x) => x.leads > 0) ? <TrendChart weeks={weeks} /> : <p className="py-6 text-center text-sm text-muted">No leads in the last 12 weeks.</p>)
+        : weeksError ? <p role="alert" className="py-6 text-center text-sm text-muted">The chart could not load. <button type="button" onClick={load} className="font-medium text-brand hover:underline">Try again</button></p>
+        : <Skeleton className="h-56 w-full" />}
+    </Section></div>
 
     <div className="mt-4 grid gap-4 lg:grid-cols-2">
       <Section title="Needs you now" hint={n.unread > n.items.length ? `Showing ${n.items.length} of ${n.unread} unread` : undefined}

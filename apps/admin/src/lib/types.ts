@@ -141,6 +141,9 @@ export interface HomeData {
   notes: { sampleLeads: number; simulatedCalls: number; simulatedMessages: number };
 }
 
+/** One India week (starting Monday): leads that arrived, and how many of them are now Qualified or further. */
+export interface WeeklyPoint { weekStart: string; leads: number; reached: number }
+
 export interface AutomationRulesData { callWindow: { start: string; end: string }; firstCallDelayMinutes: number; retries: { max: number; spanHours: number } }
 export interface AutomationsData {
   settings: AutomationRulesData & { demoSpeed: boolean };

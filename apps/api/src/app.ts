@@ -95,6 +95,8 @@ export function createApp() {
   app.put('/api/v1/automations', automations.save);
   app.use('/api/v1/home', authenticate);
   app.get('/api/v1/home', home.summary);
+  app.use('/api/v1/home/weekly', authenticate);
+  app.get('/api/v1/home/weekly', home.weekly);
   app.use('/api/v1/notifications/*', authenticate);
   app.post('/api/v1/notifications/read', home.markRead);
   app.use('/api/v1/reports', authenticate);

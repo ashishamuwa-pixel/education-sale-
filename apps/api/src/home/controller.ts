@@ -30,6 +30,13 @@ export const home = {
     });
   },
 
+  /** GET /home/weekly: leads that arrived each week (last 12, India weeks) and how many of them are now Qualified or further. Whole-business totals; never by person. */
+  weekly: async (c: Context) => {
+    const rows: any[] = await asCaller(c.get('caller').claims, (tx) => tx.query('select public.home_weekly(12) as r').then((r) => r.rows[0].r))
+      .catch((e) => { throw fromDb(e, 'build the weekly chart'); });
+    return ok(c, { weeks: rows.map((w) => ({ weekStart: String(w.weekStart), leads: n(w.leads), reached: n(w.reached) })) });
+  },
+
   /** POST /notifications/read  { ids?: string[] }: marks the caller's own unread notifications read (the ones named, or all of them). */
   markRead: async (c: Context) => {
     const b = Read.safeParse(await c.req.json().catch(() => ({})));
