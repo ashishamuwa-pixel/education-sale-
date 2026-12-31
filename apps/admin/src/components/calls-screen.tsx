@@ -94,6 +94,11 @@ export function CallsScreen() {
                   <div className="flex flex-wrap items-center gap-2">{c.simulated && <SimulatedBadge />}{c.outcome && <span className="text-sm text-muted">Outcome: <span className="font-medium text-ink">{OUTCOME_LABEL[c.outcome] ?? c.outcome}</span></span>}
                     <Link href={`/leads/${c.leadId}`} className="ml-auto text-sm font-medium text-brand hover:underline">Open lead</Link></div>
                   {c.summary && <p className="text-sm">{c.summary}</p>}
+                  {c.recordingUrl?.startsWith('https://') && <div className="space-y-1.5">
+                    <p className="text-xs font-medium text-muted">Recording</p>
+                    <audio controls preload="none" src={c.recordingUrl} className="w-full max-w-xl" aria-label={`Recording of call ${c.attempt} with ${c.leadName}`} />
+                    <a href={c.recordingUrl} target="_blank" rel="noopener noreferrer" className="text-xs font-medium text-brand hover:underline">Open the recording in a new tab</a>
+                  </div>}
                   {c.transcript ? <Transcript text={c.transcript} /> : <p className="text-sm text-muted">{c.status === 'answered' ? 'No transcript was kept for this call.' : 'Nobody answered, so there is no transcript.'}</p>}
                 </div>}
               </li>;

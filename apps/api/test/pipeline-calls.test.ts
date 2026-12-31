@@ -193,5 +193,14 @@ describe('GET /calls', () => {
     expect(answered.transcript).toContain('AI:'); expect(answered.summary).toBeTruthy();
     const missed = (await get(m, '/calls?days=0&status=not_answered')).body.data.items[0];
     expect(missed.durationSec).toBeFalsy(); expect(missed.transcript).toBeFalsy();
+    expect(missed.recordingUrl).toBeNull();
+  });
+
+  it('carries the recording link of a call, to whoever may see the lead', async () => {
+    const m = cw.people.manager!.id;
+    const id = (await get(m, '/calls?days=0&status=answered&temperature=hot')).body.data.items[0].id;
+    await admin.query(`update public.ai_calls set recording_url = 'https://recordings.example.test/call-1.mp3' where id = $1`, [id]);
+    const row = (await get(m, '/calls?days=0&status=answered&temperature=hot')).body.data.items.find((i: any) => i.id === id);
+    expect(row.recordingUrl).toBe('https://recordings.example.test/call-1.mp3');
   });
 });
