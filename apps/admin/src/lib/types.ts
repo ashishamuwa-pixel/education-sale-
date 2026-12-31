@@ -2,7 +2,7 @@ import type { StageId, Temperature } from '@crm/shared/stages';
 
 export interface Me {
   id: string; name: string; role: 'admin' | 'manager' | 'counsellor'; isSample: boolean;
-  business: { name: string; isSample: boolean; demoSpeed: boolean; footerText: string };
+  business: { name: string; isSample: boolean; demoSpeed: boolean; duplicateTestUntil: string | null; footerText: string };
   engineMode: 'mock' | 'live' | 'pull' | 'bolify';
 }
 export interface Lead {
@@ -150,6 +150,9 @@ export interface AutomationsData {
   fixed: { followUpDays: number[]; silenceCloseDays: number; languages: string[] };
   canEdit: boolean;
   canChangeSpeed: boolean;
+  /** Duplicate test mode: until when repeat enquiries become new leads (null = off). Only an admin can change it. */
+  duplicateTest: { until: string | null };
+  canSetTestMode: boolean;
   /** Managers and admins only. */
   engine: { engine: 'simulated' | 'live'; whatsapp: 'simulated' | 'live'; handoffs: { waiting: number; failed: number } } | null;
 }

@@ -6,6 +6,7 @@ import { describeChanges, fromForm, hmLabel, preview, problem, sameRules, senten
 import type { AutomationsData } from '@/lib/types';
 import { useReloadMe } from './shell';
 import { Button, Card, cx, ErrorState, Modal, Skeleton } from './ui';
+import { untilLabel } from './test-mode-banner';
 
 const SELECT = 'h-10 w-full rounded-xl border border-line bg-card px-3 text-sm text-ink outline-none focus:border-brand disabled:bg-sunken disabled:text-muted';
 const LABEL = 'mb-1 block text-xs font-medium text-muted';
@@ -68,6 +69,18 @@ export function AutomationsScreen() {
     } catch (e) { setSaveError(e instanceof Error ? e.message : 'Could not save the rules'); if (e instanceof ApiFailure && e.status === 403) load(); }
     finally { setSaving(false); }
   };
+  const [testConfirm, setTestConfirm] = useState(false);
+  const [testError, setTestError] = useState<string | null>(null);
+  const flipTest = async () => {
+    if (!data) return;
+    setSwitching(true); setTestError(null);
+    try {
+      await api('/settings/duplicate-test-mode', { method: 'PUT', body: { on: !testOn } });
+      setTestConfirm(false); reloadMe();
+      setData(await api<AutomationsData>('/automations'));
+    } catch (e) { setTestError(e instanceof Error ? e.message : 'Could not change test mode'); }
+    finally { setSwitching(false); }
+  };
   const flip = async () => {
     if (!data) return;
     setSwitching(true); setSwitchError(null);
@@ -83,6 +96,8 @@ export function AutomationsScreen() {
   if (!data || !form || !rules) return <div className="mx-auto max-w-5xl space-y-4" aria-busy="true"><Skeleton className="h-8 w-56" /><Skeleton className="h-40" /><Skeleton className="h-40" /></div>;
 
   const demoSpeed = data.settings.demoSpeed;
+  const testUntil = data.duplicateTest.until;
+  const testOn = !!testUntil && new Date(testUntil).getTime() > Date.now();
   const err = (prefix: string) => (wrong && wrong.field.startsWith(prefix) ? wrong.message : null);
   const example = wrong ? null : preview(rules);
 
@@ -165,6 +180,18 @@ export function AutomationsScreen() {
           </div>
         </Card>
 
+        <Card className="p-5" aria-label="Duplicate test mode">
+          <div className="flex items-start justify-between gap-3">
+            <div><h2 className="text-base font-semibold">Duplicate test mode</h2>
+              <p className="text-sm text-muted">{testOn ? `On until ${untilLabel(testUntil!)} India time. A number that is already a lead becomes a new lead and gets another call.` : 'Off: a repeat enquiry from the same number is a duplicate and does not start another call.'}</p></div>
+            {data.canSetTestMode
+              ? <button role="switch" aria-checked={testOn} aria-label="Duplicate test mode" onClick={() => { setTestError(null); setTestConfirm(true); }}
+                  className={cx('relative mt-1 h-6 w-11 shrink-0 rounded-full transition', testOn ? 'bg-brand' : 'bg-line-2')}>
+                  <span className={cx('absolute top-0.5 size-5 rounded-full bg-card shadow transition-all', testOn ? 'left-[22px]' : 'left-0.5')} /></button>
+              : <span className="mt-1 text-xs text-faint" title="Only an admin can change this">Admins only</span>}
+          </div>
+        </Card>
+
         {data.engine && <Card className="p-5" aria-label="Engine">
           <h2 className="text-base font-semibold">Engine</h2>
           <dl className="mt-3 space-y-3 text-sm">
@@ -182,6 +209,15 @@ export function AutomationsScreen() {
       <ul className="list-disc space-y-1 pl-5">{changes.map((c) => <li key={c}>{c}</li>)}</ul>
       <p className="mt-3">It applies to leads handed to the engine from now on. Leads already with the engine keep the rules they started with. The change is logged.</p>
       {saveError && <p role="alert" className="mt-3 text-hot">{saveError}</p>}
+    </Modal>}
+
+    {testConfirm && <Modal title={testOn ? 'Turn duplicate test mode off?' : 'Turn duplicate test mode on?'} onClose={() => !switching && setTestConfirm(false)}
+      footer={<><Button onClick={() => setTestConfirm(false)} disabled={switching}>Cancel</Button>
+        <Button variant="primary" onClick={flipTest} disabled={switching}>{switching ? 'Saving…' : testOn ? 'Turn off' : 'Turn on for 8 hours'}</Button></>}>
+      <p>{testOn ? 'A repeat enquiry from the same number will be a duplicate again, as normal. Leads already created stay.' : 'For the next 8 hours, a number that is already a lead becomes a new lead each time it comes in, and each new lead gets its own AI call.'}</p>
+      {!testOn && <p className="mt-2 font-medium">This applies to every number, not just yours. A real customer who enquires twice in this time would be called twice. It switches itself off after 8 hours.</p>}
+      <p className="mt-2">The change is logged.</p>
+      {testError && <p role="alert" className="mt-3 text-hot">{testError}</p>}
     </Modal>}
 
     {speedConfirm && <Modal title={demoSpeed ? 'Turn demo speed off?' : 'Turn demo speed on?'} onClose={() => !switching && setSpeedConfirm(false)}

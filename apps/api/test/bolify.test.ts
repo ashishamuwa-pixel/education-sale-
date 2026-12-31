@@ -463,6 +463,32 @@ describe('the report from Bolify\'s in-call webhook tool', () => {
   });
 });
 
+describe('duplicate test mode and calls', () => {
+  afterEach(async () => { await admin.query(`update public.businesses set allow_duplicates_until = null where id = $1`, [w.businessId]); });
+  const enquire = async (phone: string) => {
+    expect((await post(w.source, { name: 'Test Person', phone, language: 'English', course: 'CA' })).status).toBe(202);
+    return (await q<{ id: string }>(`select id from public.leads where business_id = $1 and phone_e164 = $2 order by created_at`, [w.businessId, '+91' + phone])).map((r) => r.id);
+  };
+
+  it('off: the same number asking again is a duplicate and no second call is requested', async () => {
+    const phone = nextPhone();
+    await enquire(phone); const ids = await enquire(phone);
+    expect(ids).toHaveLength(1);
+    await tickAt('2030-01-07T11:00:00'); await tickAt('2030-01-07T11:05:00');
+    expect(sent().filter((r) => r.body.phone_number[0] === '+91' + phone)).toHaveLength(1);
+  });
+
+  it('on: the same number asking again becomes a new lead and gets its own call request, sent to Bolify', async () => {
+    await admin.query(`update public.businesses set allow_duplicates_until = now() + interval '8 hours' where id = $1`, [w.businessId]);
+    const phone = nextPhone();
+    await enquire(phone); const ids = await enquire(phone);
+    expect(ids).toHaveLength(2);
+    await tickAt('2030-01-07T11:00:00'); await tickAt('2030-01-07T11:05:00');
+    expect(sent().filter((r) => r.body.phone_number[0] === '+91' + phone)).toHaveLength(2);
+    for (const id of ids) expect(await attempts(id)).toMatchObject([{ attempt: 1, status: 'submitted' }]);
+  });
+});
+
 describe('the AI Calls screen data', () => {
   it('lists call requests with counts, hides numbers from people who do not own the lead, and shows only what the person may see', async () => {
     const { id, phone } = await queued(); await tickAt('2030-01-07T11:05:00');

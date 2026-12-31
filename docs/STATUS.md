@@ -373,6 +373,13 @@ Details, flow and go-live steps: `docs/BOLIFY.md`.
   mode makes no network request). Totals: 69 shared, 85 admin, 497 API passing. Seen in a real browser (dark, light, phone) with local sample rows.
 - **Not verified**: any real call, Bolify's reply shape (the call id is read from `call_id`, `callId` or `id` if present, otherwise left empty), the phone format, the callback. Not built: Bolify callback translation.
 
+## Built and tested (duplicate test mode)
+For testing AI calls with one's own number: an admin switches it on in Automations for 8 hours (it switches itself off); until then a repeat enquiry (capture, import or Add lead)
+becomes a new lead with its own call, instead of a duplicate. Audited (on = warning), shown by a banner on Leads and Add lead, applies to every number. Migration
+`20261231001200_duplicate_test_mode.sql` (new column `businesses.allow_duplicates_until`, admin-only function `set_duplicate_test_mode`; `capture_row` and `add_lead_by_hand` re-created with
+only the duplicate check changed). 9 new API tests (off by default, admin only, no direct write, 8 hours, audit, new leads for capture and by hand, expiry, off again, other business
+unaffected, and that a duplicate gets its own Bolify call request). Seen in a real browser (Automations switch and confirm, banner on Leads and in Add lead, phone width), dark theme only.
+
 ## Not built yet
 Bolify callback translation (waiting on Bolify's format), the real WhatsApp provider,
 alerts outside the app, lead-sharing settings, a footer editor.

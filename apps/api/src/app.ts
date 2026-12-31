@@ -126,6 +126,7 @@ export function createApp() {
   app.put('/api/v1/counselling/:id/note', counselling.setNote);
   app.get('/api/v1/follow-ups', followUps.list);
   app.put('/api/v1/settings/demo-speed', followUps.setDemoSpeed);
+  app.put('/api/v1/settings/duplicate-test-mode', automations.setDuplicateTestMode);
   app.use('/api/v1/inbox/*', authenticate);
   app.use('/api/v1/inbox', authenticate);
   app.use('/api/v1/messages/*', authenticate);

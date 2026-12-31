@@ -10,6 +10,7 @@ import { OUTCOME_LABEL, ago, fmtDuration, sourceLabel } from '@/lib/format';
 import type { Filters, Lead, LeadList } from '@/lib/types';
 import { AddLeadModal, AssignModal } from './lead-dialogs';
 import { useMe } from './shell';
+import { TestModeBanner } from './test-mode-banner';
 import { Avatar, Button, Card, cx, EmptyState, ErrorState, SampleBadge, Skeleton, StageChip, TempChip } from './ui';
 
 const PARAMS = ['q', 'stage', 'temperature', 'source', 'courseId', 'owner', 'page'] as const;
@@ -82,6 +83,8 @@ export function LeadsScreen() {
         <p className="text-sm text-muted">{me.role === 'counsellor' ? 'Your leads and the ones nobody owns yet' : 'Every lead in the business'}{data ? ` · ${data.total} shown` : ''}</p></div>
       <Button variant="primary" onClick={() => setAdding(true)}><Plus size={16} /> Add lead</Button>
     </div>
+
+    <TestModeBanner className="mb-4" />
 
     <Card className="overflow-hidden">
       <div role="tablist" aria-label="Stage" className="flex gap-1 overflow-x-auto border-b border-line px-3 pt-2">

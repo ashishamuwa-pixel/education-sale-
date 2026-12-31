@@ -20,7 +20,8 @@ async function read(c: Context) {
   const r = await asCaller(c.get('caller').claims, async (tx) => ({
     b: (await tx.query(
       `select to_char(call_window_start, 'HH24:MI') as start, to_char(call_window_end, 'HH24:MI') as "end", first_call_delay_minutes as delay, call_retry_max as retry_max,
-              call_retry_span_hours as span, demo_speed from public.businesses limit 1`)).rows[0],
+              call_retry_span_hours as span, demo_speed,
+              case when allow_duplicates_until > now() then allow_duplicates_until end as dup_until from public.businesses limit 1`)).rows[0],
     role: (await tx.query<{ r: string | null }>('select private.my_role() as r')).rows[0]?.r ?? null,
     health: (await tx.query<{ h: { waiting: number; failed: number } | null }>('select public.handoff_health() as h')).rows[0]?.h ?? null,
   })).catch((e) => { throw fromDb(e, 'read the automation rules'); });
@@ -31,6 +32,9 @@ async function read(c: Context) {
     // Fixed by the brief and owned by the engine: shown, never editable.
     fixed: { followUpDays: [...FOLLOW_UP_DAYS], silenceCloseDays: SILENCE_CLOSE_DAYS, languages: LANGUAGES.map((l) => l.label) },
     limits: AUTOMATION_LIMITS,
+    // Duplicate test mode: while it is on, a repeat enquiry becomes a new lead (and a new call). It switches itself off.
+    duplicateTest: { until: r.b.dup_until ? new Date(r.b.dup_until as string).toISOString() : null },
+    canSetTestMode: r.role === 'admin',
     canEdit: r.role === 'admin',
     canChangeSpeed: manager,
     // Counts only, for managers and admins.
@@ -60,5 +64,14 @@ export const automations = {
       'select public.save_automation_settings($1, $2, $3, $4, $5) as c', [v.callWindow.start, v.callWindow.end, v.firstCallDelayMinutes, v.retries.max, v.retries.spanHours]))
       .then((r) => r.rows[0]!.c).catch((e) => { throw fromDb(e, 'save the automation rules'); });
     return ok(c, { changed, ...(await read(c)) });
+  },
+
+  /** PUT /settings/duplicate-test-mode: an admin turns duplicate test mode on (for 8 hours, then it switches itself off) or off. */
+  setDuplicateTestMode: async (c: Context) => {
+    const b = z.object({ on: z.boolean({ message: 'Choose on or off' }) }).safeParse(await c.req.json().catch(() => ({})));
+    if (!b.success) throw new ApiError(422, 'INVALID', b.error.issues[0]!.message, 'on');
+    const until = await asCaller(c.get('caller').claims, (tx) => tx.query<{ u: Date | null }>('select public.set_duplicate_test_mode($1) as u', [b.data.on]))
+      .then((r) => r.rows[0]!.u).catch((e) => { throw fromDb(e, 'change test mode'); });
+    return ok(c, { duplicateTest: { until: until ? new Date(until).toISOString() : null } });
   },
 };

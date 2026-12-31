@@ -61,6 +61,15 @@ This is the request as the owner gave it; it has not been checked against Bolify
   duplicates and the call-request statuses already work from there.
 - Until results arrive, a submitted call stays *Submitted*, and an unanswered call cannot trigger its retry.
 
+## Duplicate test mode (for testing with your own number)
+Normally a number that is already a lead is a duplicate: a repeat enquiry adds a note to the existing lead and starts no new call, and "Add lead" refuses it.
+An **admin** can switch on **Duplicate test mode** on the Automations screen. For **8 hours** (then it switches itself off) every repeat enquiry, from capture, import or
+"Add lead", becomes a **new lead with its own call request**, so one test number can be called again and again.
+- It applies to **every number**, not only test numbers: a real customer who enquires twice in that time is called twice. Turn it off when the test is done.
+- Turning it on or off is written to the audit trail (on as a warning). A lead made this way says "Test mode: duplicate allowed" in its history.
+- A banner shows on Leads and in the Add lead window while it is on. Calling hours, one call in flight per lead, and the checks on name and number are unchanged.
+- Use **Merge** afterwards to tidy the test leads.
+
 ## The in-call "Webhook Tool" report (`POST /api/v1/hooks/bolify-tool`)
 Bolify's assistant has a **Webhook Tool** the AI can use *during* a conversation. It is not a post-call report: it carries only what the AI heard, and it fires only if the
 AI decides to use it. It carries **no recording, transcript, duration or call status**, and an unanswered call sends nothing.

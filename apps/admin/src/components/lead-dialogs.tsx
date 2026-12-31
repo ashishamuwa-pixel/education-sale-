@@ -8,6 +8,7 @@ import { emailProblem, personNameProblem } from '@crm/shared/team';
 import { api } from '@/lib/api';
 import type { Assignee, AssignResult, Filters, Lead, MergeCandidate } from '@/lib/types';
 import { useMe } from './shell';
+import { TestModeBanner } from './test-mode-banner';
 import { SampleBadge, Button, Modal } from './ui';
 
 const FIELD = 'h-10 w-full rounded-xl border border-line bg-card px-3 text-sm text-ink outline-none focus:border-brand disabled:bg-sunken disabled:text-muted';
@@ -137,6 +138,7 @@ export function AddLeadModal({ onClose, onCreated }: { onClose: () => void; onCr
     footer={<><Button onClick={onClose} disabled={busy}>Cancel</Button><Button variant="primary" onClick={submit} disabled={busy || !ready}>{busy ? 'Adding…' : 'Add lead'}</Button></>}>
     <form onSubmit={(e) => { e.preventDefault(); if (ready && !busy) void submit(); }}>
       <div className="max-h-[calc(100dvh-17rem)] space-y-3 overflow-y-auto pr-1">
+      <TestModeBanner />
       <div><label className={LABEL} htmlFor="al-name">Name</label><input id="al-name" className={FIELD} value={name} maxLength={80} onChange={(e) => setName(e.target.value)} autoComplete="off" /></div>
       <div><label className={LABEL} htmlFor="al-phone">Phone number</label>
         <input id="al-phone" className={FIELD} inputMode="tel" value={phone} maxLength={40} onChange={(e) => setPhone(e.target.value)} placeholder="98765 43210" autoComplete="off" /></div>
