@@ -380,6 +380,17 @@ becomes a new lead with its own call, instead of a duplicate. Audited (on = warn
 only the duplicate check changed). 9 new API tests (off by default, admin only, no direct write, 8 hours, audit, new leads for capture and by hand, expiry, off again, other business
 unaffected, and that a duplicate gets its own Bolify call request). Seen in a real browser (Automations switch and confirm, banner on Leads and in Add lead, phone width), dark theme only.
 
+## Built and tested (delete a lead: hide and keep)
+Managers and admins get a **Delete lead** button on the lead page (with a confirm dialog that says what stops). Nothing is erased: the lead is hidden from every list, count and search exactly
+like a merged lead (migration `20261231001300_delete_lead.sql`, new `leads.deleted_at`), its automation stops (cycle closed, one "stopped" hand-off, waiting call requests cancelled with
+"This lead was deleted"), booked sessions and open to-dos are cancelled, and the owner and any counsellor with a cancelled session get a Home notice. Calls, chats, notes and history are kept. Admins
+see **Deleted leads** on the Leads screen (names only, no numbers) and can **Restore** one; a restored lead is back in the lists with its automation still stopped (cancelled sessions and to-dos are
+not revived). A deleted lead no longer counts as a duplicate, so the same number enquiring again becomes a new lead. A person's writes to a deleted lead are refused by a trigger whichever function
+they came through; engine results for it are kept but ignored; it is never called. Refused while a message to it is still being sent; 30 deletions an hour per person; audited both ways.
+Nothing can be erased for good from the app (the earlier "erase permanently" option was not chosen). 14 new API tests (lead-delete and bolify) plus a browser check (desktop, phone).
+**Also fixed here:** dialogs on the lead page (Assign, Merge, Edit, Delete) were centred on the whole page height instead of the window, so their buttons could sit below the visible part; the shared
+dialog now draws at the top of the page.
+
 ## Not built yet
 Bolify callback translation (waiting on Bolify's format), the real WhatsApp provider,
 alerts outside the app, lead-sharing settings, a footer editor.

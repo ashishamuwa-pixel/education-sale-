@@ -18,6 +18,7 @@ import { automations } from './automations/controller';
 import { team } from './team/controller';
 import { leadsManage } from './leads/manage';
 import { leadsMerge } from './leads/merge';
+import { leadsDelete } from './leads/delete';
 import { home } from './home/controller';
 import { dev } from './dev/controller';
 import { leads } from './leads/controller';
@@ -146,6 +147,9 @@ export function createApp() {
   app.get('/api/v1/leads/assignees', leadsManage.assignees);   // before :id so "assignees" is not read as an id
   app.post('/api/v1/leads/assign', leadsManage.assignMany);
   app.post('/api/v1/leads/merge', leadsMerge.merge);   // before :id so "merge" is not read as an id
+  app.get('/api/v1/leads/deleted', leadsDelete.list);   // before :id so "deleted" is not read as an id
+  app.post('/api/v1/leads/:id/delete', leadsDelete.remove);
+  app.post('/api/v1/leads/:id/restore', leadsDelete.restore);
   app.get('/api/v1/leads/:id/merge-candidates', leadsMerge.candidates);
   app.post('/api/v1/leads/:id/unmerge', leadsMerge.unmerge);
   app.get('/api/v1/leads/:id', leadsRead.get);

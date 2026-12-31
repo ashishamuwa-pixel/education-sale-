@@ -489,6 +489,32 @@ describe('duplicate test mode and calls', () => {
   });
 });
 
+describe('a deleted lead is not called', () => {
+  it('a call still waiting is cancelled ("This lead was deleted") and never sent; deleting after it was sent leaves the record', async () => {
+    const waiting = await queued();                                        // call requested, not yet sent
+    expect((await api(w.people.manager!.id, 'POST', `/leads/${waiting.id}/delete`)).status).toBe(200);
+    await tickAt('2030-01-07T11:05:00');
+    expect(sent().filter((r) => r.body.phone_number[0] === '+91' + waiting.phone)).toHaveLength(0);
+    expect(await attempts(waiting.id)).toMatchObject([{ attempt: 1, status: 'cancelled', failure_reason: 'This lead was deleted' }]);
+
+    const done = await queued(); await tickAt('2030-01-07T11:05:00');      // sent first, deleted afterwards
+    expect(await attempts(done.id)).toMatchObject([{ status: 'submitted' }]);
+    expect((await api(w.people.admin!.id, 'POST', `/leads/${done.id}/delete`)).status).toBe(200);
+    expect(await attempts(done.id)).toMatchObject([{ status: 'submitted' }]);
+    // The Bolify tool report for a deleted lead's number finds nothing waiting.
+    const res = await app.request('/api/v1/hooks/bolify-tool', { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${SECRET}` }, body: JSON.stringify({ phone: done.phone, outcome: 'callback' }) });
+    expect(res.status).toBe(404);
+  });
+
+  it('a queued request that is already due is not sent if the lead was deleted in between (checked when claimed)', async () => {
+    const l = await queued();
+    await admin.query(`update public.leads set deleted_at = now(), deleted_by_name = 'Test' where id = $1`, [l.id]);   // as if deleted a moment before the worker looked
+    await tickAt('2030-01-07T11:05:00');
+    expect(sent().filter((r) => r.body.phone_number[0] === '+91' + l.phone)).toHaveLength(0);
+    expect(await attempts(l.id)).toMatchObject([{ status: 'cancelled', failure_reason: 'This lead was deleted' }]);
+  });
+});
+
 describe('the AI Calls screen data', () => {
   it('lists call requests with counts, hides numbers from people who do not own the lead, and shows only what the person may see', async () => {
     const { id, phone } = await queued(); await tickAt('2030-01-07T11:05:00');

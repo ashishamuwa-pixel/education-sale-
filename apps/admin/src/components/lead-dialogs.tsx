@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { TriangleAlert } from 'lucide-react';
+import { RotateCcw, Trash2, TriangleAlert } from 'lucide-react';
 import { LANGUAGES, NOTE_MAX } from '@crm/shared/domain';
 import { stageLabel } from '@crm/shared/stages';
 import { emailProblem, personNameProblem } from '@crm/shared/team';
@@ -236,5 +236,63 @@ export function MergeModal({ lead, onClose, onDone }: { lead: Pick<Lead, 'id' | 
       {error && <p role="alert" className="mt-3 text-sm text-hot">{error}</p>}
       <button type="submit" className="hidden" aria-hidden tabIndex={-1} />
     </form>
+  </Modal>;
+}
+
+/**
+ * Delete a lead: managers and admins. The lead is hidden and kept (an admin can restore it); this says plainly what stops before the person confirms.
+ */
+export function DeleteLeadModal({ lead, onClose, onDone }: { lead: Pick<Lead, 'id' | 'name' | 'isSample'>; onClose: () => void; onDone: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const submit = async () => {
+    setBusy(true); setError(null);
+    try { await api(`/leads/${lead.id}/delete`, { method: 'POST' }); onDone(); }
+    catch (e) { setError(errText(e)); setBusy(false); }
+  };
+  return <Modal title={`Delete ${lead.name}?`} onClose={() => !busy && onClose()}
+    footer={<><Button onClick={onClose} disabled={busy}>Cancel</Button><Button variant="danger" onClick={submit} disabled={busy}>{busy ? 'Deleting…' : 'Delete lead'}</Button></>}>
+    <p>The lead disappears from Leads, Pipeline, Home, Reports and every count.</p>
+    <ul className="mt-2 list-disc space-y-1 pl-5">
+      <li>Automatic calls and messages to this person stop. A call still waiting to go out is cancelled.</li>
+      <li>Booked counselling or demo sessions and open to-dos on this lead are cancelled.</li>
+      <li>The owner is told. The calls, chats, notes and history are kept, and an admin can restore the lead.</li>
+    </ul>
+    <p className="mt-2 text-sm text-muted">If the same number enquires again, it becomes a new lead.</p>
+    {error && <p role="alert" className="mt-3 text-hot">{error}</p>}
+  </Modal>;
+}
+
+interface DeletedItem { id: string; name: string; courseName: string | null; stage: string; isSample: boolean; deletedAt: string; deletedByName: string | null }
+
+/** Admins only: the deleted leads (names only, no numbers), each with a Restore button. */
+export function DeletedLeadsModal({ onClose, onRestored }: { onClose: () => void; onRestored: (name: string) => void }) {
+  const [items, setItems] = useState<DeletedItem[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const load = () => api<{ items: DeletedItem[] }>('/leads/deleted').then((r) => { setItems(r.items); setError(null); }).catch((e) => setError(errText(e)));
+  useEffect(() => { void load(); }, []);
+  const restore = async (it: DeletedItem) => {
+    setBusyId(it.id); setError(null);
+    try { await api(`/leads/${it.id}/restore`, { method: 'POST' }); setItems((cur) => cur?.filter((x) => x.id !== it.id) ?? null); onRestored(it.name); }
+    catch (e) { setError(errText(e)); }
+    finally { setBusyId(null); }
+  };
+  return <Modal title="Deleted leads" onClose={onClose} footer={<Button onClick={onClose}>Close</Button>}>
+    <p className="text-sm text-muted">Deleted leads are hidden, not erased. A restored lead comes back to the lists, but its automatic calls and messages stay stopped, and cancelled sessions and to-dos are not brought back.</p>
+    <div className="mt-3 max-h-[calc(100dvh-20rem)] overflow-y-auto">
+      {error && <p role="alert" className="mb-2 text-sm text-hot">{error}</p>}
+      {!items && !error && <p className="text-sm text-muted" aria-busy="true">Loading…</p>}
+      {items && items.length === 0 && <p className="rounded-xl border border-line px-3 py-6 text-center text-sm text-muted">No deleted leads.</p>}
+      {items && items.length > 0 && <ul className="divide-y divide-line rounded-xl border border-line">
+        {items.map((it) => <li key={it.id} className="flex items-center justify-between gap-3 px-3 py-2.5">
+          <div className="min-w-0">
+            <p className="truncate text-sm font-medium text-ink">{it.name} {it.isSample && <SampleBadge />}</p>
+            <p className="truncate text-xs text-muted">{it.courseName ?? 'No course'} · deleted {new Date(it.deletedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })}{it.deletedByName ? ` by ${it.deletedByName}` : ''}</p>
+          </div>
+          <Button size="sm" onClick={() => restore(it)} disabled={busyId !== null} aria-label={`Restore ${it.name}`}><RotateCcw size={14} /> {busyId === it.id ? 'Restoring…' : 'Restore'}</Button>
+        </li>)}
+      </ul>}
+    </div>
   </Modal>;
 }

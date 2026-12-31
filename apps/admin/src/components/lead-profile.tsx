@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { NOTE_MAX } from '@crm/shared/domain';
-import { ArrowLeft, CalendarCheck, Eye, FileText, GitMerge, Hand, Languages, MessageCircle, Pencil, Phone, PhoneCall, UserPlus, UserRound } from 'lucide-react';
+import { ArrowLeft, CalendarCheck, Eye, FileText, GitMerge, Hand, Languages, MessageCircle, Pencil, Phone, PhoneCall, Trash2, UserPlus, UserRound } from 'lucide-react';
 import { api, ApiFailure } from '@/lib/api';
 import { CALL_STATUS_LABEL, OUTCOME_LABEL, TEMPLATE_LABEL, ago, fmtDate, fmtDateTime, fmtDuration, languageLabel, sourceLabel } from '@/lib/format';
 import { stageLabel } from '@crm/shared/stages';
@@ -13,7 +13,7 @@ import { MessageBubble } from './message-bubble';
 import { DayDots } from './day-dots';
 import { BookModal } from './session-dialogs';
 import { BOOKED_VIA, SessionActions, StateChip, stateOf, useCanAct } from './session-actions';
-import { AssignModal, EditLeadModal, MergeModal } from './lead-dialogs';
+import { AssignModal, DeleteLeadModal, EditLeadModal, MergeModal } from './lead-dialogs';
 import { TodosCard } from './todo-parts';
 import { Transcript } from './transcript';
 import { Avatar, Button, Card, cx, EmptyState, ErrorNote, ErrorState, Modal, SampleBadge, SimulatedBadge, Skeleton, StageChip, TempChip } from './ui';
@@ -33,6 +33,7 @@ export function LeadProfileScreen({ id }: { id: string }) {
   const [assigning, setAssigning] = useState(false);
   const [editing, setEditing] = useState(false);
   const [merging, setMerging] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const router = useRouter();
   const [notice, setNotice] = useState<string | null>(null);
   const [draft, setDraft] = useState('');   // kept here so switching tabs does not lose a half-written note
@@ -101,6 +102,7 @@ export function LeadProfileScreen({ id }: { id: string }) {
             {canTake && <Button variant="primary" onClick={take} disabled={busy}><UserPlus size={16} /> Take this lead</Button>}
             {isLead && <Button onClick={() => setAssigning(true)}><UserPlus size={16} /> Assign</Button>}
             {isLead && <Button onClick={() => setMerging(true)}><GitMerge size={16} /> Merge with another lead</Button>}
+            {isLead && <Button variant="danger" onClick={() => setDeleting(true)}><Trash2 size={16} /> Delete lead</Button>}
             {canEdit && <Button onClick={() => setEditing(true)}><Pencil size={16} /> Edit details</Button>}
             {canTakeOver && <Button variant="primary" onClick={() => setConfirmTakeover(true)}><Hand size={16} /> Take over</Button>}
           </div>
@@ -145,6 +147,7 @@ export function LeadProfileScreen({ id }: { id: string }) {
     {assigning && <AssignModal leads={[{ id: lead.id, name: lead.name, ownerId: lead.ownerId, takenOver: !!lead.takenOverBy }]} onClose={() => setAssigning(false)}
       onDone={(r) => { setAssigning(false); setNotice(r.changed ? `Assigned to ${r.to}.` : `${r.to === 'the unassigned pool' ? 'Already unassigned' : 'Already with ' + r.to}. Nothing changed.`); load(); }} />}
     {merging && <MergeModal lead={lead} onClose={() => setMerging(false)} onDone={(keepId) => { setMerging(false); if (keepId === lead.id) { setNotice('Merged. The other lead is now hidden and its automatic messages have stopped.'); load(); } else router.push(`/leads/${keepId}`); }} />}
+    {deleting && <DeleteLeadModal lead={lead} onClose={() => setDeleting(false)} onDone={() => { try { sessionStorage.setItem('crm-flash', 'Lead deleted. It is hidden everywhere and its automatic calls and messages have stopped. An admin can restore it.'); } catch { /* the notice is a courtesy */ } router.push('/leads'); }} />}
     {editing && <EditLeadModal lead={lead} onClose={() => setEditing(false)} onDone={() => { setEditing(false); setNotice('Details saved.'); load(); }} />}
     {confirmTakeover && <Modal title={`Take over ${lead.name}?`} onClose={() => !busy && setConfirmTakeover(false)}
       footer={<><Button onClick={() => setConfirmTakeover(false)} disabled={busy}>Cancel</Button><Button variant="primary" onClick={takeOver} disabled={busy}>{busy ? 'Taking over…' : 'Take over'}</Button></>}>

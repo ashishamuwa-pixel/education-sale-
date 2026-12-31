@@ -2,13 +2,13 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Phone, Plus, Search, SearchX, UserPlus, Users } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Phone, Plus, Search, SearchX, Trash2, UserPlus, Users } from 'lucide-react';
 import { STAGES } from '@crm/shared/stages';
 import { SOURCES } from '@crm/shared/domain';
 import { api } from '@/lib/api';
 import { OUTCOME_LABEL, ago, fmtDuration, sourceLabel } from '@/lib/format';
 import type { Filters, Lead, LeadList } from '@/lib/types';
-import { AddLeadModal, AssignModal } from './lead-dialogs';
+import { AddLeadModal, AssignModal, DeletedLeadsModal } from './lead-dialogs';
 import { useMe } from './shell';
 import { TestModeBanner } from './test-mode-banner';
 import { Avatar, Button, Card, cx, EmptyState, ErrorState, SampleBadge, Skeleton, StageChip, TempChip } from './ui';
@@ -33,6 +33,7 @@ export function LeadsScreen() {
   const [picked, setPicked] = useState<Map<string, Lead>>(new Map());   // the leads ticked on this page (managers and admins only)
   const [assigning, setAssigning] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [showDeleted, setShowDeleted] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const canBulk = me.role !== 'counsellor';
 
@@ -69,6 +70,10 @@ export function LeadsScreen() {
     api<LeadList>('/leads' + (query ? '?' + query : '')).then(setData).catch((e) => setError(e.message));
   }, [query]);
   useEffect(load, [load]);
+  // A message left by the page that sent us here (after deleting a lead). Shown once.
+  useEffect(() => {
+    try { const m = sessionStorage.getItem('crm-flash'); if (m) { sessionStorage.removeItem('crm-flash'); setNotice(m); } } catch { /* no notice */ }
+  }, []);
   useEffect(() => { api<Filters>('/leads/filters').then(setFilters).catch(() => undefined); }, []);
 
   const allOnPage = !!data && data.items.length > 0 && data.items.every((l) => picked.has(l.id));
@@ -81,7 +86,10 @@ export function LeadsScreen() {
     <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
       <div><h1 className="text-2xl font-semibold">Leads</h1>
         <p className="text-sm text-muted">{me.role === 'counsellor' ? 'Your leads and the ones nobody owns yet' : 'Every lead in the business'}{data ? ` · ${data.total} shown` : ''}</p></div>
-      <Button variant="primary" onClick={() => setAdding(true)}><Plus size={16} /> Add lead</Button>
+      <div className="flex flex-wrap gap-2">
+        {me.role === 'admin' && <Button onClick={() => setShowDeleted(true)}><Trash2 size={16} /> Deleted leads</Button>}
+        <Button variant="primary" onClick={() => setAdding(true)}><Plus size={16} /> Add lead</Button>
+      </div>
     </div>
 
     <TestModeBanner className="mb-4" />
@@ -143,6 +151,7 @@ export function LeadsScreen() {
           </div>
         </>}
     </Card>
+    {showDeleted && <DeletedLeadsModal onClose={() => setShowDeleted(false)} onRestored={(name) => { setNotice(`${name} is back in the lists. Its automatic calls and messages stay stopped.`); load(); }} />}
     {adding && <AddLeadModal onClose={() => setAdding(false)} onCreated={(id) => router.push(`/leads/${id}`)} />}
     {assigning && <AssignModal leads={[...picked.values()].map((l) => ({ id: l.id, name: l.name, ownerId: l.ownerId, takenOver: !!l.takenOverBy }))} onClose={() => setAssigning(false)}
       onDone={(r) => {
