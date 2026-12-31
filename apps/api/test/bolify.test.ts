@@ -107,6 +107,16 @@ describe('the request to Bolify', () => {
     expect(() => bolifyConfig()).toThrow(/https/);
   });
 
+  it('sends an empty assistant id when none is set (the dialer\'s own assistant answers), and still needs the dialer', async () => {
+    setEnv({ BOLIFY_ASSISTANT_ID: '' });
+    const f = vi.fn<FetchFn>(ok());
+    expect(await submitCall(bolifyConfig(), { name: 'Meera Rao', phone: '+919876543210', email: null }, f)).toMatchObject({ state: 'submitted' });
+    expect(JSON.parse(f.mock.calls[0]![1].body as string)).toMatchObject({ assistant_id: '', dialer_id: 'dialer-test' });
+    setEnv({ BOLIFY_DIALER_ID: undefined });
+    expect(await submitCall(bolifyConfig(), { name: 'Meera Rao', phone: '+919876543210', email: null }, f)).toMatchObject({ state: 'failed' });
+    expect(f).toHaveBeenCalledTimes(1);
+  });
+
   it('records a submission even when Bolify\'s reply has no call id', async () => {
     useEngine(async () => reply(200, { message: 'queued' }));
     const { id } = await queued(); await tickAt('2030-01-07T11:05:00');

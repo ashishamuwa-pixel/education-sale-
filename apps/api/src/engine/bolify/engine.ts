@@ -22,7 +22,7 @@ export class BolifyEngine implements AutomationEngine {
   async captureLead(h: Handoff): Promise<HandoffReceipt> {
     const cfg = bolifyConfig();
     // Not set up: refuse, so the hand-off waits and is retried with growing waits. Nothing is lost and nothing is sent.
-    if (!isConfigured(cfg)) throw new Error('Bolify is not set up (key, assistant or dialer is missing)');
+    if (!isConfigured(cfg)) throw new Error('Bolify is not set up (key or dialer is missing)');
     const ref = { engineRef: `bolify-${h.lead.id}` };
 
     // A person took over, or automation was stopped: cancel what is waiting.

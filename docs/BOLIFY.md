@@ -44,12 +44,12 @@ The last three exist so that a lead can never get two calls because of an ambigu
 `POST {BOLIFY_BASE_URL}/api/v1/playground/call`, headers `x-api-key: <BOLIFY_API_KEY>` and `content-type: application/json`, body
 `{ "first_name", "last_name", "email", "phone_number": ["<number>"], "assistant_id", "dialer_id", "description": "" }`.
 First and last name come from the lead (first word, then the rest; the last name may be empty), email from the lead or empty, the number from the lead.
-`assistant_id` and `dialer_id` come from `BOLIFY_ASSISTANT_ID` and `BOLIFY_DIALER_ID`. The key never leaves the server.
+`assistant_id` and `dialer_id` come from `BOLIFY_ASSISTANT_ID` (optional: empty is sent when unset, like the owner's Sheets script) and `BOLIFY_DIALER_ID`. The key never leaves the server.
 This is the request as the owner gave it; it has not been checked against Bolify's own documentation or a real run.
 
 ## Settings (server environment, see `.env.example`)
 `ENGINE_MODE` (keep `mock` until you say go), `BOLIFY_API_KEY`, `BOLIFY_BASE_URL` (https only), `BOLIFY_ASSISTANT_ID`, `BOLIFY_DIALER_ID`, `BOLIFY_WEBHOOK_SECRET`,
-`BOLIFY_PHONE_FORMAT` (`e164` or `national`), `BOLIFY_TIMEOUT_MS`. Without the key, assistant and dialer nothing is queued or sent: hand-offs wait and are retried.
+`BOLIFY_PHONE_FORMAT` (`e164` or `national`), `BOLIFY_TIMEOUT_MS`. Without the key and the dialer nothing is queued or sent: hand-offs wait and are retried.
 
 ## Results and the callback
 - `POST /api/v1/hooks/bolify` is built and locked: closed (503) until `BOLIFY_WEBHOOK_SECRET` is set; refuses a missing or wrong secret (401), a body that is not JSON or is over

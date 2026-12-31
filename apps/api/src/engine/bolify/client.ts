@@ -16,7 +16,8 @@ export const bolifyConfig = (): BolifyConfig => {
   const e = env();
   return { apiKey: e.BOLIFY_API_KEY, baseUrl: e.BOLIFY_BASE_URL, assistantId: e.BOLIFY_ASSISTANT_ID, dialerId: e.BOLIFY_DIALER_ID, phoneFormat: e.BOLIFY_PHONE_FORMAT, timeoutMs: e.BOLIFY_TIMEOUT_MS };
 };
-export const isConfigured = (c: BolifyConfig) => !!(c.apiKey && c.assistantId && c.dialerId);
+/** The key and the dialer are required. The assistant id is optional: left empty, "" is sent (the dialer's own assistant answers), as in the owner's Google Sheets script. */
+export const isConfigured = (c: BolifyConfig) => !!(c.apiKey && c.dialerId);
 
 export interface CallInput { name: string; phone: string; email: string | null }
 export type SubmitResult =
@@ -51,13 +52,13 @@ export function extractProviderCallId(json: unknown): string | null {
 const fail = (retry: boolean, http: number | null, reason: string): SubmitResult => ({ state: 'failed', retry, http, reason });
 
 export async function submitCall(cfg: BolifyConfig, input: CallInput, fetchFn: FetchFn = fetch): Promise<SubmitResult> {
-  if (!isConfigured(cfg)) return fail(false, null, 'Bolify is not set up (key, assistant or dialer is missing)');
+  if (!isConfigured(cfg)) return fail(false, null, 'Bolify is not set up (key or dialer is missing)');
   const problem = leadProblem(input);
   if (problem) return fail(false, null, problem);
   const { firstName, lastName } = splitName(input.name);
   const body = JSON.stringify({
     first_name: firstName, last_name: lastName, email: input.email ?? '', phone_number: [formatPhone(input.phone, cfg.phoneFormat)],
-    assistant_id: cfg.assistantId, dialer_id: cfg.dialerId, description: '',
+    assistant_id: cfg.assistantId ?? '', dialer_id: cfg.dialerId, description: '',
   });
   let res: Response;
   try {
