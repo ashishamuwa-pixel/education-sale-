@@ -391,6 +391,17 @@ Nothing can be erased for good from the app (the earlier "erase permanently" opt
 **Also fixed here:** dialogs on the lead page (Assign, Merge, Edit, Delete) were centred on the whole page height instead of the window, so their buttons could sit below the visible part; the shared
 dialog now draws at the top of the page.
 
+## Built and tested (import calls from Bolify's export)
+Bolify sends the CRM no after-call data yet (its in-call tool carries only an outcome and a summary, never the recording, conversation, length or cost), so managers and admins can import
+Bolify's own **Call Logs, Export CSV** file: **AI Calls, Import from Bolify**. The browser reads the file (names are never read or sent) and posts it in small batches to `POST /api/v1/calls/import`.
+Each row is matched to a call request the CRM sent (same number; the call began no more than 2 minutes before and 60 minutes after the request; migration `20261231001400_bolify_import_match.sql`),
+and recorded through the same path as every other result: the AI Calls row gets the length, the conversation (as "AI:" and "Student:" lines), Bolify's outcome analysis and meeting notes, and the
+lead's temperature and stage follow Bolify's sentiment (HOT = interested now, WARM = interested later, NEGATIVE = not interested, COLD or blank = unclear). A call the AI already reported by itself
+keeps its own outcome. **No row ever says "not answered"** (the CRM would queue a real retry call): Completed is answered, Failed is failed, nothing is scheduled. Rows that match no request, have
+no phone number (web calls) or an unknown status are skipped and listed with their row number; the same file twice changes nothing; deleted and merged leads never match; one audit line per batch
+holds only a count. The export has no recording link and no AI score, so those stay in Bolify. 16 API and 5 browser-side tests, and a browser check with made-up data (desktop and phone).
+This is manual. The automatic version needs a Bolify setting that sends the same data to the CRM, or a Bolify call-logs API; neither has been found.
+
 ## Not built yet
 Bolify callback translation (waiting on Bolify's format), the real WhatsApp provider,
 alerts outside the app, lead-sharing settings, a footer editor.

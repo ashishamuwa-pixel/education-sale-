@@ -1,11 +1,13 @@
 'use client';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, ChevronDown, PhoneCall, Search, SearchX } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ChevronDown, FileUp, PhoneCall, Search, SearchX } from 'lucide-react';
 import { api } from '@/lib/api';
 import { CALL_STATUS_LABEL, OUTCOME_LABEL, fmtDateTime, fmtDuration, languageLabel } from '@/lib/format';
 import type { CallRow, CallsList } from '@/lib/types';
+import { ImportCallsModal } from './call-import';
 import { CallRequests } from './call-requests';
+import { useMe } from './shell';
 import { Transcript } from './transcript';
 import { Button, Card, cx, EmptyState, ErrorState, SampleBadge, SimulatedBadge, Skeleton, TempChip } from './ui';
 
@@ -24,6 +26,9 @@ export function CallsScreen() {
   const [data, setData] = useState<CallsList | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
+  const me = useMe();
+  const [importing, setImporting] = useState(false);
+  const [requestsVersion, setRequestsVersion] = useState(0);   // bumped after an import so the request panel above reads the new results
 
   useEffect(() => { const t = setTimeout(() => { setF((x) => (x.q === q ? x : { ...x, q })); setPage(1); }, 300); return () => clearTimeout(t); }, [q]);
   const query = useMemo(() => { const u = new URLSearchParams(); for (const [k, v] of Object.entries(f)) if (v) u.set(k, v); if (page > 1) u.set('page', String(page)); return u.toString(); }, [f, page]);
@@ -43,9 +48,13 @@ export function CallsScreen() {
   const allSimulated = !!s && s.calls > 0 && s.simulated === s.calls;
 
   return <div className="mx-auto max-w-[1400px]">
-    <div className="mb-5"><h1 className="text-2xl font-semibold">AI Calls</h1><p className="text-sm text-muted">Every call the AI made, with what was said and how it ended.</p></div>
+    <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+      <div><h1 className="text-2xl font-semibold">AI Calls</h1><p className="text-sm text-muted">Every call the AI made, with what was said and how it ended.</p></div>
+      {me.role !== 'counsellor' && <Button onClick={() => setImporting(true)}><FileUp size={16} /> Import from Bolify</Button>}
+    </div>
+    {importing && <ImportCallsModal onClose={() => setImporting(false)} onDone={() => { load(); setRequestsVersion((v) => v + 1); }} />}
 
-    <CallRequests />
+    <CallRequests key={requestsVersion} />
 
     <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Totals for the calls shown">
       {s ? <>
@@ -93,7 +102,7 @@ export function CallsScreen() {
                 {isOpen && <div className="space-y-3 border-t border-line/70 bg-page/50 px-4 py-4">
                   <div className="flex flex-wrap items-center gap-2">{c.simulated && <SimulatedBadge />}{c.outcome && <span className="text-sm text-muted">Outcome: <span className="font-medium text-ink">{OUTCOME_LABEL[c.outcome] ?? c.outcome}</span></span>}
                     <Link href={`/leads/${c.leadId}`} className="ml-auto text-sm font-medium text-brand hover:underline">Open lead</Link></div>
-                  {c.summary && <p className="text-sm">{c.summary}</p>}
+                  {c.summary && <p className="whitespace-pre-line text-sm">{c.summary}</p>}
                   {c.recordingUrl?.startsWith('https://') && <div className="space-y-1.5">
                     <p className="text-xs font-medium text-muted">Recording</p>
                     <audio controls preload="none" src={c.recordingUrl} className="w-full max-w-xl" aria-label={`Recording of call ${c.attempt} with ${c.leadName}`} />

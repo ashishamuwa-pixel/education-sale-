@@ -14,6 +14,7 @@ import { followUps } from './follow-ups/controller';
 import { todos } from './todos/controller';
 import { inbox } from './inbox/controller';
 import { callsRead } from './calls/read';
+import { callsImport } from './calls/bolify-import';
 import { automations } from './automations/controller';
 import { team } from './team/controller';
 import { leadsManage } from './leads/manage';
@@ -83,6 +84,7 @@ export function createApp() {
   app.use('/api/v1/pipeline', authenticate);
   app.use('/api/v1/calls', authenticate);
   app.use('/api/v1/calls/attempts', authenticate);
+  app.use('/api/v1/calls/import', authenticate);
   app.use('/api/v1/follow-ups', authenticate);
   app.use('/api/v1/todos', authenticate);
   app.use('/api/v1/todos/*', authenticate);
@@ -139,6 +141,7 @@ export function createApp() {
   app.get('/api/v1/pipeline', leadsRead.pipeline);
   app.get('/api/v1/calls', callsRead.list);
   app.get('/api/v1/calls/attempts', callsRead.attempts);
+  app.post('/api/v1/calls/import', rateLimit(() => 60, (c) => `calls-import|${c.get('caller').userId}`), callsImport.run);
   app.post('/api/v1/leads/:id/stage', leadsRead.moveStage);
   app.get('/api/v1/me', me);
   app.get('/api/v1/leads', leadsRead.list);

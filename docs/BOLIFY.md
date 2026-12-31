@@ -115,3 +115,12 @@ requests with lead, phone (masked unless you own the lead), attempt, status, tim
    `select public.cancel_call_attempts(lead_id, 'Switched off')` if you do not want them sent when it is switched on again.
 
 Not confirmed by any real run: that Bolify accepts this exact request from our server, the reply's shape, and the callback. Live calling is not claimed to work.
+
+## Importing Bolify's call-log export
+Until Bolify can send results by itself, a manager or admin opens **AI Calls, Import from Bolify** and chooses the file from Bolify's **Call Logs, Export CSV**.
+- Columns used: `phone_number`, `created_at` (UTC), `call_duration_in_sec` (shown as mm:ss), `call_sentiment`, `status`, `call_transcribe`, `meeting_notes`, `outcome`. Names and cost are ignored.
+- A row is matched to the CRM's call request for the same number that was sent up to 60 minutes before the call began. No match, no import (Playground tests and calls from other tools are skipped).
+- Completed becomes an answered call and Failed a failed one. The export cannot say "not answered", and the CRM would retry such a call, so the importer never uses it.
+- Sentiment decides the outcome: HOT interested now, WARM interested later, NEGATIVE not interested, COLD or blank unclear. A call the AI reported itself during the call keeps that outcome.
+- Importing the same file again changes nothing. Nothing is sent to Bolify and no call is placed.
+
