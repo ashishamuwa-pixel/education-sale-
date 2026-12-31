@@ -1,6 +1,7 @@
 import type { Context } from 'hono';
 import { getEngine } from '../engine';
 import { handleBolifyCallback } from '../engine/bolify/callback';
+import { handleBolifyToolReport } from '../engine/bolify/tool';
 
 /** POST /api/v1/hooks/engine: the engine's result webhook. Public; the adapter checks the signature. Fail closed. */
 export const engineWebhook = async (c: Context) => {
@@ -13,5 +14,12 @@ export const engineWebhook = async (c: Context) => {
 export const bolifyWebhook = async (c: Context) => {
   const rawBody = await c.req.text();
   const reply = await handleBolifyCallback({ headers: c.req.raw.headers, rawBody });
+  return c.json(reply.body, reply.status);
+};
+
+/** POST /api/v1/hooks/bolify-tool: the report Bolify's in-call webhook tool sends. Public; checked against BOLIFY_WEBHOOK_SECRET. Fail closed. */
+export const bolifyToolWebhook = async (c: Context) => {
+  const rawBody = await c.req.text();
+  const reply = await handleBolifyToolReport({ headers: c.req.raw.headers, rawBody });
   return c.json(reply.body, reply.status);
 };

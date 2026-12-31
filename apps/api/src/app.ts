@@ -5,7 +5,7 @@ import { cors } from 'hono/cors';
 import { secureHeaders } from 'hono/secure-headers';
 import { authenticate } from './auth/authenticate';
 import { capture } from './capture/controller';
-import { bolifyWebhook, engineWebhook } from './hooks/controller';
+import { bolifyToolWebhook, bolifyWebhook, engineWebhook } from './hooks/controller';
 import { pullHandoffs } from './engine/pull';
 import { counselling } from './counselling/controller';
 import { courses } from './courses/controller';
@@ -53,6 +53,7 @@ export function createApp() {
   app.post('/api/v1/hooks/engine', rateLimit(() => 600, (c) => c.req.header('x-forwarded-for')?.split(',')[0]?.trim() ?? 'direct'), engineWebhook);
 
   // Public: Bolify's result callback. Checked against BOLIFY_WEBHOOK_SECRET; closed until that is set.
+  app.post('/api/v1/hooks/bolify-tool', rateLimit(() => 600, (c) => c.req.header('x-forwarded-for')?.split(',')[0]?.trim() ?? 'direct'), bolifyToolWebhook);
   app.post('/api/v1/hooks/bolify', rateLimit(() => 600, (c) => c.req.header('x-forwarded-for')?.split(',')[0]?.trim() ?? 'direct'), bolifyWebhook);
 
   // Public address, key-protected: the automation team collects hand-offs here (only while ENGINE_MODE=pull).

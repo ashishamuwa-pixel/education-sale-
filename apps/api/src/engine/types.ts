@@ -5,7 +5,7 @@ export interface WebhookRequest {
   /** The body exactly as received: signatures are checked over these bytes. */
   rawBody: string;
 }
-export interface WebhookReply { status: 200 | 400 | 401 | 500 | 503; body: Record<string, unknown> }
+export interface WebhookReply { status: 200 | 400 | 401 | 404 | 500 | 503; body: Record<string, unknown> }
 
 /**
  * THE adapter. Everything the CRM knows about the automation engine is these two functions.

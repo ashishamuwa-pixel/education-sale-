@@ -61,6 +61,32 @@ This is the request as the owner gave it; it has not been checked against Bolify
   duplicates and the call-request statuses already work from there.
 - Until results arrive, a submitted call stays *Submitted*, and an unanswered call cannot trigger its retry.
 
+## The in-call "Webhook Tool" report (`POST /api/v1/hooks/bolify-tool`)
+Bolify's assistant has a **Webhook Tool** the AI can use *during* a conversation. It is not a post-call report: it carries only what the AI heard, and it fires only if the
+AI decides to use it. It carries **no recording, transcript, duration or call status**, and an unanswered call sends nothing.
+
+- Same secret as the callback address (`BOLIFY_WEBHOOK_SECRET`, `Authorization: Bearer <secret>` or `x-webhook-secret`); 503 while it is not set, 401 when wrong.
+- Body (JSON, at most 16 KB): `{ "phone": "...", "outcome": "...", "language": "...", "summary": "..." }`.
+  - `phone`: any way of writing the lead's number (same rules as the rest of the CRM); required.
+  - `outcome`: `interested_now`, `interested_later`, `callback`, `not_interested`, `wrong_number` or `unclear` (case, spaces and hyphens forgiven); required, anything else is 400.
+  - `language`: `en`/`hi`/`mr` or English/Hindi/Marathi; anything else is ignored. `summary`: text, at most 1500 characters.
+- It is matched to the lead's latest call request that Bolify **accepted** (status Submitted) and has no result yet. A request still waiting to be sent does not count: 404.
+- It is recorded as an **answered** call through the normal result path: outcome, scoring (Hot/Warm/Cool), stage move, Hot notification to the counsellor, and the call
+  request becomes *Completed*. The stored summary begins "Reported by the AI during the call", so staff can tell it is not a call log. Duration is 0 (unknown).
+- Sent twice for the same call, the second is refused with 404 ("no call is waiting"), because the first already completed the request. Nothing is recorded twice.
+- A call the person did not pick up sends nothing, so such a call stays *Submitted* and is **not** retried. Only a real post-call report from Bolify can fix that.
+
+### What to type in Bolify (Assistant, Tools, Webhook for the call)
+- **Name:** `report_call_result`
+- **Description (for the AI):** "Use this once, at the very end of the call, after the person has said goodbye or the conversation is over. Report how the call went. Never use it before the call is over, and never more than once."
+- **Method:** POST. **URL:** `https://jkshah-crm-api.onrender.com/api/v1/hooks/bolify-tool`
+- **Headers:** `Authorization` = `Bearer <the BOLIFY_WEBHOOK_SECRET value>` (type the secret only into Bolify's own field, never in chat)
+- **Body parameters** (turn them on, add each, mark `phone` and `outcome` as required):
+  - `phone`: the phone number of the person you are talking to, with country code.
+  - `outcome`: one of interested_now, interested_later, callback, not_interested, wrong_number, unclear.
+  - `language`: the language the conversation was held in: English, Hindi or Marathi.
+  - `summary`: one or two short sentences on what the person wants (course, timing, questions). No fees or promises.
+
 ## The AI Calls screen
 A "Call requests to Bolify" panel above the call results: Requests, Queued (including waiting to retry), Submitted (sent, accepted or started), Completed, Failed, and the latest 10
 requests with lead, phone (masked unless you own the lead), attempt, status, time and result or reason. `GET /api/v1/calls/attempts`. It shows only real requests, and nothing at all while there are none.

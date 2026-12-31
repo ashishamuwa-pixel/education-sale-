@@ -415,6 +415,54 @@ describe('the Bolify callback address', () => {
   });
 });
 
+describe('the report from Bolify\'s in-call webhook tool', () => {
+  const tool = (body: unknown, headers: Record<string, string> = { authorization: `Bearer ${SECRET}` }) =>
+    app.request('/api/v1/hooks/bolify-tool', { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: typeof body === 'string' ? body : JSON.stringify(body) });
+  const submitted = async () => { const l = await queued(); await tickAt('2030-01-07T11:05:00'); return l; };
+
+  it('refuses a missing or wrong secret, and is closed without BOLIFY_WEBHOOK_SECRET', async () => {
+    const { phone } = await submitted();
+    for (const h of [{} as Record<string, string>, { authorization: 'Bearer wrong' }, { 'x-webhook-secret': SECRET + 'x' }]) expect((await tool({ phone, outcome: 'callback' }, h)).status).toBe(401);
+    setEnv({ BOLIFY_WEBHOOK_SECRET: undefined });
+    expect((await tool({ phone, outcome: 'callback' })).status).toBe(503);
+  });
+
+  it('records the report as an answered call, once: result, outcome, language, summary marked as AI-reported, request completed', async () => {
+    const { id, phone } = await submitted();
+    const res = await tool({ phone: '+91 ' + phone.slice(0, 5) + ' ' + phone.slice(5), outcome: 'Interested-Now', language: 'Hindi', summary: 'Wants the CA Foundation weekend batch.' });
+    expect(res.status).toBe(200);
+    expect((await res.json()).data.status).toBe('recorded');
+    const call = (await q(`select status, outcome, language, summary, duration_sec, recording_url, transcript, simulated from public.ai_calls where lead_id = $1`, [id]))[0]!;
+    expect(call).toMatchObject({ status: 'answered', outcome: 'interested_now', language: 'hi', recording_url: null, transcript: null, simulated: false });
+    expect(call.summary).toBe('Reported by the AI during the call: Wants the CA Foundation weekend batch.');
+    expect(await attempts(id)).toMatchObject([{ attempt: 1, status: 'completed' }]);
+    // Said again (the AI may repeat itself): nothing more is recorded.
+    expect([200, 404]).toContain((await tool({ phone, outcome: 'interested_now' })).status);
+    expect((await q(`select count(*)::int as n from public.ai_calls where lead_id = $1`, [id]))[0]!.n).toBe(1);
+  });
+
+  it('refuses outcomes it does not know, bad numbers, bad summaries and bodies that are not JSON objects, and writes nothing', async () => {
+    const { id, phone } = await submitted();
+    for (const body of [{ phone, outcome: 'maybe' }, { phone, outcome: 7 }, { phone: 'abc', outcome: 'callback' }, { outcome: 'callback' }, { phone, outcome: 'callback', summary: 'x'.repeat(1501) }, { phone, outcome: 'callback', summary: 5 }, [1], 'not json', '"text"'])
+      expect((await tool(body as never)).status, JSON.stringify(body).slice(0, 40)).toBe(400);
+    expect((await tool('x'.repeat(20_000))).status).toBe(400);
+    expect((await q(`select count(*)::int as n from public.ai_calls where lead_id = $1`, [id]))[0]!.n).toBe(0);
+    expect(await attempts(id)).toMatchObject([{ status: 'submitted' }]);
+  });
+
+  it('answers 404 when no call to that number is waiting, and ignores an unknown language', async () => {
+    expect((await tool({ phone: '9' + '8'.repeat(9), outcome: 'callback' })).status).toBe(404);
+    const { id, phone } = await submitted();
+    expect((await tool({ phone, outcome: 'callback', language: 'Klingon' })).status).toBe(200);
+    expect((await q(`select outcome, language from public.ai_calls where lead_id = $1`, [id]))[0]).toMatchObject({ outcome: 'callback' });
+  });
+
+  it('does not count a call that was never sent to Bolify (still queued) as waiting', async () => {
+    const { phone } = await queued();   // queued, not yet sent
+    expect((await tool({ phone, outcome: 'callback' })).status).toBe(404);
+  });
+});
+
 describe('the AI Calls screen data', () => {
   it('lists call requests with counts, hides numbers from people who do not own the lead, and shows only what the person may see', async () => {
     const { id, phone } = await queued(); await tickAt('2030-01-07T11:05:00');
