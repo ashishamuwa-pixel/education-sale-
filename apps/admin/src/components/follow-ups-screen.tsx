@@ -37,7 +37,8 @@ function statusLine(i: FollowUpItem): string {
     case 'replied': return `The lead replied${when}`;
     case 'booked': return `Counselling booked${when}`;
     case 'no_reply': return `No reply after Day 21, closed${when}`;
-    default: return i.closeReason === 'stage_changed' ? `A person moved the lead${when}` : `${i.takenOverByName ?? 'A person'} took over${when}`;
+    default: if (i.closeReason === 'opted_out') return `The lead asked not to be contacted${when}`;
+      return i.closeReason === 'stage_changed' ? `A person moved the lead${when}` : `${i.takenOverByName ?? 'A person'} took over${when}`;
   }
 }
 

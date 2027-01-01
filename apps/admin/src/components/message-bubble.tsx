@@ -1,5 +1,6 @@
 'use client';
 import { AlertCircle, Check, Clock, RotateCw } from 'lucide-react';
+import { REPLY_KIND_LABEL, type ReplyKind } from '@crm/shared/replies';
 import { TEMPLATE_LABEL, fmtDateTime } from '@/lib/format';
 import type { Message } from '@/lib/types';
 import { Button, cx } from './ui';
@@ -22,6 +23,7 @@ export function MessageBubble({ m, onRetry, retrying }: { m: Message; onRetry?: 
         {m.sender === 'human' && m.status === 'queued' && <span className="inline-flex items-center gap-1"><Clock size={11} aria-hidden /> Queued</span>}
         {m.sender === 'human' && m.status === 'sending' && <span className="inline-flex items-center gap-1"><Clock size={11} aria-hidden /> Sending</span>}
         {m.sender === 'human' && m.status === 'sent' && <span className="inline-flex items-center gap-1"><Check size={11} aria-hidden /> Sent</span>}
+        {!out && typeof m.meta.kind === 'string' && m.meta.kind in REPLY_KIND_LABEL && m.meta.kind !== 'unclear' && <span className="rounded bg-sunken px-1.5 py-0.5 font-medium text-ink-2">{REPLY_KIND_LABEL[m.meta.kind as ReplyKind]}</span>}
         {m.template === 'slot_offer' && typeof m.meta.state === 'string' && <span className="rounded bg-card px-1.5 py-0.5 text-muted">{SLOT_STATE[m.meta.state] ?? m.meta.state}</span>}
       </p>
       {m.status === 'failed' && <div className="mt-2 flex flex-wrap items-center gap-2 rounded-lg bg-card px-2.5 py-2 text-xs text-hot">

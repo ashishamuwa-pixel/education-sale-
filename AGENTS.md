@@ -43,6 +43,9 @@ projects → courses, site visits → counselling sessions, units → batches. W
   engine tables are closed to signed-in roles. Anything the mock produces is flagged `simulated`. Automation never moves a lead a person has taken over.
 - The result webhook fails closed: no secret means 503, a bad or stale signature means 401, and a repeated `event_id` changes nothing.
 
+- A lead's WhatsApp reply is read only by `classifyReply` (`packages/shared/src/replies.ts`: word rules, no AI, Stop always wins) and applied only inside `apply_engine_event`. A Stop sets `leads.opted_out_at`
+  through `private.stop_contact`: no message is queued, claimed or sent, the Timeline plans nothing, `send_human_message` refuses and the engine is told to stop. People mark or clear it only through
+  `set_lead_opt_out` (clearing: managers and admins only, audited by lead name, never by message). Never add a way to message an opted-out lead, and never let a Yes or No move a lead a person booked, admitted or took over.
 - Screens never invent data. Seeded rows say "Sample", anything the mock engine made says "Simulated", and a screen whose step is not built says so plainly.
   A phone number is shown only as the API returns it (whole for the owner, masked otherwise); the screens never fetch or store a raw number elsewhere.
 - A person moving a lead to Counselling booked, Admitted or Lost stops automation (open cycle closed, one `stopped` hand-off queued, `STAGES_THAT_STOP_AUTOMATION`),

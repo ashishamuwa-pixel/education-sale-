@@ -60,7 +60,7 @@ export const inbox = {
     const { claims, userId } = c.get('caller');
     const out = await asCaller(claims, async (tx) => {
       const lead = await tx.query(
-        `select ll.id, ll.customer_name, ll.phone, ll.phone_masked, ll.stage, ll.temperature, ll.owner_id, ll.taken_over_by, ll.is_sample, ll.language,
+        `select ll.id, ll.customer_name, ll.phone, ll.phone_masked, ll.stage, ll.temperature, ll.owner_id, ll.taken_over_by, ll.opted_out_at, ll.is_sample, ll.language,
                 co.name as course_name, o.full_name as owner_name, t.full_name as taken_over_by_name
          from public.lead_list ll left join public.courses co on co.id = ll.course_id left join public.profiles o on o.id = ll.owner_id left join public.profiles t on t.id = ll.taken_over_by
          where ll.id = $1`, [id]).then((r) => r.rows[0]);
@@ -82,11 +82,11 @@ export const inbox = {
     const manager = role === 'admin' || role === 'manager';
     const canTakeOver = lead.taken_over_by === null && (manager || lead.owner_id === userId);
     // Why the box is closed, in the order a person would fix it. Mirrors the rules inside send_human_message.
-    const blocked = lead.taken_over_by === null ? 'not_taken_over' : lead.taken_over_by !== userId && !manager ? 'someone_else' : windowClosesAt === null ? 'window_closed' : null;
+    const blocked = lead.opted_out_at ? 'opted_out' : lead.taken_over_by === null ? 'not_taken_over' : lead.taken_over_by !== userId && !manager ? 'someone_else' : windowClosesAt === null ? 'window_closed' : null;
     return ok(c, {
       lead: {
         id: lead.id, name: lead.customer_name, phone: lead.phone, phoneMasked: lead.phone_masked, stage: lead.stage, temperature: lead.temperature, isSample: lead.is_sample,
-        courseName: lead.course_name, ownerName: lead.owner_name, takenOverBy: lead.taken_over_by, takenOverByName: lead.taken_over_by_name,
+        courseName: lead.course_name, ownerName: lead.owner_name, takenOverBy: lead.taken_over_by, takenOverByName: lead.taken_over_by_name, optedOutAt: lead.opted_out_at,
       },
       messages: out.messages.map((m) => ({
         id: m.id, direction: m.direction, sender: m.sender, senderName: m.sender_name, template: m.template, body: m.body, status: m.status, error: m.error ?? null,

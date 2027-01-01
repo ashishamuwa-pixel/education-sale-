@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 1 January 2027 (education sales automation step 2: the message library).
+Last updated: 1 January 2027 (education sales automation step 3: what a WhatsApp reply does).
 
 ## Deployed (first deployment)
 - **Database:** all 22 migrations in `supabase/migrations` are applied, in order, to the Supabase project (eu-west-1, Postgres 17). It holds no leads yet; the only data is the first admin and the business (see "First admin" below).
@@ -413,6 +413,18 @@ cancels the waiting steps and plans the new stage from that moment (done steps s
 has no email. The first AI call is not in the grid: it keeps following the Automations screen. The lead page has a new **Flow** tab (read only). RLS by business; counsellors see steps only of leads they
 may see; app users cannot write the tables. 25 API tests, 9 shared and 5 admin tests, and a browser check with made-up data (desktop and phone, admin and counsellor).
 Not yet: message words and approval (step 2), WhatsApp replies (step 3), email (step 4), the Tara assistant (step 5), real sending (step 6). Render must leave the free plan before real leads.
+
+## Built and tested (education sales automation, step 3 of 6: what a WhatsApp reply does)
+A lead's WhatsApp reply is now read by fixed word rules (`packages/shared/src/replies.ts`, no AI, same answer every time, English, Hindi and Marathi words; only the lead's own words count):
+**Stop** (always wins) marks the lead "asked not to be contacted" (`leads.opted_out_at`), moves an early-stage lead to Lost, closes the follow-up cycle, fails any queued message, and tells the engine to stop;
+**No** moves the lead to Nurture; **Yes** (or "send details", "fees?") moves it to Interested (Qualified) and tells the owner; an **automatic reply** ("thanks for contacting us, we will get back") is kept in the chat and changes nothing;
+anything **unclear** keeps the rule that was already there (follow-ups stop, a person reads it). A lead a person already booked, admitted or took over keeps its stage (a No or a Yes never moves it), but a Stop is always honoured.
+While the flag is set: the Timeline plans and runs nothing for the lead (a later manual stage change does not restart it), `send_human_message` refuses, and the sender (`claim_messages`) never picks up a message for it.
+A person can also mark a lead "Do not contact" from the lead page (a counsellor on their own leads, a manager or an admin on any); only a manager or an admin can allow contact again, and automatic messages do not restart when they do.
+Screens: a red banner on the lead, the Inbox box says why it is closed, a small chip ("Said yes", "Said no", "Asked to stop", "Automatic reply") on the lead's message, a "What a WhatsApp reply does" card on the Timeline screen, and a new close reason in Follow-ups.
+Migration `20270101000300_reply_rules.sql` (adds the flag and the new view column, wraps `apply_engine_event`, patches `flow_tick`, `send_human_message` and `claim_messages`, adds `set_lead_opt_out`). Audit lines name the lead, never a message.
+17 API tests for replies (events are invented and fed straight to the result rules; nothing is sent), 11 shared tests for the word rules, and a browser check with made-up data. Still simulated: no real reply can arrive until step 6 connects a real WhatsApp provider.
+Not yet: email and the unsubscribe link (step 4), Tara (step 5), real sending (step 6). A "Stop" in the real engine's own words cannot be tested until then; the rules list is short and easy to extend.
 
 ## Built and tested (education sales automation, step 2 of 6: the message library, words only)
 A new **Sales automation > Messages** screen holds the words of the WhatsApp and email steps. Migration `20270101000200_message_library.sql` adds `message_templates` (channel, stage, name that matches a

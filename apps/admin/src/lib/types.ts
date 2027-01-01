@@ -9,7 +9,7 @@ export interface Me {
 }
 export interface Lead {
   id: string; name: string; phone: string; phoneMasked: boolean; email: string | null; language: 'en' | 'hi' | 'mr' | null; source: string;
-  stage: StageId; temperature: Temperature | null; ownerId: string | null; ownerName: string | null; takenOverBy: string | null; takenOverByName: string | null;
+  stage: StageId; temperature: Temperature | null; ownerId: string | null; ownerName: string | null; takenOverBy: string | null; takenOverByName: string | null; optedOutAt?: string | null;
   takenOverAt: string | null; callAttempts: number; lastCallAt: string | null; lastCallOutcome: string | null; lastCallDurationSec: number | null;
   nextStep: string | null; enquiry: { message?: string; course?: string } | null; lastActivityAt: string; isSample: boolean; createdAt: string;
   courseId: string | null; courseName: string | null; courseCode: string | null;
@@ -57,7 +57,7 @@ export interface InboxItem {
   last: { direction: 'in' | 'out'; sender: 'automation' | 'lead' | 'human'; preview: string; template: string | null; status: MessageStatus; at: string };
 }
 export interface InboxList { items: InboxItem[]; total: number; page: number; pageSize: number; counts: { all: number; unread: number; needsReply: number; withPerson: number } }
-export type ComposeBlock = 'not_taken_over' | 'someone_else' | 'window_closed';
+export type ComposeBlock = 'opted_out' | 'not_taken_over' | 'someone_else' | 'window_closed';
 export interface Thread {
   lead: { id: string; name: string; phone: string; phoneMasked: boolean; stage: StageId; temperature: Temperature | null; isSample: boolean; courseName: string | null; ownerName: string | null; takenOverBy: string | null; takenOverByName: string | null };
   messages: Message[];

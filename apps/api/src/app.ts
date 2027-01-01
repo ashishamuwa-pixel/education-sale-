@@ -179,6 +179,7 @@ export function createApp() {
   app.post('/api/v1/todos/:id/cancel', todos.cancel);
   app.post('/api/v1/leads/:id/reveal-phone', leadsRead.revealPhone);
   app.post('/api/v1/leads/:id/takeover', leads.takeOver);
+  app.post('/api/v1/leads/:id/opt-out', leads.optOut);
 
   app.onError((e, c) => {
     if (e instanceof ApiError) return c.json({ success: false, error: { code: e.code, message: e.message, field: e.field } }, e.status);

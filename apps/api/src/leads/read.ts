@@ -20,7 +20,7 @@ const likeEscape = (s: string) => s.replace(/[\\%_]/g, (m) => '\\' + m);
 /** The columns every lead row carries. The phone is whole only for the lead's owner: the view decides, not this code. */
 const LEAD_COLUMNS = `ll.id, ll.customer_name, ll.phone, ll.phone_masked, ll.email, ll.language, ll.source, ll.stage, ll.temperature,
   ll.owner_id, ll.taken_over_by, ll.taken_over_at, ll.call_attempts, ll.last_call_at, ll.last_call_outcome, ll.last_call_duration_sec,
-  ll.next_step, ll.enquiry, ll.last_activity_at, ll.is_sample, ll.created_at, ll.course_id,
+  ll.next_step, ll.enquiry, ll.last_activity_at, ll.is_sample, ll.created_at, ll.course_id, ll.opted_out_at,
   c.name as course_name, c.code as course_code, o.full_name as owner_name, t.full_name as taken_over_by_name`;
 const LEAD_JOINS = `from public.lead_list ll
   left join public.courses c on c.id = ll.course_id
@@ -32,7 +32,7 @@ const shapeLead = (r: Record<string, any>) => ({
   stage: r.stage, temperature: r.temperature, ownerId: r.owner_id, ownerName: r.owner_name, takenOverBy: r.taken_over_by, takenOverByName: r.taken_over_by_name,
   takenOverAt: r.taken_over_at, callAttempts: r.call_attempts, lastCallAt: r.last_call_at, lastCallOutcome: r.last_call_outcome,
   lastCallDurationSec: r.last_call_duration_sec, nextStep: r.next_step, enquiry: r.enquiry, lastActivityAt: r.last_activity_at,
-  isSample: r.is_sample, createdAt: r.created_at, courseId: r.course_id, courseName: r.course_name, courseCode: r.course_code,
+  isSample: r.is_sample, createdAt: r.created_at, courseId: r.course_id, courseName: r.course_name, courseCode: r.course_code, optedOutAt: r.opted_out_at,
 });
 
 type Filter = z.infer<typeof query>;

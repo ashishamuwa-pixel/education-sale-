@@ -219,7 +219,8 @@ function ThreadPane({ leadId, onChanged }: { leadId: string; onChanged: () => vo
           {text.length > 900 && <span className="ml-2 tabular-nums">{text.length}/{MAX}</span>}
         </p>
         {compose.outsideHours && compose.hours && <p className="mt-1 text-xs text-warm">It is outside calling hours ({compose.hours.start} to {compose.hours.end}). Your message will still be sent.</p>}
-      </> : compose.blockedBy === 'not_taken_over' ? <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-sunken/70 px-4 py-3">
+      </> : compose.blockedBy === 'opted_out' ? <p className="rounded-xl bg-hot-soft px-4 py-3 text-sm text-hot"><strong>Do not contact.</strong> {lead.name} asked to stop, so nothing can be sent from here. A manager or an admin can allow contact again from the lead&apos;s page.</p>
+      : compose.blockedBy === 'not_taken_over' ? <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-sunken/70 px-4 py-3">
         <p className="text-sm text-muted">Automation is still in charge of this chat.{compose.canTakeOver ? ' Take over to reply yourself.' : ' Only the lead\'s owner or a manager can take it over.'}</p>
         {compose.canTakeOver && <Button variant="primary" onClick={() => setConfirm(true)}><Hand size={16} aria-hidden /> Take over to reply</Button>}
       </div>

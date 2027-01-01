@@ -12,6 +12,7 @@ import { useMe } from './shell';
 import { MessageBubble } from './message-bubble';
 import { DayDots } from './day-dots';
 import { BookModal } from './session-dialogs';
+import { DoNotContactButton, OptedOutBanner } from './contact-permission';
 import { BOOKED_VIA, SessionActions, StateChip, stateOf, useCanAct } from './session-actions';
 import { AssignModal, DeleteLeadModal, EditLeadModal, MergeModal } from './lead-dialogs';
 import { TodosCard } from './todo-parts';
@@ -55,7 +56,7 @@ export function LeadProfileScreen({ id }: { id: string }) {
   const flow = data.flow ?? { on: false, steps: [] };
   const readOnly = !!merged;                                                  // a merged lead is only for looking at: nothing on it can be changed
   const mine = lead.ownerId === me.id && !readOnly;
-  const canTakeOver = !readOnly && !lead.takenOverBy && (me.role !== 'counsellor' || mine);
+  const canTakeOver = !readOnly && !lead.takenOverBy && !lead.optedOutAt && (me.role !== 'counsellor' || mine);
   const canReveal = !readOnly && lead.phoneMasked && me.role !== 'counsellor';
   const phone = revealed ?? lead.phone;
   const isManager = me.role !== 'counsellor';
@@ -107,6 +108,7 @@ export function LeadProfileScreen({ id }: { id: string }) {
             {isLead && <Button variant="danger" onClick={() => setDeleting(true)}><Trash2 size={16} /> Delete lead</Button>}
             {canEdit && <Button onClick={() => setEditing(true)}><Pencil size={16} /> Edit details</Button>}
             {canTakeOver && <Button variant="primary" onClick={() => setConfirmTakeover(true)}><Hand size={16} /> Take over</Button>}
+            {!readOnly && !lead.optedOutAt && (isLead || mine) && <DoNotContactButton leadId={lead.id} name={lead.name} onChanged={(m) => { setNotice(m); load(); }} onError={setActionError} />}
           </div>
           <p className="text-xs text-muted">Owner: <span className="font-medium text-ink">{lead.ownerName ?? 'Unassigned'}</span></p>
         </div>
@@ -116,6 +118,7 @@ export function LeadProfileScreen({ id }: { id: string }) {
         <span className="min-w-0 flex-1">Merged into <Link href={`/leads/${merged.intoId}`} className="font-medium text-brand hover:underline">{merged.intoName}</Link>{merged.mergedByName ? ` by ${merged.mergedByName}` : ''} on {fmtDate(merged.mergedAt)}. This is a read-only copy of the lead's history: nothing here can be changed, and its automatic calls and messages have stopped.</span>
         <UndoMerge leadId={lead.id} name={lead.name} onUndone={() => { setNotice('Merge undone. The lead is back in the lists. Its automatic calls and messages stay stopped.'); router.replace(`/leads/${lead.id}`); load(); }} onError={setActionError} />
       </div>}
+      {lead.optedOutAt && <OptedOutBanner leadId={lead.id} name={lead.name} since={lead.optedOutAt} canClear={isLead} onChanged={(m) => { setNotice(m); load(); }} onError={setActionError} />}
       {lead.takenOverBy && <div className="mt-4 flex items-center gap-2 rounded-xl bg-violet-soft px-4 py-3 text-sm text-violet">
         <Hand size={16} aria-hidden /><span><strong>{lead.takenOverByName ?? 'A person'}</strong> took over{lead.takenOverAt ? ` ${ago(lead.takenOverAt)}` : ''}. Automatic calls and WhatsApp messages to this lead have stopped.</span></div>}
       {notice && <p role="status" className="mt-4 rounded-xl bg-good-soft px-4 py-3 text-sm text-good">{notice}</p>}
@@ -201,7 +204,7 @@ function SessionsCard({ sessions, lead, onChanged, readOnly }: { sessions: Sessi
   </Card>;
 }
 
-const CLOSE_LABEL: Record<string, string> = { booked: 'Closed: counselling booked', replied: 'Closed: the lead replied', silent: 'Closed: no reply after Day 21', taken_over: 'Closed: a person took over', stage_changed: 'Closed: a person moved the lead' };
+const CLOSE_LABEL: Record<string, string> = { booked: 'Closed: counselling booked', replied: 'Closed: the lead replied', silent: 'Closed: no reply after Day 21', taken_over: 'Closed: a person took over', stage_changed: 'Closed: a person moved the lead', opted_out: 'Closed: asked not to be contacted' };
 function CycleCard({ cycle }: { cycle: Cycle | null }) {
   return <Card className="p-5"><h2 className="mb-3 font-semibold">Follow-up cycle</h2>
     {!cycle ? <p className="text-sm text-muted">The cycle starts after the first WhatsApp messages go out.</p> : <>

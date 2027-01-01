@@ -1,4 +1,4 @@
-import { engineEvent, interpretReply, scoreCall, type EngineEvent } from '@crm/shared';
+import { classifyReply, engineEvent, interpretReply, scoreCall, type EngineEvent } from '@crm/shared';
 import { asService } from '../db';
 import { env } from '../env';
 import type { IngestResult, WebhookReply, WebhookRequest } from './types';
@@ -18,7 +18,7 @@ export async function ingestEvent(ev: EngineEvent): Promise<IngestResult> {
     const s = scoreCall(ev.status, ev.outcome);
     derived.temperature = s.temperature; derived.move_to = s.moveTo;
   }
-  if (ev.type === 'message.received') derived.reply_intent = interpretReply(ev.text);
+  if (ev.type === 'message.received') { derived.reply_intent = interpretReply(ev.text); derived.reply_kind = classifyReply(ev.text); }
 
   try {
     const res = await asService((tx) => tx.query<{ r: IngestResult }>('select public.apply_engine_event($1, $2::jsonb) as r', [rec.id, JSON.stringify(derived)])).then((r) => r.rows[0]!.r);

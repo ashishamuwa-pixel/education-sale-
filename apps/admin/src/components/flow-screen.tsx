@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pencil, Plus, Power } from 'lucide-react';
 import { FLOW_CHANNELS, FLOW_CHANNEL_LABEL, FLOW_STAGES, FLOW_STAGE_HINT, FLOW_STAGE_LABEL, FLOW_LIMITS, checkFlowSteps, describeStep, diffSteps, sortSteps, type FlowChannel, type FlowStage, type FlowStep } from '@crm/shared/flow';
+import { REPLY_KINDS, REPLY_KIND_LABEL, REPLY_KIND_RESULT } from '@crm/shared/replies';
 import { api } from '@/lib/api';
 import { cell, countByChannel, daysOf, sameSteps, withoutStep } from '@/lib/flow';
 import { fmtDateTime } from '@/lib/format';
@@ -18,6 +19,7 @@ const RULES: { title: string; body: string }[] = [
   { title: 'Calling hours', body: 'WhatsApp and call steps wait for the calling hours. If a step falls outside them it is held until the hours open. Email is not held.' },
   { title: 'A new stage starts a new plan', body: 'When a lead moves to another stage, the steps still waiting from the old stage are cancelled and the new stage\'s steps start from that moment. Steps already done stay in the lead\'s history.' },
   { title: 'A person stops it', body: 'If someone takes over a lead, or the lead is closed, moved to Nurture, merged or deleted, nothing more goes out for it.' },
+  { title: 'Do not contact', body: 'A lead who replied Stop, or who a person marked do not contact, gets nothing more: no message, no call, no email. Only a manager or an admin can allow contact again.' },
 ];
 
 export function FlowScreen() {
@@ -130,9 +132,17 @@ export function FlowScreen() {
       <Button variant="primary" onClick={() => setConfirmSave(true)} disabled={!changed || !!wrong || busy}>Save timeline</Button>
     </div>}
 
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
       {RULES.map((r) => <Card key={r.title} className="p-4"><p className="text-sm font-semibold">{r.title}</p><p className="mt-1 text-sm text-muted">{r.body}</p></Card>)}
     </div>
+
+    <Card className="p-5">
+      <h2 className="font-semibold">What a WhatsApp reply does</h2>
+      <p className="mt-1 text-sm text-muted">Every reply is read by fixed word rules, the same way every time, and only the lead&apos;s own words count. Stop always wins. These rules are not editable.</p>
+      <dl className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+        {REPLY_KINDS.map((k) => <div key={k} className="rounded-xl bg-sunken px-4 py-3"><dt className="text-sm font-semibold">{REPLY_KIND_LABEL[k]}</dt><dd className="mt-1 text-sm text-muted">{REPLY_KIND_RESULT[k]}</dd></div>)}
+      </dl>
+    </Card>
 
     {confirmSave && <Modal title="Save the new timeline?" onClose={() => setConfirmSave(false)} footer={<>
       <Button onClick={() => setConfirmSave(false)} disabled={busy}>Go back</Button><Button variant="primary" onClick={save} disabled={busy}>{busy ? 'Saving…' : 'Save'}</Button></>}>
