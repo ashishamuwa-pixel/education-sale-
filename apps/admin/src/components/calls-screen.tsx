@@ -4,18 +4,21 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, ChevronDown, FileUp, PhoneCall, Search, SearchX } from 'lucide-react';
 import { api } from '@/lib/api';
 import { CALL_STATUS_LABEL, OUTCOME_LABEL, fmtDateTime, fmtDuration, languageLabel } from '@/lib/format';
+import { percentText } from '@/lib/home';
 import type { CallRow, CallsList } from '@/lib/types';
+import { FILTER_SEARCH, FILTER_SELECT, FilterChips } from './filter-ui';
 import { ImportCallsModal } from './call-import';
 import { CallRequests } from './call-requests';
 import { useMe } from './shell';
 import { Transcript } from './transcript';
 import { Button, Card, cx, EmptyState, ErrorState, SampleBadge, SimulatedBadge, Skeleton, TempChip } from './ui';
 
-const SELECT = 'h-10 rounded-xl border border-line bg-card px-3 text-sm text-ink outline-none focus:border-brand';
+const SELECT = FILTER_SELECT;
+const PERIOD_LABEL: Record<string, string> = { '1': 'Last 24 hours', '7': 'Last 7 days', '30': 'Last 30 days' };
 const EMPTY = { q: '', status: '', outcome: '', temperature: '', days: '30' };
 
 function Tile({ label, value, note }: { label: string; value: string; note?: string }) {
-  return <Card className="px-5 py-4"><p className="text-xs font-medium text-muted">{label}</p><p className="mt-1 text-2xl font-semibold tabular-nums">{value}</p>{note && <p className="mt-0.5 text-xs text-faint">{note}</p>}</Card>;
+  return <Card className="px-4 py-3.5"><p className="text-[13px] text-muted">{label}</p><p className="mt-1.5 text-[1.75rem] font-semibold leading-none tracking-tight tabular-nums">{value}</p><p className="mt-1.5 min-h-4 text-xs text-muted">{note}</p></Card>;
 }
 const statusChip = (s: CallRow['status']) => <span className={cx('whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium', s === 'answered' ? 'bg-good-soft text-good' : s === 'failed' ? 'bg-hot-soft text-hot' : 'bg-sunken text-muted')}>{CALL_STATUS_LABEL[s] ?? s}</span>;
 
@@ -59,7 +62,7 @@ export function CallsScreen() {
     <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Totals for the calls shown">
       {s ? <>
         <Tile label="Calls" value={String(s.calls)} note={`${s.leads} ${s.leads === 1 ? 'lead' : 'leads'}`} />
-        <Tile label="Answered" value={String(s.answered)} note={s.calls ? `${Math.round((s.answered / s.calls) * 100)}% of calls` : undefined} />
+        <Tile label="Answered" value={String(s.answered)} note={s.calls ? `${percentText(s.answered, s.calls)} of calls` : undefined} />
         <Tile label="Average length" value={s.answered ? fmtDuration(s.avgDurationSec) : '—'} note="Answered calls only" />
         <Tile label="Hot" value={String(s.hot)} note="Calls scored Hot" />
       </> : Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-24" />)}
@@ -70,13 +73,20 @@ export function CallsScreen() {
       <div className="flex flex-wrap items-center gap-2 border-b border-line p-3">
         <label className="relative min-w-52 flex-1"><span className="sr-only">Search by lead name</span>
           <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-faint" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by lead name" maxLength={80} className="h-10 w-full rounded-xl border border-line bg-card pl-9 pr-3 text-sm outline-none focus:border-brand" /></label>
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by lead name" maxLength={80} className={FILTER_SEARCH} /></label>
         <select aria-label="Status" className={SELECT} value={f.status} onChange={(e) => change({ status: e.target.value })}><option value="">Any status</option><option value="answered">Answered</option><option value="not_answered">Not answered</option><option value="failed">Failed</option></select>
         <select aria-label="Outcome" className={SELECT} value={f.outcome} onChange={(e) => change({ outcome: e.target.value })}><option value="">Any outcome</option>{Object.entries(OUTCOME_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
         <select aria-label="Temperature" className={SELECT} value={f.temperature} onChange={(e) => change({ temperature: e.target.value })}><option value="">Any temperature</option><option value="hot">Hot</option><option value="warm">Warm</option><option value="cool">Cool</option></select>
         <select aria-label="Period" className={SELECT} value={f.days} onChange={(e) => change({ days: e.target.value })}><option value="1">Last 24 hours</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="0">All time</option></select>
-        {filtered && <Button variant="ghost" size="sm" onClick={clear}>Clear filters</Button>}
       </div>
+      <FilterChips chips={[
+          ...(f.q ? [{ key: 'q', label: `Search: “${f.q.length > 24 ? f.q.slice(0, 24) + '…' : f.q}”` }] : []),
+          ...(f.status ? [{ key: 'status', label: `Status: ${CALL_STATUS_LABEL[f.status] ?? f.status}` }] : []),
+          ...(f.outcome ? [{ key: 'outcome', label: `Outcome: ${OUTCOME_LABEL[f.outcome] ?? f.outcome}` }] : []),
+          ...(f.temperature ? [{ key: 'temperature', label: `Temperature: ${f.temperature[0]!.toUpperCase()}${f.temperature.slice(1)}` }] : []),
+          ...(f.days !== '30' ? [{ key: 'days', label: `Period: ${PERIOD_LABEL[f.days] ?? 'All time'}` }] : []),
+        ]}
+        onRemove={(k) => { if (k === 'q') { setQ(''); change({ q: '' }); } else change({ [k]: k === 'days' ? '30' : '' } as Partial<typeof EMPTY>); }} onClear={clear} />
 
       {error ? <div className="p-4"><ErrorState message={error} onRetry={load} /></div>
         : !data ? <div className="space-y-3 p-4">{Array.from({ length: 5 }, (_, i) => <Skeleton key={i} className="h-14" />)}</div>
@@ -84,12 +94,14 @@ export function CallsScreen() {
           ? <EmptyState icon={<SearchX size={22} />} title="No calls match these filters" action={<Button onClick={clear}>Clear filters</Button>}>Try a different period or remove a filter.</EmptyState>
           : <EmptyState icon={<PhoneCall size={22} />} title="No calls yet">The first call goes out about 2 minutes after a lead arrives, between 9 AM and 8 PM.</EmptyState>)
         : <>
+          <div className="hidden grid-cols-[minmax(0,2.2fr)_repeat(4,minmax(0,1fr))_auto] gap-x-4 border-b border-line bg-sunken/50 px-4 py-2 text-xs text-muted md:grid" aria-hidden>
+            <span>Lead</span><span>Status</span><span>Outcome</span><span>Temperature</span><span>When</span><span className="w-[18px]" /></div>
           <ul className="divide-y divide-line">
             {data.items.map((c) => {
               const isOpen = open === c.id;
               return <li key={c.id}>
                 <button onClick={() => setOpen(isOpen ? null : c.id)} aria-expanded={isOpen}
-                  className="grid w-full grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 px-4 py-3.5 text-left transition hover:bg-brand-soft/30 md:grid-cols-[minmax(0,2.2fr)_repeat(4,minmax(0,1fr))_auto]">
+                  className="grid w-full grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 px-4 py-3 text-left transition hover:bg-sunken/60 md:grid-cols-[minmax(0,2.2fr)_repeat(4,minmax(0,1fr))_auto]">
                   <span className="min-w-0 leading-tight"><span className="flex items-center gap-2"><span className="truncate text-sm font-medium">{c.leadName}</span>{c.leadIsSample && <SampleBadge label="Sample" />}</span>
                     <span className="mt-0.5 block truncate text-xs text-muted">{c.courseName ?? 'No course'} · Call {c.attempt}{c.language ? ` · ${languageLabel(c.language)}` : ''}</span></span>
                   <span className="hidden md:block">{statusChip(c.status)}</span>

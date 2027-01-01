@@ -7,7 +7,7 @@ import { api } from '@/lib/api';
 import { emailSendingState, sendingState, type SendingData, type TemplateLinkRow } from '@/lib/sending';
 import { Button, Card, cx, ErrorState, Modal, Skeleton } from './ui';
 
-const INPUT = 'h-10 rounded-xl border border-line bg-card px-3 text-sm text-ink outline-none focus:border-brand';
+const INPUT = 'h-9 rounded-lg border border-line-2/70 bg-card px-2.5 text-sm text-ink shadow-sm focus:border-brand';
 type Ask = { kind: 'on' } | { kind: 'off' } | { kind: 'email-on' } | { kind: 'email-off' } | { kind: 'remove'; id: string; label: string; channel: 'whatsapp' | 'email' } | null;
 
 function LinkRow({ t, onSave, busy }: { t: TemplateLinkRow; onSave: (id: string, name: string, status: string) => void; busy: boolean }) {

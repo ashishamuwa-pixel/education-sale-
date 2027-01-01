@@ -8,10 +8,11 @@ import { ago } from '@/lib/format';
 import { countByStatus, filterMessages, snippet, type MessageFilter } from '@/lib/messages';
 import type { MessagesData } from '@/lib/types';
 import { MessageEditor, StatusChip } from './message-editor';
+import { FILTER_SELECT } from './filter-ui';
 import { useMe } from './shell';
 import { Button, Card, cx, EmptyState, ErrorState, SampleBadge, Skeleton } from './ui';
 
-const SELECT = 'h-10 min-w-[calc(50%-0.25rem)] flex-1 rounded-xl border border-line bg-card px-3 text-sm text-ink outline-none focus:border-brand sm:min-w-0 sm:flex-none';
+const SELECT = FILTER_SELECT;
 
 export function MessagesScreen() {
   const me = useMe();

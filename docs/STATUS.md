@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 1 January 2027 (admin redesign, phase 3 of 5: Leads, Pipeline, Follow-ups and the lead profile).
+Last updated: 1 January 2027 (admin redesign, phase 4 of 5: AI Calls, Counselling, Inbox and the sales automation screens).
 
 ## Deployed (first deployment)
 - **Database:** all 22 migrations in `supabase/migrations` are applied, in order, to the Supabase project (eu-west-1, Postgres 17). It holds no leads yet; the only data is the first admin and the business (see "First admin" below).
@@ -413,6 +413,11 @@ cancels the waiting steps and plans the new stage from that moment (done steps s
 has no email. The first AI call is not in the grid: it keeps following the Automations screen. The lead page has a new **Flow** tab (read only). RLS by business; counsellors see steps only of leads they
 may see; app users cannot write the tables. 25 API tests, 9 shared and 5 admin tests, and a browser check with made-up data (desktop and phone, admin and counsellor).
 Not yet: message words and approval (step 2), WhatsApp replies (step 3), email (step 4), the Tara assistant (step 5), real sending (step 6). Render must leave the free plan before real leads.
+
+## Built and tested (admin redesign, phase 4 of 5: AI Calls, Counselling, Inbox and the sales automation screens)
+Look and feel only: no backend, database or permission change; every label, filter and action is kept.
+**AI Calls**: the same filter bar and removable filter chips as Leads; four compact totals (the answer rate now uses the shared percentage rule, so a small share never shows as 0%); a header row over the list; the **transcript reads as a conversation** (the AI on the left in the brand tint, the other speaker on the right; the words are shown exactly as kept). **Counselling**: the same filters and chips; three totals from the tab counts (Today, Upcoming, Needs an outcome); the time of each session in its own block; clearer day headings. **Inbox**: calmer conversation list with an accent on the open chat, quieter filter pills, message labels no longer in capitals. **Timeline, Messages, Tara, Sending**: the same field style as everywhere (they were already consistent in the new palette and were checked in both themes).
+Checked: typecheck, admin 152 tests, production build, and a browser pass as admin and as counsellor (a counsellor sees only their own calls and no Counsellor filter or Bolify import), desktop and phone, dark and light: chips, expanded call, Inbox thread, no sideways scroll, no console errors. No new unit tests this phase: the changes are styling and the chip wording is built inline on each screen. Screenshots used a local database with made-up calls, sessions and messages flagged simulated.
 
 ## Built and tested (admin redesign, phase 3 of 5: Leads, Pipeline, Follow-ups and the lead profile)
 Look and feel only: no backend, database or permission change; every filter, column, label and action is kept.

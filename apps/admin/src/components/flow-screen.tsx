@@ -11,7 +11,7 @@ import { StepChip } from './flow-parts';
 import { useReloadMe } from './shell';
 import { Button, Card, cx, ErrorState, Modal, SimulatedBadge, Skeleton } from './ui';
 
-const FIELD = 'h-10 w-full rounded-xl border border-line bg-card px-3 text-sm text-ink outline-none focus:border-brand';
+const FIELD = 'h-9 w-full rounded-lg border border-line-2/70 bg-card px-2.5 text-sm text-ink shadow-sm focus:border-brand';
 const LABEL = 'mb-1 block text-xs font-medium text-muted';
 
 const RULES: { title: string; body: string }[] = [

@@ -14,7 +14,7 @@ export function MessageBubble({ m, onRetry, retrying }: { m: Message; onRetry?: 
   return <li className={cx('flex', out ? 'justify-end' : 'justify-start')}>
     <div className={cx('max-w-[85%] rounded-2xl px-4 py-2.5 text-sm', out ? (m.sender === 'human' ? 'rounded-br-md bg-brand text-on-brand' : 'rounded-br-md bg-brand-soft') : 'rounded-bl-md border border-line bg-card',
       m.status === 'failed' && 'ring-2 ring-hot/40')}>
-      {(who || m.template) && <p className={cx('mb-1 text-[11px] font-medium uppercase tracking-wide', m.sender === 'human' ? 'text-on-brand/80' : 'text-brand')}>
+      {(who || m.template) && <p className={cx('mb-1 text-[11px] font-semibold', m.sender === 'human' ? 'text-on-brand/80' : 'text-brand')}>
         {who}{who && m.template && ' · '}{m.template && (TEMPLATE_LABEL[m.template] ?? m.template)}</p>}
       <p className="whitespace-pre-wrap break-words">{m.body}</p>
       <p className={cx('mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px]', m.sender === 'human' ? 'text-on-brand/80' : 'text-faint')}>

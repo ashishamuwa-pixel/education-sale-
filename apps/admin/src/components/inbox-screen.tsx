@@ -6,6 +6,7 @@ import { ChevronLeft, ChevronRight, Hand, Inbox, MessageCircle, Search, SearchX,
 import { api, ApiFailure } from '@/lib/api';
 import { TEMPLATE_LABEL, ago, fmtDate, fmtDateTime } from '@/lib/format';
 import type { InboxItem, InboxList, InboxTab, Message, Thread } from '@/lib/types';
+import { FILTER_SEARCH } from './filter-ui';
 import { MessageBubble } from './message-bubble';
 import { Avatar, Button, Card, cx, EmptyState, ErrorNote, ErrorState, Modal, SampleBadge, Skeleton, StageChip } from './ui';
 
@@ -63,11 +64,11 @@ export function InboxScreen() {
         <div className="space-y-2 border-b border-line p-3">
           <label className="relative block"><span className="sr-only">Search conversations by name</span>
             <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-faint" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name" maxLength={80} className="h-10 w-full rounded-xl border border-line bg-card pl-9 pr-3 text-sm outline-none focus:border-brand" /></label>
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name" maxLength={80} className={FILTER_SEARCH} /></label>
           <div role="tablist" aria-label="Conversations" className="flex gap-1 overflow-x-auto">
             {TABS.map((t) => <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => { setTab(t.id); setPage(1); }}
-              className={cx('whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition', tab === t.id ? 'bg-brand text-on-brand' : 'text-muted hover:bg-brand-soft')}>
-              {t.label}{list && <span className={cx('ml-1.5 tabular-nums', tab === t.id ? 'text-on-brand/80' : 'text-faint')}>{list.counts[t.count]}</span>}</button>)}
+              className={cx('whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition', tab === t.id ? 'bg-brand-soft text-brand' : 'text-muted hover:bg-sunken')}>
+              {t.label}{list && <span className={cx('ml-1.5 tabular-nums', tab === t.id ? 'text-brand' : 'text-faint')}>{list.counts[t.count]}</span>}</button>)}
           </div>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto">
@@ -78,7 +79,7 @@ export function InboxScreen() {
               : <EmptyState icon={<Inbox size={22} />} title="No conversations yet">A conversation appears here once a lead has been messaged or has written to you.</EmptyState>)
             : <ul>{list.items.map((i) => <li key={i.leadId}>
               <button onClick={() => open(i.leadId)} aria-current={selected === i.leadId} aria-label={`${i.name}${i.unread ? `, ${i.unread} unread` : ''}`}
-                className={cx('flex w-full items-start gap-3 border-b border-line/60 px-4 py-3 text-left transition hover:bg-brand-soft/40', selected === i.leadId && 'bg-brand-soft/60')}>
+                className={cx('flex w-full items-start gap-3 border-b border-l-2 border-b-line/60 px-4 py-3 text-left transition hover:bg-sunken/60', selected === i.leadId ? 'border-l-brand bg-sunken' : 'border-l-transparent')}>
                 <Avatar name={i.name} size={36} />
                 <span className="min-w-0 flex-1 leading-tight">
                   <span className="flex items-center gap-2"><span className={cx('truncate text-sm', i.unread ? 'font-semibold' : 'font-medium')}>{i.name}</span>
