@@ -34,6 +34,18 @@ The server keeps its rate limit in memory, so run exactly one copy.
    `npm run add-person` is the command-line alternative; it needs a shell with that key, which the free plan does not have.
 7. **Check.** Open the admin app, sign in, and look at Home. Nothing real is called or sent: `ENGINE_MODE` and `WHATSAPP_MODE` stay `mock`, and `DEV_LOGIN` stays `0`.
 
+## Real WhatsApp to your own test numbers (step 6a)
+Nothing here is needed for the app to work; everything stays simulated until you do all of it. Never paste a key into chat: type it into Render (Environment).
+1. In Meta (developers.facebook.com) make a Business app with the WhatsApp product, and add your business phone number. Note the **Phone number ID** (digits, not the phone number).
+2. Create a **System User** token with the `whatsapp_business_messaging` permission (permanent). Copy the app's **App secret** (Settings, Basic).
+3. In Render, Environment: set `WHATSAPP_API_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET`, and a `WHATSAPP_VERIFY_TOKEN` you make up (16+ characters).
+4. In Meta, WhatsApp, Configuration, Webhook: the address is your API address plus `/api/v1/hooks/whatsapp`, the verify token is the one you made up, and subscribe to `messages`.
+5. In Meta, create a template for each approved WhatsApp message on the Messages screen, with the **same words**. Use `{{1}}` for the first name and `{{2}}` for the course, and nothing else. Approval can take days.
+6. On the **Sending** screen (admin): add your own numbers, link each template (its Meta name and status), then switch Sending on.
+7. Last, set `WHATSAPP_MODE=live` in Render. Until then the Sending screen says the server is in mock mode and no test message leaves.
+8. Press **Send a test message** next to your number. It uses Meta's own `hello_world` template. To try the Timeline, make a lead with your own number, with Sending on and a linked, Meta-approved template.
+Switch Sending off at any time to make everything simulated again. Render must leave the free plan before real leads.
+
 ## Settings the server reads
 
 Listed with their meaning in `.env.example`. `render.yaml` sets the ones above. Optional: `SUPABASE_JWT_SECRET` (only if the project signs tokens with the older shared secret; the first real sign-in shows which kind it is,

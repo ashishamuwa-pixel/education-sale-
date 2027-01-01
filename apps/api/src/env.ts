@@ -39,7 +39,14 @@ const schema = z.object({
   ENGINE_WEBHOOK_SECRET: z.string().min(32).optional(),
   /** "mock" pretends to send what a person writes (nothing real is sent). "live" uses the real WhatsApp provider once its adapter is wired. */
   WHATSAPP_MODE: z.enum(['mock', 'live']).default('mock'),
-  WHATSAPP_API_TOKEN: z.string().min(1).optional(),
+  /** Meta WhatsApp Cloud API. SERVER ONLY: none of these may reach the browser, a log or a chat. The token is a permanent System User token; the number id is the "Phone number ID" (not the phone number). */
+  WHATSAPP_API_TOKEN: z.string().min(1).optional().or(z.literal('').transform(() => undefined)),
+  WHATSAPP_PHONE_NUMBER_ID: z.string().regex(/^[0-9]{5,30}$/, 'WHATSAPP_PHONE_NUMBER_ID is the number id from Meta (digits only)').optional().or(z.literal('').transform(() => undefined)),
+  /** The app secret of the Meta app: checks that a webhook call really comes from Meta (X-Hub-Signature-256). Without it the WhatsApp webhook refuses everything. */
+  WHATSAPP_APP_SECRET: z.string().min(16).optional().or(z.literal('').transform(() => undefined)),
+  /** A text you make up (16+ characters) and type into Meta when you set up the webhook, so Meta can prove to us it is the one asking. */
+  WHATSAPP_VERIFY_TOKEN: z.string().min(16).optional().or(z.literal('').transform(() => undefined)),
+  WHATSAPP_API_VERSION: z.string().regex(/^v[0-9]{1,2}\.[0-9]$/, 'For example v21.0').default('v21.0').or(z.literal('').transform(() => 'v21.0')),
   ENGINE_BASE_URL: z.string().url().optional(),
   ENGINE_API_KEY: z.string().min(1).optional(),
   /** Signs the unsubscribe link in every email (HMAC-SHA256). 32+ characters. SERVER ONLY. Without it the unsubscribe page answers "not set up". Change it and every old link stops working. */

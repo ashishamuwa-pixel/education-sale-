@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 1 January 2027 (education sales automation step 5: the Tara assistant).
+Last updated: 1 January 2027 (education sales automation step 6a: real WhatsApp to test numbers only).
 
 ## Deployed (first deployment)
 - **Database:** all 22 migrations in `supabase/migrations` are applied, in order, to the Supabase project (eu-west-1, Postgres 17). It holds no leads yet; the only data is the first admin and the business (see "First admin" below).
@@ -413,6 +413,15 @@ cancels the waiting steps and plans the new stage from that moment (done steps s
 has no email. The first AI call is not in the grid: it keeps following the Automations screen. The lead page has a new **Flow** tab (read only). RLS by business; counsellors see steps only of leads they
 may see; app users cannot write the tables. 25 API tests, 9 shared and 5 admin tests, and a browser check with made-up data (desktop and phone, admin and counsellor).
 Not yet: message words and approval (step 2), WhatsApp replies (step 3), email (step 4), the Tara assistant (step 5), real sending (step 6). Render must leave the free plan before real leads.
+
+## Built and tested (education sales automation, step 6a of 6: real WhatsApp, to test numbers only)
+A new admin-only **Sales automation > Sending** screen, and the Meta WhatsApp Cloud API connection behind it. **Nothing real has been sent by anyone: the tests use a fake provider and a fake network, and the sandbox cannot reach Meta.** The first real message is yours to send (see `docs/DEPLOY.md`, "Real WhatsApp to your own test numbers").
+**The gate** (decided in the database, `private.sending_open` and `claim_messages`): a message really leaves only if the server is `WHATSAPP_MODE=live`, the admin switched Sending on, the lead's number is on the admin's test list (up to 10, shown masked, never in an audit line), the daily cap (default 20, 1 to 200) is not used up and the lead has not opted out. Everything else is answered by the mock as **simulated**, even in live mode. The real adapter also refuses any message the database did not clear. Switching on needs at least one number, and removing the last number switches it off.
+**What goes out:** a person's free-text message (inside WhatsApp's 24-hour window, as before) and Timeline WhatsApp steps. A Timeline step is real only for a listed lead, with an APPROVED library message linked (Sending screen) to a template Meta approved, at the version that was linked; otherwise it stays simulated and the step says why. Template variables are fixed: `{{1}}` first name, `{{2}}` course. The words at Meta must match the library message (nothing checks this, so check it by eye). The admin's "Send a test message" uses Meta's `hello_world` template to a listed number and counts against the cap; in mock mode it sends nothing and says so.
+**What comes back** (`POST /api/v1/hooks/whatsapp`, GET for Meta's address check; signed with the app secret, fail closed): a lead's text or button reply goes through the same result path as every other event (so Yes/No/Stop rules apply and Stop wins; the same message id is applied once); delivery updates (sent, delivered, read, failed) are stored on the message and never move backwards; a failure marks the message failed with Meta's error code only.
+Settings: `WHATSAPP_API_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` (Render, never chat), optional `WHATSAPP_API_VERSION`. Migration `20270101000600_real_sending.sql`. 25 new API tests (gate, cap, list, audit lines, closed tables, the adapter with a fake network, Timeline steps, the webhook) and 3 admin tests; browser-checked with made-up data and a stand-in for Meta (desktop and phone, admin and counsellor).
+Known limits: Meta has no "send once" key, so a crash between Meta accepting a message and the CRM writing that down could send that one message twice to a test number. Delivery state is stored but not yet shown on the conversation screens. Email is step 6b.
+Not yet: real email (6b), videos and carousels. Render must leave the free plan before real leads.
 
 ## Built and tested (education sales automation, step 5 of 6: the Tara assistant)
 A new **Sales automation > Tara** screen (every role). Four ready-made questions work with no AI (leads by stage, hot leads, leads with no owner, who asked not to be contacted: counts come from the same list the person may open, each lead is a link).

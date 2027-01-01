@@ -5,7 +5,8 @@ describe('the sidebar', () => {
   it('shows Team only to admins and managers, and every other entry to everyone', () => {
     const team = NAV.find((n) => n.href === '/team')!;
     expect(team.built).toBe(true); expect(team.roles).toEqual(['admin', 'manager']);
-    expect(NAV.filter((n) => n.href !== '/team' && n.roles)).toEqual([]);
+    expect(NAV.filter((n) => n.href !== '/team' && n.href !== '/sending' && n.roles)).toEqual([]);
+    expect(NAV.find((n) => n.href === '/sending')).toMatchObject({ group: 'Sales automation', label: 'Sending', built: true, roles: ['admin'] });
   });
 
   it('has the Timeline under its own heading, open to every role, and no two entries share an address', () => {

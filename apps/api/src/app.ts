@@ -6,7 +6,8 @@ import { secureHeaders } from 'hono/secure-headers';
 import { authenticate } from './auth/authenticate';
 import { capture } from './capture/controller';
 import { unsubscribe } from './unsubscribe/controller';
-import { bolifyToolWebhook, bolifyWebhook, engineWebhook } from './hooks/controller';
+import { bolifyToolWebhook, bolifyWebhook, engineWebhook, whatsappVerify, whatsappWebhook } from './hooks/controller';
+import { sending } from './sending/controller';
 import { pullHandoffs } from './engine/pull';
 import { counselling } from './counselling/controller';
 import { courses } from './courses/controller';
@@ -63,6 +64,8 @@ export function createApp() {
   app.post('/api/v1/hooks/engine', rateLimit(() => 600, (c) => c.req.header('x-forwarded-for')?.split(',')[0]?.trim() ?? 'direct'), engineWebhook);
 
   // Public: Bolify's result callback. Checked against BOLIFY_WEBHOOK_SECRET; closed until that is set.
+  app.get('/api/v1/hooks/whatsapp', rateLimit(() => 60, (c) => 'wv|' + (c.req.header('x-forwarded-for')?.split(',')[0]?.trim() ?? 'direct')), whatsappVerify);
+  app.post('/api/v1/hooks/whatsapp', rateLimit(() => 600, (c) => 'wh|' + (c.req.header('x-forwarded-for')?.split(',')[0]?.trim() ?? 'direct')), whatsappWebhook);
   app.post('/api/v1/hooks/bolify-tool', rateLimit(() => 600, (c) => c.req.header('x-forwarded-for')?.split(',')[0]?.trim() ?? 'direct'), bolifyToolWebhook);
   app.post('/api/v1/hooks/bolify', rateLimit(() => 600, (c) => c.req.header('x-forwarded-for')?.split(',')[0]?.trim() ?? 'direct'), bolifyWebhook);
 
@@ -109,6 +112,15 @@ export function createApp() {
   app.use('/api/v1/automations', authenticate);
   app.get('/api/v1/automations', automations.get);
   app.put('/api/v1/automations', automations.save);
+  app.use('/api/v1/sending', authenticate);
+  app.use('/api/v1/sending/*', authenticate);
+  app.get('/api/v1/sending', sending.get);
+  app.put('/api/v1/sending/enabled', sending.setEnabled);
+  app.put('/api/v1/sending/cap', sending.setCap);
+  app.post('/api/v1/sending/recipients', sending.addRecipient);
+  app.delete('/api/v1/sending/recipients/:id', sending.removeRecipient);
+  app.put('/api/v1/sending/templates/:id', sending.linkTemplate);
+  app.post('/api/v1/sending/test', rateLimit(() => 6, (c) => 'st|' + c.get('caller').userId), sending.test);
   app.use('/api/v1/flow/*', authenticate);
   app.get('/api/v1/flow/timeline', flow.get);
   app.put('/api/v1/flow/timeline', flow.save);

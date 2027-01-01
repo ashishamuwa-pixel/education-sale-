@@ -1,12 +1,14 @@
 /**
- * THE WhatsApp adapter: how a message a person wrote leaves the CRM. One function.
+ * THE WhatsApp adapter: how a message leaves the CRM. One function.
  *
- *  sendText  Send one free-text message to one number. `idempotencyKey` is the message's id: sending the same key twice must not
- *            deliver twice. Return the provider's own reference. Throw on any failure: the worker retries with growing waits.
+ *  sendText  Send one message to one number: free text, or (when `template` is set) an approved template. `idempotencyKey` is the message's id.
+ *            Return the provider's own reference. Throw on any failure: the worker retries with growing waits.
  *
- * Messages automation sends (thank-you, slot offer, Day 1/3/7/15/21) are the engine's business and do not pass through here.
- * Replies from leads arrive through the engine's result webhook (`message.received`).
+ * `allowed` is the database's decision that this message may really go out (switch on, number on the admin's test list, daily cap not used up).
+ * A real provider must refuse anything that is not `allowed: true`; everything else is answered by the mock as simulated.
+ * Replies and delivery updates come back through POST /api/v1/hooks/whatsapp (Meta) or the engine's webhook.
  */
-export interface OutgoingText { idempotencyKey: string; leadId: string; to: string; body: string }
+export interface OutgoingTemplate { name: string; lang: string; params: string[] }
+export interface OutgoingText { idempotencyKey: string; leadId: string; to: string; body: string; allowed?: boolean; template?: OutgoingTemplate }
 export interface SentText { providerRef: string; /** True when nothing real was sent (the mock). The message then shows "Simulated". */ simulated: boolean }
 export interface WhatsAppProvider { sendText(m: OutgoingText): Promise<SentText> }

@@ -1,4 +1,4 @@
-import { BarChart3, CalendarCheck, CalendarClock, GraduationCap, House, Inbox, Kanban, PhoneCall, Plug, MessageSquareText, Sparkles, UserCog, Users, Workflow, Zap, type LucideIcon } from 'lucide-react';
+import { BarChart3, CalendarCheck, CalendarClock, GraduationCap, House, Inbox, Kanban, PhoneCall, Plug, MessageSquareText, Sparkles, Send, UserCog, Users, Workflow, Zap, type LucideIcon } from 'lucide-react';
 
 export type NavGroup = 'Admissions' | 'Conversations' | 'Academics' | 'Insights' | 'Sales automation' | 'Set-up';
 
@@ -16,6 +16,7 @@ export const NAV: { group: NavGroup; href: string; label: string; icon: LucideIc
   { group: 'Sales automation', href: '/timeline', label: 'Timeline', icon: Workflow, built: true, blurb: 'Which message or call goes on which day, for each stage a lead is in. Simulated: nothing real is sent yet.' },
   { group: 'Sales automation', href: '/messages', label: 'Messages', icon: MessageSquareText, built: true, blurb: 'The words of each WhatsApp and email step: written, reviewed and approved here. Nothing is sent yet.' },
   { group: 'Sales automation', href: '/tara', label: 'Tara', icon: Sparkles, built: true, blurb: 'Ask about your leads. Tara sees totals and first names only, and changes something only after you tap Approve.' },
+  { group: 'Sales automation', href: '/sending', label: 'Sending', icon: Send, built: true, roles: ['admin'], blurb: 'Real WhatsApp messages to your own test numbers only. Everyone else stays simulated.' },
   { group: 'Set-up', href: '/automations', label: 'Automations', icon: Zap, built: true, blurb: 'The call window, retry rules and demo speed.' },
   { group: 'Set-up', href: '/lead-sources', label: 'Lead sources', icon: Plug, built: true, blurb: 'Where leads come from, with each source\'s address and secret.' },
   { group: 'Set-up', href: '/team', label: 'Team', icon: UserCog, built: true, blurb: 'The people who can sign in, and what each may do.', roles: ['admin', 'manager'] },

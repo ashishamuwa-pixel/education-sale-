@@ -2,11 +2,25 @@ import type { Context } from 'hono';
 import { getEngine } from '../engine';
 import { handleBolifyCallback } from '../engine/bolify/callback';
 import { handleBolifyToolReport } from '../engine/bolify/tool';
+import { handleWhatsAppWebhook, verifyWhatsAppChallenge } from '../whatsapp/webhook';
 
 /** POST /api/v1/hooks/engine: the engine's result webhook. Public; the adapter checks the signature. Fail closed. */
 export const engineWebhook = async (c: Context) => {
   const rawBody = await c.req.text();
   const reply = await getEngine().handleResultWebhook({ headers: c.req.raw.headers, rawBody });
+  return c.json(reply.body, reply.status);
+};
+
+/** GET /api/v1/hooks/whatsapp: Meta's one-time check of the webhook address. */
+export const whatsappVerify = (c: Context) => {
+  const r = verifyWhatsAppChallenge({ mode: c.req.query('hub.mode'), token: c.req.query('hub.verify_token'), challenge: c.req.query('hub.challenge') });
+  return c.text(r.text, r.status);
+};
+
+/** POST /api/v1/hooks/whatsapp: Meta's messages and delivery updates. Public; checked with the app secret. Fail closed. */
+export const whatsappWebhook = async (c: Context) => {
+  const rawBody = await c.req.text();
+  const reply = await handleWhatsAppWebhook({ headers: c.req.raw.headers, rawBody });
   return c.json(reply.body, reply.status);
 };
 

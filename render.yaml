@@ -43,6 +43,15 @@ services:
         value: mock
       - key: WHATSAPP_MODE
         value: mock
+      # Meta WhatsApp Cloud API. Fill these in Render (Environment), never in this file or in chat. Real sending also needs the admin's Sending switch and a test number.
+      - key: WHATSAPP_API_TOKEN
+        sync: false
+      - key: WHATSAPP_PHONE_NUMBER_ID
+        sync: false
+      - key: WHATSAPP_APP_SECRET
+        sync: false
+      - key: WHATSAPP_VERIFY_TOKEN
+        sync: false
       - key: DEV_LOGIN
         value: "0"
       - key: WORKER_INTERVAL_MS
