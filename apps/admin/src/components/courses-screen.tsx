@@ -41,7 +41,7 @@ export function CoursesScreen() {
 
   return <div className="mx-auto max-w-[1100px]">
     <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-      <div><h1 className="text-2xl font-semibold">Courses</h1>
+      <div><h1 className="page-title">Courses</h1>
         <p className="text-sm text-muted">The courses and their batches.{me.role === 'counsellor' ? ' You can look but not change them. Lead counts cover your leads and the unassigned ones.' : ' Lead counts are totals for each course.'}</p></div>
       {canEdit && <Button variant="primary" onClick={() => setDialog({ t: 'course' })}><Plus size={16} aria-hidden /> Add a course</Button>}
     </div>

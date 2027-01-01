@@ -44,7 +44,7 @@ export function ReportsScreen() {
 
   return <div className="mx-auto max-w-[1100px]">
     <div className="mb-5">
-      <h1 className="text-2xl font-semibold">Reports</h1>
+      <h1 className="page-title">Reports</h1>
       <p className="text-sm text-muted">What was done and what came of it. Totals only: nothing here scores or ranks people.{isCounsellor ? ' Numbers cover your leads and the unassigned ones.' : ''}</p>
     </div>
 

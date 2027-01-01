@@ -69,7 +69,7 @@ export function CounsellingScreen() {
 
   return <div className="mx-auto max-w-[1400px]">
     <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-      <div><h1 className="text-2xl font-semibold">Counselling</h1>
+      <div><h1 className="page-title">Counselling</h1>
         <p className="text-sm text-muted">Counselling sessions and demo lectures{me.role === 'counsellor' ? ' for your leads and the unassigned ones' : ''}. Times are India time.</p></div>
       <Button variant="primary" onClick={() => { setNotice(null); setBooking(true); }}><Plus size={16} aria-hidden /> Book a session</Button>
     </div>

@@ -73,7 +73,7 @@ export function HomeScreen() {
   };
 
   const header = <div className="mb-5 flex flex-wrap items-center gap-3">
-    <div className="min-w-0 flex-1"><h1 className="text-xl font-semibold">{greeting(now, me.name)}</h1><p className="text-sm text-muted">{todayLong(now)}</p></div>
+    <div className="min-w-0 flex-1"><h1 className="page-title">{greeting(now, me.name)}</h1><p className="text-sm text-muted">{todayLong(now)}</p></div>
   </div>;
   if (error && !data) return <div>{header}<Card><ErrorState message={error} onRetry={load} /></Card></div>;
   if (!data) return <div>{header}<div className="grid grid-cols-2 gap-3 lg:grid-cols-6">{Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-28" />)}</div><Skeleton className="mt-4 h-64 w-full" /></div>;
@@ -137,7 +137,7 @@ export function HomeScreen() {
           <ul className="space-y-2" aria-label="Leads by stage">{data.stages.map((s) => <li key={s.stage}>
             <Link href={`/leads?stage=${s.stage}`} className="grid grid-cols-[8.5rem_1fr_auto] items-center gap-3 text-sm hover:text-brand sm:grid-cols-[10rem_1fr_auto]">
               <span className="text-muted">{STAGES.find((x) => x.id === s.stage)?.label}</span>
-              <span className="h-2.5 rounded-full bg-sunken" aria-hidden><span className="block h-full rounded-full bg-gradient-to-r from-grad-a to-grad-b" style={{ width: `${barPercent(s.count, maxStage)}%` }} /></span>
+              <span className="h-2.5 rounded-full bg-sunken" aria-hidden><span className="block h-full rounded-full bg-grad-a" style={{ width: `${barPercent(s.count, maxStage)}%` }} /></span>
               <span className="w-10 text-right font-medium tabular-nums">{num(s.count)}</span>
             </Link></li>)}</ul>}
       </Section>

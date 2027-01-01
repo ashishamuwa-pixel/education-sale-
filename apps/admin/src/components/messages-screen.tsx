@@ -39,7 +39,7 @@ export function MessagesScreen() {
   return <div className="mx-auto max-w-[1400px] space-y-4">
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div>
-        <div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl font-semibold">Messages</h1><span className="rounded-full border border-dashed border-line-2 px-2 py-0.5 text-[11px] font-medium uppercase tracking-wide text-muted" title="Words only. Nothing is sent from this screen.">Words only · nothing is sent</span></div>
+        <div className="flex flex-wrap items-center gap-2"><h1 className="page-title">Messages</h1><span className="rounded-full border border-dashed border-line-2 px-2 py-0.5 text-[11px] font-medium uppercase tracking-wide text-muted" title="Words only. Nothing is sent from this screen.">Words only · nothing is sent</span></div>
         <p className="mt-1 max-w-2xl text-sm text-muted">The words of each WhatsApp and email step on the Timeline. A message is written, sent for review and then approved. Only approved messages can ever be used.</p>
       </div>
       {data.canEdit && <Button variant="primary" onClick={() => { setOpenId(null); setCreating(true); }}><Plus size={16} /> New message</Button>}

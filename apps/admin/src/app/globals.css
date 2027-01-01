@@ -1,28 +1,37 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/inter';
 
-/* Colours come from variables so the app has a dark and a light theme. Dark is the default (the new design);
-   the light values are the original indigo-on-grey-blue look. The choice is saved in this browser. */
+/* Design tokens. Every colour, radius and shadow in the app comes from here, so the two themes and every screen stay consistent.
+   One accent (indigo) for interaction; red, amber, green and blue are used only for meaning (hot, warm, good, cool). Dark is the default; the choice is saved in this browser.
+   Text pairs were checked for at least 4.5:1 contrast in both themes. */
 :root {
-  --page: #f3f5fb; --card: #ffffff; --sunken: #eef1f8; --line: #e4e8f3; --line-2: #c9cfe2;
-  --ink: #1c2040; --ink-2: #3d4366; --muted: #687091; --faint: #8189a8;
-  --brand: #4f46e5; --brand-dark: #4338ca; --brand-soft: #eef0ff; --on-brand: #ffffff;
-  --violet: #7c3aed; --violet-soft: #f3ecff;
-  --hot: #e5484d; --hot-soft: #fdebec; --warm: #d9822b; --warm-soft: #fdf1e2;
-  --cool: #2f7de1; --cool-soft: #e8f1fd; --good: #1f9d6b; --good-soft: #e3f6ee;
-  --grad-a: #4f46e5; --grad-b: #7c3aed;
-  --card-shadow: 0 1px 2px rgb(28 32 64 / 0.04), 0 4px 16px rgb(28 32 64 / 0.04);
+  --page: #f6f7f9; --card: #ffffff; --sunken: #f0f2f5; --line: #e4e7ec; --line-2: #ccd1d9;
+  --ink: #0f1320; --ink-2: #2f3645; --muted: #596273; --faint: #626b7d;
+  --brand: #3b4fd8; --brand-dark: #2c3cb0; --brand-soft: #eceffd; --on-brand: #ffffff;
+  --violet: #6a4cc7; --violet-soft: #f0ecfb;
+  --hot: #c8323a; --hot-soft: #fceeee; --warm: #9a5a0c; --warm-soft: #fbf0de;
+  --cool: #2563a8; --cool-soft: #e8f0fa; --good: #16794f; --good-soft: #e4f4ec;
+  /* The solid fill of primary buttons and the logo mark (flat, no gradient). */
+  --grad-a: #3b4fd8; --grad-b: #3b4fd8;
+  /* Chart series: one accent hue, then meaning colours. */
+  --chart-1: #3b4fd8; --chart-2: #16794f; --chart-3: #9a5a0c; --chart-4: #6a4cc7; --chart-grid: #e4e7ec;
+  --card-shadow: 0 1px 2px rgb(15 19 32 / 0.04), 0 1px 1px rgb(15 19 32 / 0.02);
+  --pop-shadow: 0 12px 32px -8px rgb(15 19 32 / 0.18), 0 2px 6px rgb(15 19 32 / 0.06);
+  --overlay: rgb(15 19 32 / 0.4);
   color-scheme: light;
 }
 :root[data-theme='dark'] {
-  --page: #111318; --card: #1a1c23; --sunken: #262933; --line: #2b2e38; --line-2: #454a5a;
-  --ink: #f2f3f7; --ink-2: #c9ccd6; --muted: #a0a5b5; --faint: #8189a0;
-  --brand: #4aa8ff; --brand-dark: #7cc0ff; --brand-soft: #1d2b42; --on-brand: #06121f;
-  --violet: #b79cff; --violet-soft: #2a2447;
-  --hot: #ff8f87; --hot-soft: #3a1a1a; --warm: #f6c344; --warm-soft: #332a0c;
-  --cool: #8cc4ff; --cool-soft: #16273f; --good: #5ee0a0; --good-soft: #143026;
-  --grad-a: #2563eb; --grad-b: #7c3aed;
-  --card-shadow: 0 1px 2px rgb(0 0 0 / 0.35), 0 8px 24px -12px rgb(0 0 0 / 0.6);
+  --page: #0c0e13; --card: #13161c; --sunken: #1a1e26; --line: #22262f; --line-2: #343a47;
+  --ink: #eceef3; --ink-2: #c4c9d4; --muted: #9299a8; --faint: #7d8697;
+  --brand: #8e9bff; --brand-dark: #b0b9ff; --brand-soft: #1a2040; --on-brand: #0c0e13;
+  --violet: #b59cff; --violet-soft: #241e3f;
+  --hot: #ff8c86; --hot-soft: #351a1c; --warm: #e9b24c; --warm-soft: #30240c;
+  --cool: #86b8f0; --cool-soft: #14253b; --good: #5bd99b; --good-soft: #12291f;
+  --grad-a: #4a5bdb; --grad-b: #4a5bdb;
+  --chart-1: #8e9bff; --chart-2: #5bd99b; --chart-3: #e9b24c; --chart-4: #b59cff; --chart-grid: #22262f;
+  --card-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
+  --pop-shadow: 0 16px 40px -8px rgb(0 0 0 / 0.65), 0 0 0 1px rgb(255 255 255 / 0.04);
+  --overlay: rgb(0 0 0 / 0.6);
   color-scheme: dark;
 }
 
@@ -54,17 +63,38 @@
   --color-grad-a: var(--grad-a);
   --color-grad-b: var(--grad-b);
   --shadow-card: var(--card-shadow);
+  --shadow-pop: var(--pop-shadow);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  /* A tighter, more professional corner scale than the framework default. */
+  --radius-md: 0.3125rem;
+  --radius-lg: 0.4375rem;
+  --radius-xl: 0.5625rem;
+  --radius-2xl: 0.75rem;
 }
 
 html, body { height: 100%; }
-body { background: var(--page); color: var(--ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+body { background: var(--page); color: var(--ink); font-family: var(--font-sans); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility; }
+::selection { background: color-mix(in srgb, var(--brand) 28%, transparent); }
+/* Thin, quiet scrollbars that match the theme. */
+* { scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
+/* The one heading style every screen uses, so titles look the same everywhere. */
+.page-title { font-size: 1.375rem; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em; }
+/* Small caps-style label for groups and column heads. */
+.eyebrow { font-size: 0.6875rem; line-height: 1rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint); }
 button, select, summary { cursor: pointer; }
 button:disabled { cursor: not-allowed; }
 .num { font-variant-numeric: tabular-nums; }
 :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+/* Form fields show a soft ring instead of an outline. A field that sits bare inside a panel (data-bare) shows none. */
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 22%, transparent); }
+[data-bare]:focus-visible { box-shadow: none !important; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 @keyframes shimmer { 0% { opacity: 1 } 50% { opacity: .5 } 100% { opacity: 1 } }
-.skeleton { animation: shimmer 1.4s ease-in-out infinite; background: var(--sunken); border-radius: 8px; }
+.skeleton { animation: shimmer 1.4s ease-in-out infinite; background: var(--sunken); border-radius: 6px; }
 
 /* One short entrance for each page: a fade and a small rise. */
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } }

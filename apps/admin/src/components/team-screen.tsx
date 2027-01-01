@@ -22,12 +22,12 @@ export function TeamScreen() {
   const done = () => { setDialog(null); load(); };
   const switchOn = async (p: TeamPerson) => { await api(`/team/${p.id}/active`, { method: 'POST', body: { active: true } }).catch(() => undefined); load(); };
 
-  if (forbidden) return <div className="mx-auto max-w-[900px]"><h1 className="mb-5 text-2xl font-semibold">Team</h1>
+  if (forbidden) return <div className="mx-auto max-w-[900px]"><h1 className="page-title mb-5">Team</h1>
     <Card><EmptyState icon={<ShieldAlert size={22} />} title="Only managers and admins can see the team">Your own details are in the menu at the top. Ask an admin if something about your access needs changing.</EmptyState></Card></div>;
 
   return <div className="mx-auto max-w-[900px]">
     <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-      <div><h1 className="text-2xl font-semibold">Team</h1>
+      <div><h1 className="page-title">Team</h1>
         <p className="text-sm text-muted">The people who can sign in to this CRM.{data && !data.canEdit ? ' Only admins can add or change people.' : ''}</p></div>
       {data?.canInvite && <Button variant="primary" onClick={() => setDialog({ t: 'add' })}><Plus size={16} aria-hidden /> Add a person</Button>}
     </div>

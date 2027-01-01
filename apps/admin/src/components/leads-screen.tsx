@@ -84,7 +84,7 @@ export function LeadsScreen() {
 
   return <div className="mx-auto max-w-[1400px]">
     <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-      <div><h1 className="text-2xl font-semibold">Leads</h1>
+      <div><h1 className="page-title">Leads</h1>
         <p className="text-sm text-muted">{me.role === 'counsellor' ? 'Your leads and the ones nobody owns yet' : 'Every lead in the business'}{data ? ` · ${data.total} shown` : ''}</p></div>
       <div className="flex flex-wrap gap-2">
         {me.role === 'admin' && <Button onClick={() => setShowDeleted(true)}><Trash2 size={16} /> Deleted leads</Button>}

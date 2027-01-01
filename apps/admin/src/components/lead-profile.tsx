@@ -89,7 +89,7 @@ export function LeadProfileScreen({ id }: { id: string }) {
       <div className="flex flex-wrap items-start gap-4">
         <Avatar name={lead.name} size={56} />
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl font-semibold">{lead.name}</h1>{lead.isSample && <SampleBadge />}</div>
+          <div className="flex flex-wrap items-center gap-2"><h1 className="page-title">{lead.name}</h1>{lead.isSample && <SampleBadge />}</div>
           <div className="mt-2 flex flex-wrap items-center gap-2"><StageChip stage={lead.stage} /><TempChip temperature={lead.temperature} />
             {lead.courseName && <span className="rounded-full bg-sunken px-2.5 py-1 text-xs font-medium text-ink-2">{lead.courseName}</span>}</div>
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">

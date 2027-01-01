@@ -71,7 +71,7 @@ export function TaraScreen() {
   if (!status) return <div className="mx-auto max-w-3xl space-y-3"><Skeleton className="h-10 w-48" /><Skeleton className="h-64 w-full" /></div>;
   return <div className="mx-auto flex max-w-3xl flex-col gap-4">
     <div>
-      <div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl font-semibold">Tara</h1><span className="rounded-full border border-dashed border-line-2 px-2 py-0.5 text-[11px] font-medium uppercase tracking-wide text-muted">Assistant</span></div>
+      <div className="flex flex-wrap items-center gap-2"><h1 className="page-title">Tara</h1><span className="rounded-full border border-dashed border-line-2 px-2 py-0.5 text-[11px] font-medium uppercase tracking-wide text-muted">Assistant</span></div>
       <p className="mt-1 text-sm text-muted">Ask about your leads. Tara sees totals and first names only, never phone numbers, emails, messages or notes. She can suggest a note, a to-do or a move to Qualified or Nurture, and nothing changes until you tap Approve. She cannot send anything.</p>
     </div>
 

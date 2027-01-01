@@ -6,7 +6,7 @@ import { Card, EmptyState } from './ui';
 export function NotBuilt({ href }: { href: string }) {
   const item = NAV.find((n) => n.href === href)!;
   return <div className="mx-auto max-w-5xl">
-    <h1 className="text-2xl font-semibold">{item.label}</h1>
+    <h1 className="page-title">{item.label}</h1>
     <Card className="mt-6"><EmptyState icon={<Hammer size={22} />} title="This screen is not built yet">{item.blurb} It is planned for a later step; the data behind it is already being collected.</EmptyState></Card>
   </div>;
 }

@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 1 January 2027 (education sales automation step 6b: real email to test addresses only).
+Last updated: 1 January 2027 (admin redesign, phase 1 of 5: design system and new app frame).
 
 ## Deployed (first deployment)
 - **Database:** all 22 migrations in `supabase/migrations` are applied, in order, to the Supabase project (eu-west-1, Postgres 17). It holds no leads yet; the only data is the first admin and the business (see "First admin" below).
@@ -413,6 +413,14 @@ cancels the waiting steps and plans the new stage from that moment (done steps s
 has no email. The first AI call is not in the grid: it keeps following the Automations screen. The lead page has a new **Flow** tab (read only). RLS by business; counsellors see steps only of leads they
 may see; app users cannot write the tables. 25 API tests, 9 shared and 5 admin tests, and a browser check with made-up data (desktop and phone, admin and counsellor).
 Not yet: message words and approval (step 2), WhatsApp replies (step 3), email (step 4), the Tara assistant (step 5), real sending (step 6). Render must leave the free plan before real leads.
+
+## Built and tested (admin redesign, phase 1 of 5: design system and new app frame)
+Look and feel only: **no backend, database, sign-in or permission change, and every screen, label and workflow is kept.** Plan: phase 1 design system and frame (this one); 2 Home as an executive dashboard with a full-screen presentation mode; 3 Leads, Pipeline, Follow-ups and the lead profile; 4 AI Calls, Counselling, Inbox and Sales automation; 5 Reports, Team, Courses and Set-up.
+**Design system** (`globals.css`, `ui.tsx`): one restrained palette in both themes (cool neutrals, one indigo accent; red, amber, green and blue only for meaning; no gradients), a tighter corner and shadow scale, quieter scrollbars and selection, one page-title style on every screen, flat buttons, lighter chips, tinted avatars (same name, same colour), a calmer dialog. Text colour pairs were checked for at least 4.5:1 contrast in light and dark.
+**App frame** (`shell.tsx`): a slimmer sidebar with group headings and an accent bar on the current screen; a top bar with a breadcrumb (group / screen), search, a **+ quick-action menu** (Add lead, Book a session: the same dialogs the screens use), a **notification bell** (the same unread notifications as Home's "Needs you now", same data and same mark-as-read, refreshed every minute), the theme switch and an **account menu** (Change password, Sign out). On a phone the menu, search, + and bell are all one tap away and the page never scrolls sideways.
+**Command search** (Ctrl K / Cmd K, `search-palette.tsx`): quick actions, a theme switch and Sign out, jump to any screen (role-aware), and live lead results from the same search the Leads screen uses (a counsellor finds only their own and unowned leads). Commands whose name matches come first, so "book" then Enter opens Book a session.
+Checked: typecheck, 16 admin test files (124 tests, 9 new for the helpers), a production build, and a browser pass over all 17 screens in both themes, desktop and phone, as admin and as counsellor, with made-up data (palette, quick actions, bell, account menu, keyboard use, a lead added through the quick menu, counsellor permissions).
+Known: the API test `flow.test.ts` "plans a new lead's steps from now, in the calling hours…" depends on the clock: it fails outside 9 AM to 8 PM India time (the Day 0 step correctly waits for the window), also on the commit before this change. Not changed here. Charts are restyled in phase 2.
 
 ## Built and tested (education sales automation, step 6b of 6: real email, to test addresses only)
 The **Sending** screen now has an Email section, and the Resend connection behind it. **Nothing real has been sent by anyone: the tests use a fake provider and a fake network, and the sandbox cannot reach Resend.** The first real email is yours to send (see `docs/DEPLOY.md`, "Real email to your own test addresses").

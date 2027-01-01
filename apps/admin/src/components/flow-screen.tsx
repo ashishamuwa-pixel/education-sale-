@@ -73,7 +73,7 @@ export function FlowScreen() {
   return <div className="mx-auto max-w-[1400px] space-y-4">
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div>
-        <div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl font-semibold">Timeline</h1><SimulatedBadge /></div>
+        <div className="flex flex-wrap items-center gap-2"><h1 className="page-title">Timeline</h1><SimulatedBadge /></div>
         <p className="mt-1 max-w-2xl text-sm text-muted">Which message or call goes on which day, for each stage a lead is in. In this step nothing real is sent or called: each step is only written down as "simulated" so you can watch the plan work.</p>
       </div>
       {data.canEdit && !draft && <Button onClick={() => { setNotice(null); setActionError(null); setDraft(data.steps); }}><Pencil size={16} /> Edit timeline</Button>}

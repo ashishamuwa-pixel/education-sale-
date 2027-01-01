@@ -37,7 +37,7 @@ export function SourcesScreen() {
   const load = useCallback(() => { api<SourceItem[]>('/sources').then((d) => { setList(d); setError(null); }).catch((e) => setError(e.message)); }, []);
   useEffect(() => { if (canSee) load(); }, [canSee, load]);
 
-  if (!canSee) return <div className="mx-auto max-w-[1100px]"><h1 className="mb-5 text-2xl font-semibold">Lead sources</h1>
+  if (!canSee) return <div className="mx-auto max-w-[1100px]"><h1 className="page-title mb-5">Lead sources</h1>
     <Card><EmptyState icon={<Plug size={22} />} title="For managers and admins">Lead sources hold the private addresses and secrets that bring leads in, so only managers and admins can open this page.</EmptyState></Card></div>;
 
   const toggle = (id: string) => setOpen((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
@@ -46,7 +46,7 @@ export function SourcesScreen() {
 
   return <div className="mx-auto max-w-[1100px]">
     <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-      <div><h1 className="text-2xl font-semibold">Lead sources</h1>
+      <div><h1 className="page-title">Lead sources</h1>
         <p className="text-sm text-muted">Where leads come from. Numbers are totals for the last 30 days.{isAdmin ? '' : ' Only an admin can add or change a source.'}</p></div>
       <div className="flex flex-wrap gap-2">
         <Button onClick={() => setDialog({ t: 'import' })}><FileSpreadsheet size={16} aria-hidden /> Import a CSV file</Button>

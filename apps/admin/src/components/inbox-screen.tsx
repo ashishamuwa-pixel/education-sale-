@@ -54,7 +54,7 @@ export function InboxScreen() {
   const filtered = query !== '' || tab !== 'all';
 
   return <div className="mx-auto max-w-[1500px]">
-    <div className="mb-4"><h1 className="text-2xl font-semibold">Inbox</h1>
+    <div className="mb-4"><h1 className="page-title">Inbox</h1>
       <p className="text-sm text-muted">WhatsApp conversations with leads. Take over a chat to reply yourself.</p></div>
 
     <div className="grid gap-4 lg:h-[calc(100vh-11rem)] lg:min-h-[520px] lg:grid-cols-[380px_minmax(0,1fr)]">

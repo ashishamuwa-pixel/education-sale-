@@ -3,11 +3,17 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { GraduationCap, KeyRound, LogOut, Menu, MoreHorizontal, Moon, PanelLeft, Search, ShieldAlert, Sun, X } from 'lucide-react';
+import { crumbsFor } from '@/lib/ui-helpers';
 import { api, ApiFailure, toSignIn } from '@/lib/api';
 import { auth } from '@/lib/auth';
 import { SESSION_KEY, getToken, store } from '@/lib/session';
 import type { Me } from '@/lib/types';
-import { Avatar, Button, Card, ErrorState, SampleBadge, Skeleton, cx } from './ui';
+import { Avatar, Button, Card, ErrorState, Kbd, SampleBadge, Skeleton, cx } from './ui';
+import { AddLeadModal } from './lead-dialogs';
+import { BookModal } from './session-dialogs';
+import { NotificationCentre } from './notification-centre';
+import { Popover } from './popover';
+import { QuickActionMenu, type QuickAction } from './quick-actions';
 import { ChangePasswordDialog } from './change-password-dialog';
 import { NAV } from './nav';
 import { SearchPalette } from './search-palette';
@@ -30,20 +36,24 @@ function Sidebar({ onNavigate, rail }: { onNavigate?: () => void; rail?: boolean
   const me = useMe();
   const items = NAV.filter((n) => (!n.roles || n.roles.includes(me.role)));
   return <nav aria-label="Main" className="flex h-full flex-col">
-    <div className={cx('flex items-center gap-3 py-5', rail ? 'justify-center px-0' : 'px-5')}>
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-grad-a to-grad-b text-white shadow-sm"><GraduationCap size={22} /></span>
-      {!rail && <div className="leading-tight"><p className="text-[15px] font-semibold">JK Shah Classes</p><p className="text-xs text-muted">Admissions CRM</p></div>}
+    <div className={cx('flex h-14 shrink-0 items-center gap-2.5 border-b border-line', rail ? 'justify-center px-0' : 'px-4')}>
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-grad-a text-white shadow-sm"><GraduationCap size={18} /></span>
+      {!rail && <div className="min-w-0 leading-tight"><p className="truncate text-sm font-semibold tracking-tight">JK Shah Classes</p><p className="text-[11px] text-muted">Admissions CRM</p></div>}
     </div>
-    <div className={cx('flex-1 overflow-y-auto pb-4', rail ? 'px-2' : 'px-3')}>
-      {items.map(({ group, href, label, icon: Icon, built }, i) => (
-        <div key={href} role="group" aria-label={group} className={cx(items[i - 1]?.group !== group && i > 0 && 'mt-2 border-t border-line pt-2')}>
+    <div className={cx('flex-1 overflow-y-auto pb-4 pt-2', rail ? 'px-2' : 'px-2.5')}>
+      {items.map(({ group, href, label, icon: Icon, built }, i) => {
+        const first = items[i - 1]?.group !== group;
+        return <div key={href} role="group" aria-label={group}>
+          {first && (rail ? (i > 0 && <div className="mx-2 my-2 border-t border-line" />) : <p className={cx('eyebrow px-2.5 pb-1', i === 0 ? 'pt-2' : 'pt-4')}>{group}</p>)}
           <Link href={href} onClick={onNavigate} aria-current={isActive(path, href) ? 'page' : undefined} aria-label={rail ? label : undefined} title={rail ? label : undefined}
-            className={cx('mb-0.5 flex items-center gap-3 rounded-xl py-2.5 text-sm font-medium transition', rail ? 'justify-center px-0' : 'px-3',
-              isActive(path, href) ? 'bg-brand-soft text-brand' : 'text-muted hover:bg-sunken hover:text-ink')}>
-            <Icon size={18} aria-hidden />{!rail && <><span className="flex-1">{label}</span>
+            className={cx('group relative mb-px flex items-center gap-2.5 rounded-lg text-[13px] font-medium transition', rail ? 'h-9 justify-center px-0' : 'h-8 px-2.5',
+              isActive(path, href) ? 'bg-sunken text-ink' : 'text-muted hover:bg-sunken/70 hover:text-ink')}>
+            {isActive(path, href) && !rail && <span aria-hidden className="absolute -left-2.5 top-1.5 h-5 w-0.5 rounded-r bg-brand" />}
+            <Icon size={16} aria-hidden className={cx('shrink-0', isActive(path, href) ? 'text-brand' : 'text-faint group-hover:text-ink-2')} />
+            {!rail && <><span className="flex-1 truncate">{label}</span>
             {!built && <span className="rounded-md bg-sunken px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-faint">Soon</span>}</>}
           </Link>
-        </div>))}
+        </div>; })}
     </div>
   </nav>;
 }
@@ -57,6 +67,8 @@ export function Shell({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const [changing, setChanging] = useState(false);
   const [searching, setSearching] = useState(false);
+  const [quick, setQuick] = useState<QuickAction | null>(null);
+  const [version, setVersion] = useState(0);   // bumped after a quick action so the screen underneath loads again
   const [rail, setRail] = useState(false);
   const [theme, setTheme] = useState<Theme>('dark');
   useEffect(() => setTheme(readTheme()), []);
@@ -93,53 +105,69 @@ export function Shell({ children }: { children: ReactNode }) {
   if (error) return <div className="mx-auto mt-24 max-w-md p-4"><Card><ErrorState title="The app could not load" message={error} onRetry={load}><Button variant="ghost" onClick={signOut}>Sign out</Button></ErrorState></Card></div>;
   // While "who am I" loads: the frame of the real page (sidebar, top bar, a few blocks), so nothing jumps when it arrives.
   if (!me) return <div className="flex min-h-screen" role="status" aria-label="Loading">
-    <div className="hidden w-16 shrink-0 border-r border-line bg-card md:block xl:w-64"><div className="space-y-3 p-4">{Array.from({ length: 9 }, (_, i) => <Skeleton key={i} className="h-8 w-full" />)}</div></div>
-    <div className="flex-1"><div className="h-16 border-b border-line bg-card" /><div className="space-y-4 p-4 sm:p-6"><Skeleton className="h-8 w-48" /><div className="grid grid-cols-2 gap-3 lg:grid-cols-6">{Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-28" />)}</div><Skeleton className="h-64 w-full" /></div></div>
+    <div className="hidden w-16 shrink-0 border-r border-line bg-card md:block xl:w-60"><div className="space-y-3 p-4">{Array.from({ length: 9 }, (_, i) => <Skeleton key={i} className="h-8 w-full" />)}</div></div>
+    <div className="flex-1"><div className="h-14 border-b border-line bg-card" /><div className="space-y-4 p-4 sm:p-6"><Skeleton className="h-8 w-48" /><div className="grid grid-cols-2 gap-3 lg:grid-cols-6">{Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-28" />)}</div><Skeleton className="h-64 w-full" /></div></div>
   </div>;
 
-  const title = NAV.find((n) => isActive(path, n.href))?.label ?? 'JK Shah Classes';
-  const iconBtn = 'rounded-lg p-2 text-muted hover:bg-sunken hover:text-ink max-md:p-3';
+  const crumbs = crumbsFor(path, NAV);
+  const iconBtn = 'inline-flex size-9 items-center justify-center rounded-lg text-muted transition hover:bg-sunken hover:text-ink max-md:size-11';
+  const menuItem = 'flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-ink-2 hover:bg-sunken hover:text-ink';
 
   return <MeContext.Provider value={me}><ReloadContext.Provider value={reloadMe}>
     <div className="flex min-h-screen">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-lg focus:bg-card focus:px-3 focus:py-2">Skip to content</a>
       {/* Tablet: icon rail. Wide screens: the full sidebar, which can be collapsed to the rail. */}
-      <aside className={cx('sticky top-0 hidden h-screen shrink-0 border-r border-line bg-card md:block', rail ? 'w-16' : 'w-16 xl:w-64')}>
+      <aside className={cx('sticky top-0 hidden h-screen shrink-0 border-r border-line bg-card md:block', rail ? 'w-16' : 'w-16 xl:w-60')}>
         <div className={cx('h-full', !rail && 'xl:hidden')}><Sidebar rail /></div>
         {!rail && <div className="hidden h-full xl:block"><Sidebar /></div>}
       </aside>
       {open && <div className="fixed inset-0 z-40 md:hidden" role="presentation">
-        <div className="absolute inset-0 bg-black/50" onClick={() => setOpen(false)} />
-        <aside className="absolute inset-y-0 left-0 w-72 bg-card shadow-xl"><button onClick={() => setOpen(false)} aria-label="Close menu" className="absolute right-3 top-4 rounded-lg p-1 text-muted"><X size={20} /></button><Sidebar onNavigate={() => setOpen(false)} /></aside>
+        <div className="absolute inset-0 bg-[var(--overlay)]" onClick={() => setOpen(false)} />
+        <aside className="absolute inset-y-0 left-0 w-72 bg-card shadow-pop"><button onClick={() => setOpen(false)} aria-label="Close menu" className="absolute right-3 top-3 rounded-lg p-2 text-muted hover:bg-sunken"><X size={20} /></button><Sidebar onNavigate={() => setOpen(false)} /></aside>
       </div>}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b border-line bg-card/90 px-3 backdrop-blur sm:px-6">
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-1.5 border-b border-line bg-card/85 px-3 backdrop-blur-md sm:gap-2 sm:px-6">
           <button onClick={() => setOpen(true)} aria-label="Open menu" className={cx(iconBtn, 'md:hidden')}><Menu size={20} /></button>
-          <button onClick={() => setRail(!rail)} aria-label={rail ? 'Expand sidebar' : 'Collapse sidebar'} aria-pressed={rail} className={cx(iconBtn, 'hidden xl:block')}><PanelLeft size={18} /></button>
-          <p className="min-w-0 flex-1 truncate text-lg font-semibold">{title}</p>
-          {(me.business.isSample || me.isSample) && <span className="hidden sm:inline"><SampleBadge label="Sample business" title="This business and its people are made-up sample data" /></span>}
-          {me.business.demoSpeed && <span className="hidden rounded-full bg-violet-soft px-2.5 py-1 text-xs font-medium text-violet sm:inline" title="A whole follow-up cycle takes about a minute">Demo speed</span>}
-          <button onClick={() => setSearching(true)} aria-label="Search" className="flex h-9 items-center gap-2 rounded-lg border border-line bg-card px-3 text-[13px] text-muted hover:text-ink max-md:h-11 max-md:w-11 max-md:justify-center max-md:px-0 md:w-48 lg:w-60">
-            <Search size={16} aria-hidden /><span className="flex-1 text-left max-md:hidden">Search</span><kbd className="font-sans text-[11px] max-lg:hidden">Ctrl K</kbd></button>
-          <button onClick={toggleTheme} aria-label={theme === 'dark' ? 'Switch to the light theme' : 'Switch to the dark theme'} title={theme === 'dark' ? 'Light theme' : 'Dark theme'} className={iconBtn}>{theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}</button>
-          <div className="flex items-center gap-2 border-l border-line pl-3">
-            <Avatar name={me.name} size={34} />
-            <div className="hidden leading-tight lg:block"><p className="text-sm font-medium">{me.name}</p><p className="text-xs text-muted">{ROLE_LABEL[me.role]}</p></div>
-            {canChangePassword && <button onClick={() => setChanging(true)} aria-label="Change password" title="Change password" className={cx(iconBtn, 'max-md:hidden')}><KeyRound size={18} /></button>}
-            <button onClick={signOut} aria-label="Sign out" title="Sign out" className={cx(iconBtn, 'max-md:hidden')}><LogOut size={18} /></button>
-          </div>
+          <button onClick={() => setRail(!rail)} aria-label={rail ? 'Expand sidebar' : 'Collapse sidebar'} aria-pressed={rail} className={cx(iconBtn, 'max-xl:hidden')}><PanelLeft size={18} /></button>
+          <nav aria-label="Breadcrumb" className="min-w-0 flex-1">
+            <ol className="flex items-center gap-1.5 truncate text-sm">
+              {crumbs.map((c, i) => <li key={c} className="flex min-w-0 items-center gap-1.5">
+                {i > 0 && <span aria-hidden className="text-line-2 max-sm:hidden">/</span>}
+                <span className={cx('truncate', i === crumbs.length - 1 ? 'font-semibold text-ink' : 'text-muted max-sm:hidden')} aria-current={i === crumbs.length - 1 ? 'page' : undefined}>{c}</span></li>)}
+            </ol>
+          </nav>
+          {(me.business.isSample || me.isSample) && <span className="hidden lg:inline"><SampleBadge label="Sample business" title="This business and its people are made-up sample data" /></span>}
+          {me.business.demoSpeed && <span className="hidden rounded-full bg-violet-soft px-2.5 py-1 text-xs font-medium text-violet lg:inline" title="A whole follow-up cycle takes about a minute">Demo speed</span>}
+          <button onClick={() => setSearching(true)} aria-label="Search" className="flex h-9 items-center gap-2 rounded-lg border border-line-2/70 bg-card px-3 text-[13px] text-muted shadow-sm transition hover:text-ink max-md:size-11 max-md:justify-center max-md:px-0 md:w-56 lg:w-64">
+            <Search size={16} aria-hidden /><span className="flex-1 text-left max-md:hidden">Search or jump to…</span><span className="max-lg:hidden"><Kbd>Ctrl K</Kbd></span></button>
+          <QuickActionMenu onPick={setQuick} />
+          <NotificationCentre />
+          <button onClick={toggleTheme} aria-label={theme === 'dark' ? 'Switch to the light theme' : 'Switch to the dark theme'} title={theme === 'dark' ? 'Light theme' : 'Dark theme'} className={cx(iconBtn, 'max-md:hidden')}>{theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}</button>
+          <Popover label="Account menu" width="w-64" buttonClassName="ml-1 rounded-full max-md:size-11" button={<Avatar name={me.name} size={32} />}>
+            {(close) => <div>
+              <div className="flex items-center gap-3 border-b border-line px-4 py-3"><Avatar name={me.name} size={36} />
+                <div className="min-w-0 leading-tight"><p className="truncate text-sm font-semibold">{me.name}</p><p className="text-xs text-muted">{ROLE_LABEL[me.role]} · {me.business.name}</p></div></div>
+              <div className="p-1.5">
+                <button type="button" className={cx(menuItem, 'md:hidden')} onClick={() => { close(); toggleTheme(); }}>{theme === 'dark' ? <Sun size={16} aria-hidden /> : <Moon size={16} aria-hidden />}{theme === 'dark' ? 'Switch to the light theme' : 'Switch to the dark theme'}</button>
+                {canChangePassword && <button type="button" className={menuItem} onClick={() => { close(); setChanging(true); }}><KeyRound size={16} aria-hidden />Change password</button>}
+                <button type="button" className={menuItem} onClick={signOut}><LogOut size={16} aria-hidden />Sign out</button>
+              </div>
+            </div>}
+          </Popover>
         </header>
-        <main id="main" tabIndex={-1} className="flex-1 px-4 py-6 pb-24 outline-none sm:px-6 md:pb-6"><div key={path} className="enter">{children}</div></main>
+        <main id="main" tabIndex={-1} className="flex-1 overflow-x-clip px-4 py-6 pb-24 outline-none sm:px-6 md:pb-8"><div key={path + ':' + version} className="enter mx-auto w-full max-w-[1600px]">{children}</div></main>
         <footer className="px-4 pb-24 pt-2 text-center text-xs text-faint sm:px-8 md:pb-6">{me.business.footerText}</footer>
       </div>
       {/* On a phone: the four most used screens, and More for everything else. */}
-      <nav aria-label="Tabs" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-card pb-[env(safe-area-inset-bottom)] md:hidden">
+      <nav aria-label="Tabs" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden">
         {TABS.map((href) => NAV.find((n) => n.href === href)!).map(({ href, label, icon: Icon }) =>
-          <Link key={href} href={href} aria-current={isActive(path, href) ? 'page' : undefined} className={cx('flex h-14 flex-col items-center justify-center gap-1 text-[11px]', isActive(path, href) ? 'font-semibold text-brand' : 'text-muted')}><Icon size={20} aria-hidden />{label}</Link>)}
-        <button onClick={() => setOpen(true)} className="flex h-14 flex-col items-center justify-center gap-1 text-[11px] text-muted"><MoreHorizontal size={20} aria-hidden />More</button>
+          <Link key={href} href={href} aria-current={isActive(path, href) ? 'page' : undefined} className={cx('flex h-14 flex-col items-center justify-center gap-1 text-[11px] font-medium', isActive(path, href) ? 'text-brand' : 'text-muted')}><Icon size={20} aria-hidden />{label}</Link>)}
+        <button onClick={() => setOpen(true)} className="flex h-14 flex-col items-center justify-center gap-1 text-[11px] font-medium text-muted"><MoreHorizontal size={20} aria-hidden />More</button>
       </nav>
-      {searching && <SearchPalette onClose={() => setSearching(false)} />}
+      {searching && <SearchPalette onClose={() => setSearching(false)} onAction={setQuick} theme={theme} onToggleTheme={toggleTheme} onSignOut={signOut} />}
       {changing && <ChangePasswordDialog onClose={() => setChanging(false)} />}
+      {quick === 'add-lead' && <AddLeadModal onClose={() => setQuick(null)} onCreated={(id) => { setQuick(null); setVersion((v) => v + 1); router.push(`/leads/${id}`); }} />}
+      {quick === 'book-session' && <BookModal onClose={() => setQuick(null)} onDone={() => { setQuick(null); setVersion((v) => v + 1); router.push('/counselling'); }} />}
     </div>
   </ReloadContext.Provider></MeContext.Provider>;
 }

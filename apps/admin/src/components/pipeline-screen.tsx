@@ -72,7 +72,7 @@ export function PipelineScreen() {
   const total = data?.columns.reduce((n, c) => n + c.total, 0) ?? 0;
 
   return <div className="mx-auto max-w-[1700px]">
-    <div className="mb-5"><h1 className="text-2xl font-semibold">Pipeline</h1>
+    <div className="mb-5"><h1 className="page-title">Pipeline</h1>
       <p className="text-sm text-muted">{me.role === 'counsellor' ? 'Your leads and the ones nobody owns yet' : 'Every lead, by stage'}{data ? ` · ${total} leads` : ''}. Drag a card to another stage, or use its Move to menu.</p></div>
 
     <div className="mb-4 flex flex-wrap items-center gap-2">

@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { AlertTriangle, X } from 'lucide-react';
 import { STAGES, type StageId, type Temperature } from '@crm/shared/stages';
 import { initials } from '@/lib/format';
+import { avatarTone } from '@/lib/ui-helpers';
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
 
@@ -16,12 +17,13 @@ const STAGE_STYLE: Record<StageId, string> = {
   counselling_booked: 'bg-cool-soft text-cool', admitted: 'bg-good-soft text-good', lost: 'bg-hot-soft text-hot', nurture: 'bg-warm-soft text-warm',
 };
 export function StageChip({ stage }: { stage: StageId }) {
-  return <span className={cx('inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium', STAGE_STYLE[stage])}>{STAGES.find((s) => s.id === stage)?.label ?? stage}</span>;
+  return <span className={cx('inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium', STAGE_STYLE[stage])}>
+    <span className="size-1.5 rounded-full bg-current opacity-70" aria-hidden />{STAGES.find((s) => s.id === stage)?.label ?? stage}</span>;
 }
 const TEMP_STYLE: Record<Temperature, string> = { hot: 'bg-hot-soft text-hot', warm: 'bg-warm-soft text-warm', cool: 'bg-cool-soft text-cool' };
 export function TempChip({ temperature }: { temperature: Temperature | null }) {
   if (!temperature) return <span className="text-xs text-faint">Not scored</span>;
-  return <span className={cx('inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium capitalize', TEMP_STYLE[temperature])}>
+  return <span className={cx('inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium capitalize', TEMP_STYLE[temperature])}>
     <span className="size-1.5 rounded-full bg-current" aria-hidden />{temperature}</span>;
 }
 
@@ -32,27 +34,27 @@ export function SampleBadge({ label = 'Sample data', title }: { label?: string; 
 export const SimulatedBadge = () => <SampleBadge label="Simulated" title="Produced by the simulated engine. Nothing was really sent or called." />;
 
 export function Avatar({ name, size = 36 }: { name: string; size?: number }) {
-  return <span aria-hidden style={{ width: size, height: size, fontSize: size * 0.36 }}
-    className="inline-flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-grad-a to-grad-b font-semibold text-white">{initials(name)}</span>;
+  return <span aria-hidden style={{ width: size, height: size, fontSize: Math.max(10, size * 0.38) }}
+    className={cx('inline-flex shrink-0 select-none items-center justify-center rounded-full font-semibold ring-1 ring-inset ring-line', avatarTone(name))}>{initials(name)}</span>;
 }
 
 type BtnProps = { variant?: 'primary' | 'secondary' | 'danger' | 'ghost'; size?: 'sm' | 'md' } & React.ButtonHTMLAttributes<HTMLButtonElement>;
 export function Button({ variant = 'secondary', size = 'md', className, ...p }: BtnProps) {
   const v = {
-    primary: 'bg-gradient-to-r from-grad-a to-grad-b text-white hover:opacity-95 shadow-sm',
-    secondary: 'border border-line bg-card text-ink hover:bg-brand-soft/60',
-    danger: 'bg-hot text-on-brand hover:opacity-95',
-    ghost: 'text-muted hover:bg-brand-soft/60 hover:text-ink',
+    primary: 'bg-grad-a text-white shadow-sm hover:brightness-110',
+    secondary: 'border border-line-2/70 bg-card text-ink shadow-sm hover:bg-sunken',
+    danger: 'bg-hot text-on-brand shadow-sm hover:brightness-110',
+    ghost: 'text-muted hover:bg-sunken hover:text-ink',
   }[variant];
-  return <button {...p} className={cx('inline-flex items-center justify-center gap-2 rounded-xl font-medium transition disabled:cursor-not-allowed disabled:opacity-50', size === 'sm' ? 'h-8 px-3 text-sm' : 'h-10 px-4 text-sm', v, className)} />;
+  return <button {...p} className={cx('inline-flex items-center justify-center gap-2 rounded-lg font-medium transition active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50', size === 'sm' ? 'h-8 px-3 text-[13px]' : 'h-9 px-4 text-sm', v, className)} />;
 }
 
 export const Skeleton = ({ className }: { className?: string }) => <div className={cx('skeleton', className)} aria-hidden />;
 
 export function EmptyState({ icon, title, children, action }: { icon?: ReactNode; title: string; children?: ReactNode; action?: ReactNode }) {
   return <div className="flex flex-col items-center px-6 py-14 text-center">
-    {icon && <div className="mb-3 flex size-12 items-center justify-center rounded-2xl bg-brand-soft text-brand">{icon}</div>}
-    <p className="text-base font-semibold">{title}</p>
+    {icon && <div className="mb-3 flex size-11 items-center justify-center rounded-xl border border-line bg-sunken text-muted">{icon}</div>}
+    <p className="text-[15px] font-semibold tracking-tight">{title}</p>
     {children && <p className="mt-1 max-w-sm text-sm text-muted">{children}</p>}
     {action && <div className="mt-4">{action}</div>}
   </div>;
@@ -66,8 +68,8 @@ export function ErrorNote({ message, onRetry }: { message: string; onRetry?: () 
 /** A whole panel or page that could not load: what happened, and a way to try again. (ErrorNote is the small banner for a failed action.) */
 export function ErrorState({ message, onRetry, title = 'This could not load', children }: { message?: string; onRetry?: () => void; title?: string; children?: ReactNode }) {
   return <div role="alert" className="flex flex-col items-center px-6 py-14 text-center">
-    <div className="mb-3 flex size-12 items-center justify-center rounded-2xl bg-hot-soft text-hot"><AlertTriangle size={22} aria-hidden /></div>
-    <p className="text-base font-semibold">{title}</p>
+    <div className="mb-3 flex size-11 items-center justify-center rounded-xl bg-hot-soft text-hot"><AlertTriangle size={20} aria-hidden /></div>
+    <p className="text-[15px] font-semibold tracking-tight">{title}</p>
     <p className="mt-1 max-w-sm text-sm text-muted">{message ?? 'Check your connection and try again.'}</p>
     {(onRetry || children) && <div className="mt-4 flex flex-wrap items-center justify-center gap-2">{onRetry && <Button onClick={onRetry}>Try again</Button>}{children}</div>}
   </div>;
@@ -98,13 +100,16 @@ export function Modal({ title, children, onClose, footer }: { title: string; chi
   }, []);
   // Drawn at the top of the page, not inside the screen: some screens sit in a box that is taller than the window (or moves), and a dialog inside it was centred on
   // the whole page and could fall below the visible part, out of reach of its buttons.
-  const dialog = <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-    <div ref={ref} role="dialog" aria-modal="true" aria-label={title} className="w-full max-w-md rounded-2xl bg-card p-6 shadow-xl">
-      <div className="mb-3 flex items-start justify-between gap-4"><h2 className="text-lg font-semibold">{title}</h2>
-        <button onClick={onClose} aria-label="Close" className="rounded-lg p-1 text-muted hover:bg-brand-soft"><X size={18} /></button></div>
+  const dialog = <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--overlay)] p-4 backdrop-blur-[2px]" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <div ref={ref} role="dialog" aria-modal="true" aria-label={title} className="w-full max-w-md rounded-2xl border border-line bg-card p-6 shadow-pop">
+      <div className="mb-3 flex items-start justify-between gap-4"><h2 className="text-[17px] font-semibold tracking-tight">{title}</h2>
+        <button onClick={onClose} aria-label="Close" className="rounded-lg p-1 text-muted hover:bg-sunken hover:text-ink"><X size={18} /></button></div>
       <div className="text-sm text-muted">{children}</div>
       <div className="mt-6 flex justify-end gap-2">{footer}</div>
     </div>
   </div>;
   return typeof document === 'undefined' ? dialog : createPortal(dialog, document.body);
 }
+
+/** A keyboard key cap, for hints such as Ctrl K. */
+export const Kbd = ({ children }: { children: ReactNode }) => <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded border border-line-2/70 bg-sunken px-1 font-sans text-[11px] font-medium text-muted">{children}</kbd>;

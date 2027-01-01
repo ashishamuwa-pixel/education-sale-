@@ -49,7 +49,7 @@ export function SendingScreen() {
 
   return <div className="mx-auto max-w-4xl space-y-4">
     <div>
-      <div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl font-semibold">Sending</h1><span className="rounded-full border border-dashed border-line-2 px-2 py-0.5 text-[11px] font-medium uppercase tracking-wide text-muted">Test numbers only</span></div>
+      <div className="flex flex-wrap items-center gap-2"><h1 className="page-title">Sending</h1><span className="rounded-full border border-dashed border-line-2 px-2 py-0.5 text-[11px] font-medium uppercase tracking-wide text-muted">Test numbers only</span></div>
       <p className="mt-1 max-w-2xl text-sm text-muted">Real WhatsApp messages and emails can reach only the numbers and addresses you list here, and only while the matching switch is on. Everyone else keeps getting simulated messages. Real leads stay simulated until you decide otherwise.</p>
     </div>
     {notice && <p role="status" className="rounded-xl bg-good-soft px-4 py-3 text-sm text-good">{notice}</p>}

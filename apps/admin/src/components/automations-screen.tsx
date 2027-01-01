@@ -102,7 +102,7 @@ export function AutomationsScreen() {
   const example = wrong ? null : preview(rules);
 
   return <div className="mx-auto max-w-5xl">
-    <div className="mb-5"><h1 className="text-2xl font-semibold">Automations</h1>
+    <div className="mb-5"><h1 className="page-title">Automations</h1>
       <p className="text-sm text-muted">The rules the automation follows: when it calls, how it retries, and how fast the demo runs.</p></div>
 
     {!canEdit && <div role="note" className="mb-4 flex items-center gap-2 rounded-xl border border-line bg-card px-4 py-3 text-sm text-muted"><Lock className="size-4 shrink-0" aria-hidden />

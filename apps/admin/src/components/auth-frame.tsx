@@ -7,8 +7,8 @@ export function AuthFrame({ children }: { children: ReactNode }) {
   return <div className="flex min-h-screen items-center justify-center p-4">
     <div className="w-full max-w-md">
       <div className="mb-6 flex flex-col items-center text-center">
-        <span className="mb-3 flex size-14 items-center justify-center rounded-2xl bg-gradient-to-br from-grad-a to-grad-b text-white shadow-md"><GraduationCap size={30} /></span>
-        <h1 className="text-2xl font-semibold">JK Shah Classes</h1><p className="text-sm text-muted">Admissions CRM</p>
+        <span className="mb-3 flex size-14 items-center justify-center rounded-2xl bg-grad-a text-white shadow-md"><GraduationCap size={30} /></span>
+        <h1 className="page-title">JK Shah Classes</h1><p className="text-sm text-muted">Admissions CRM</p>
       </div>
       <div className="space-y-4">{children}</div>
     </div>

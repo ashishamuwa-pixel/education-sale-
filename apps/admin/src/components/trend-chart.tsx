@@ -33,7 +33,7 @@ export function TrendChart({ weeks }: { weeks: WeeklyPoint[] }) {
   return <figure className="m-0">
     <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
       <p className="m-0 flex flex-wrap items-center gap-x-4 gap-y-1 text-muted">
-        <span className="flex items-center gap-1.5"><i className="size-2 rounded-full bg-gradient-to-br from-grad-a to-grad-b" aria-hidden />Leads that arrived</span>
+        <span className="flex items-center gap-1.5"><i className="size-2 rounded-full bg-grad-a" aria-hidden />Leads that arrived</span>
         <span className="flex items-center gap-1.5"><i className="size-2 rounded-full bg-good" aria-hidden />Now Qualified or further</span>
       </p>
       {w && <p className="m-0 text-muted" aria-live="polite">Week of <b className="font-medium text-ink">{weekLabel(w.weekStart)}</b>: <b className="font-medium text-ink tabular-nums">{w.leads}</b> {w.leads === 1 ? 'lead' : 'leads'}, <b className="font-medium text-ink tabular-nums">{w.reached}</b> qualified or further</p>}

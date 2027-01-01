@@ -185,7 +185,7 @@ export function FollowUpsScreen() {
   const OPTIONS = [{ id: 'cycle' as const, label: 'Automatic cycle' }, { id: 'todos' as const, label: 'To-dos' }];
   return <div className="mx-auto max-w-[1400px]">
     <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-      <h1 className="text-2xl font-semibold">Follow-ups</h1>
+      <h1 className="page-title">Follow-ups</h1>
       <div role="tablist" aria-label="Follow-up kind" className="inline-flex rounded-xl border border-line bg-card p-1">
         {OPTIONS.map((o) => <button key={o.id} role="tab" aria-selected={view === o.id} onClick={() => { setView(o.id); mirror(o.id, todoTab); }}
           className={cx('rounded-lg px-3.5 py-1.5 text-sm font-medium transition', view === o.id ? 'bg-brand-soft text-brand' : 'text-muted hover:text-ink')}>{o.label}</button>)}

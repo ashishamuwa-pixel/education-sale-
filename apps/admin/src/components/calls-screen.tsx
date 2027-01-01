@@ -49,7 +49,7 @@ export function CallsScreen() {
 
   return <div className="mx-auto max-w-[1400px]">
     <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
-      <div><h1 className="text-2xl font-semibold">AI Calls</h1><p className="text-sm text-muted">Every call the AI made, with what was said and how it ended.</p></div>
+      <div><h1 className="page-title">AI Calls</h1><p className="text-sm text-muted">Every call the AI made, with what was said and how it ended.</p></div>
       {me.role !== 'counsellor' && <Button onClick={() => setImporting(true)}><FileUp size={16} /> Import from Bolify</Button>}
     </div>
     {importing && <ImportCallsModal onClose={() => setImporting(false)} onDone={() => { load(); setRequestsVersion((v) => v + 1); }} />}
