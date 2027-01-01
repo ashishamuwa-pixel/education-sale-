@@ -47,6 +47,18 @@ const schema = z.object({
   /** A text you make up (16+ characters) and type into Meta when you set up the webhook, so Meta can prove to us it is the one asking. */
   WHATSAPP_VERIFY_TOKEN: z.string().min(16).optional().or(z.literal('').transform(() => undefined)),
   WHATSAPP_API_VERSION: z.string().regex(/^v[0-9]{1,2}\.[0-9]$/, 'For example v21.0').default('v21.0').or(z.literal('').transform(() => 'v21.0')),
+  /** "mock" pretends to send emails (nothing real is sent). "live" uses Resend, but only for an email the database cleared (switch on, address on the admin's test list, cap not used up). */
+  EMAIL_MODE: z.enum(['mock', 'live']).default('mock'),
+  /** The Resend API key. SERVER ONLY: it must never reach the browser, a log or a chat. */
+  EMAIL_API_KEY: z.string().min(1).optional().or(z.literal('').transform(() => undefined)),
+  /** The sender, on a domain you verified at Resend: "Name <name@yourdomain.com>" or just "name@yourdomain.com". */
+  EMAIL_FROM: z.string().trim().regex(/^(?:[^<>\r\n@"]{1,80} <[^<>\s@"]+@[^<>\s@"]+\.[A-Za-z]{2,}>|[^<>\s@"]+@[^<>\s@"]+\.[A-Za-z]{2,})$/, 'Use "Name <name@yourdomain.com>" or "name@yourdomain.com"').optional().or(z.literal('').transform(() => undefined)),
+  /** Where replies go, if not to the sender address. Optional. */
+  EMAIL_REPLY_TO: z.string().trim().email().optional().or(z.literal('').transform(() => undefined)),
+  /** Checks that a webhook call really comes from Resend (the signing secret of the webhook, it starts with whsec_). Without it the email webhook refuses everything. */
+  EMAIL_WEBHOOK_SECRET: z.string().regex(/^whsec_[A-Za-z0-9+/=]{16,}$/, 'EMAIL_WEBHOOK_SECRET is the signing secret Resend shows for the webhook (it starts with whsec_)').optional().or(z.literal('').transform(() => undefined)),
+  /** Your business name and postal address, at the end of every real email. Write \n for a new line. You supply the wording: the app does not invent it. Without it no real email is sent. */
+  EMAIL_FOOTER_TEXT: z.string().trim().max(500).optional().or(z.literal('').transform(() => undefined)),
   ENGINE_BASE_URL: z.string().url().optional(),
   ENGINE_API_KEY: z.string().min(1).optional(),
   /** Signs the unsubscribe link in every email (HMAC-SHA256). 32+ characters. SERVER ONLY. Without it the unsubscribe page answers "not set up". Change it and every old link stops working. */

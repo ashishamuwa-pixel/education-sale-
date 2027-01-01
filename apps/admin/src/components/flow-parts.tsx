@@ -2,7 +2,8 @@
 import { MessageCircle, Mail, PhoneCall, Workflow } from 'lucide-react';
 import { FLOW_CHANNEL_LABEL, FLOW_STAGE_LABEL, type FlowChannel, type FlowStage, type FlowStepStatus } from '@crm/shared/flow';
 import { fmtDateTime } from '@/lib/format';
-import { STATUS_LABEL } from '@/lib/flow';
+import { stepStatusLabel } from '@/lib/flow';
+import { leadEmailStatus } from '@/lib/sending';
 import type { FlowLeadStep, LeadEmail } from '@/lib/types';
 import { cx, EmptyState } from './ui';
 
@@ -21,6 +22,7 @@ export function StepChip({ channel, label, day, muted, onRemove }: { channel: Fl
 
 export const stageLabel = (s: FlowStage) => FLOW_STAGE_LABEL[s];
 
+const EMAIL_TONE = { muted: 'bg-sunken text-muted', good: 'bg-good-soft text-good', warn: 'bg-warm-soft text-warm', bad: 'bg-hot-soft text-hot' } as const;
 const STATUS_STYLE: Record<FlowStepStatus, string> = {
   waiting: 'bg-brand-soft text-brand', held: 'bg-warm-soft text-warm', done: 'bg-good-soft text-good', skipped: 'bg-sunken text-muted', cancelled: 'bg-sunken text-muted',
 };
@@ -31,7 +33,9 @@ export function LeadFlow({ flow, emails = [] }: { flow: { on: boolean; steps: Fl
     {flow.on ? 'This lead has no steps. It may have arrived before the timeline was switched on, or it is closed, in Nurture or taken over by a person.' : 'The timeline is off. An admin can switch it on from the Timeline screen.'}</EmptyState>;
   const plans = [...new Set(flow.steps.map((s) => s.planNo))].sort((a, b) => b - a);
   return <div className="space-y-5">
-    <p className="text-sm text-muted">These steps are <strong className="text-ink">simulated</strong>. Nothing was sent to this lead and no call was made.</p>
+    {flow.steps.some((s) => s.status === 'done' && !s.simulated)
+      ? <p className="text-sm text-muted">Steps marked <strong className="text-ink">Queued to send to a test number or address</strong> went to one of your own test contacts. Every other step is <strong className="text-ink">simulated</strong>: nothing was sent to this lead and no call was made.</p>
+      : <p className="text-sm text-muted">These steps are <strong className="text-ink">simulated</strong>. Nothing was sent to this lead and no call was made.</p>}
     {plans.map((p, i) => {
       const list = flow.steps.filter((s) => s.planNo === p);
       return <section key={p} aria-label={i === 0 ? 'Current plan' : 'Earlier plan'}>
@@ -40,7 +44,7 @@ export function LeadFlow({ flow, emails = [] }: { flow: { on: boolean; steps: Fl
           {list.map((s) => <li key={s.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-line px-4 py-3">
             <span className="w-14 shrink-0 text-xs font-semibold tabular-nums text-muted">Day {s.day}</span>
             <StepChip channel={s.channel} label={s.label} />
-            <span className={cx('rounded-full px-2.5 py-0.5 text-xs font-medium', STATUS_STYLE[s.status])}>{STATUS_LABEL[s.status]}</span>
+            <span className={cx('rounded-full px-2.5 py-0.5 text-xs font-medium', STATUS_STYLE[s.status])}>{stepStatusLabel(s.status, s.simulated)}</span>
             <span className="ml-auto text-xs text-muted">{s.status === 'done' || s.status === 'skipped' ? (s.doneAt ? fmtDateTime(s.doneAt) : '') : s.status === 'cancelled' ? '' : `Due ${fmtDateTime(s.dueAt)}`}</span>
             {s.note && <p className="basis-full pl-[4.25rem] text-xs text-muted">{s.note}</p>}
           </li>)}
@@ -48,12 +52,14 @@ export function LeadFlow({ flow, emails = [] }: { flow: { on: boolean; steps: Fl
       </section>;
     })}
     {emails.length > 0 && <section aria-label="Emails written for this lead">
-      <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-faint">Emails written for this lead · simulated</h3>
+      <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-faint">Emails written for this lead</h3>
       <ul className="space-y-2">
         {emails.map((m) => <li key={m.id} className="rounded-xl border border-line px-4 py-3">
-          <details><summary className="cursor-pointer text-sm font-medium">{m.subject} <span className="ml-2 text-xs font-normal text-muted">{fmtDateTime(m.at)}</span></summary>
+          <details><summary className="cursor-pointer text-sm font-medium">{m.subject}
+            <span className={cx('ml-2 rounded-full px-2 py-0.5 text-xs font-medium', EMAIL_TONE[leadEmailStatus(m).tone])}>{leadEmailStatus(m).label}</span>
+            <span className="ml-2 text-xs font-normal text-muted">{fmtDateTime(m.at)}</span></summary>
             <p className="mt-2 whitespace-pre-wrap text-sm text-ink-2">{m.body}</p>
-            <p className="mt-2 border-t border-line pt-2 text-xs text-faint">Nothing was sent. A real email would end with an unsubscribe link.</p></details>
+            <p className="mt-2 border-t border-line pt-2 text-xs text-faint">{m.simulated || m.status === undefined ? 'Nothing was sent. A real email would end with your business footer and an unsubscribe link.' : 'This went to one of your own test addresses, with your business footer and an unsubscribe link added.'}</p></details>
         </li>)}
       </ul>
     </section>}

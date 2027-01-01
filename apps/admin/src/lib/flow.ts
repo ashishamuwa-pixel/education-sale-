@@ -21,4 +21,6 @@ export const sameSteps = (a: FlowStep[], b: FlowStep[]) => {
 export const withoutStep = (steps: FlowStep[], s: FlowStep) => steps.filter((x) => stepKey(x) !== stepKey(s));
 
 export const STATUS_LABEL: Record<FlowStepStatus, string> = { waiting: 'Waiting', held: 'Held', done: 'Done (simulated)', skipped: 'Skipped', cancelled: 'Cancelled' };
+/** A finished step is "simulated" unless it was queued for a real send to one of the admin's test contacts. Every other status reads the same either way. */
+export const stepStatusLabel = (status: FlowStepStatus, simulated: boolean): string => (status === 'done' && !simulated ? 'Done (real, to a test contact)' : STATUS_LABEL[status]);
 

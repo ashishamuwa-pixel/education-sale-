@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 1 January 2027 (education sales automation step 6a: real WhatsApp to test numbers only).
+Last updated: 1 January 2027 (education sales automation step 6b: real email to test addresses only).
 
 ## Deployed (first deployment)
 - **Database:** all 22 migrations in `supabase/migrations` are applied, in order, to the Supabase project (eu-west-1, Postgres 17). It holds no leads yet; the only data is the first admin and the business (see "First admin" below).
@@ -414,6 +414,16 @@ has no email. The first AI call is not in the grid: it keeps following the Autom
 may see; app users cannot write the tables. 25 API tests, 9 shared and 5 admin tests, and a browser check with made-up data (desktop and phone, admin and counsellor).
 Not yet: message words and approval (step 2), WhatsApp replies (step 3), email (step 4), the Tara assistant (step 5), real sending (step 6). Render must leave the free plan before real leads.
 
+## Built and tested (education sales automation, step 6b of 6: real email, to test addresses only)
+The **Sending** screen now has an Email section, and the Resend connection behind it. **Nothing real has been sent by anyone: the tests use a fake provider and a fake network, and the sandbox cannot reach Resend.** The first real email is yours to send (see `docs/DEPLOY.md`, "Real email to your own test addresses").
+**The gate** (decided in the database, `private.email_sending_open` and `claim_emails`): an email really leaves only if the server is `EMAIL_MODE=live`, the admin switched **Email sending** on (its own switch and its own daily cap, default 20, 1 to 200), the lead's address is on the admin's test list (the list now holds phone numbers and addresses together, 10 in total, shown partly hidden, never in an audit line), the cap is not used up, the lead has neither unsubscribed nor opted out, and an APPROVED library email exists for the Timeline step. Everything else is answered by the mock as **simulated**, even in live mode, and the step says so. The real connection also refuses any email the database did not clear. Switching on needs at least one address, and removing the last address switches it off (and a WhatsApp number no longer counts for the email switch, or the other way round).
+**What goes out:** the approved library email as written, then your footer (`EMAIL_FOOTER_TEXT`, your words) and a signed unsubscribe link, in English. The server refuses to build a real email without the footer or without `UNSUBSCRIBE_SECRET`, and keeps it waiting with a plain reason. With `PUBLIC_API_URL` set, mail apps also get a one-click unsubscribe header. Anything a lead or a writer typed is escaped; a subject is forced onto one line. Resend is sent the email's own id as an idempotency key, so a crash and retry does not send it twice (as Resend documents it; not seen against the real service). A failure is retried with growing waits up to 5 times, then marked failed; stored errors hold no address or key.
+**What comes back** (`POST /api/v1/hooks/email`; signed by Resend, Svix style, five-minute window, fail closed): delivered, bounced, spam-complaint and failed news is written onto the email and never moves backwards. A **bounce or a spam complaint stops all further email to that lead** (same flag as an unsubscribe; WhatsApp and calls carry on) and leaves a line on the lead's timeline. Opens, clicks and delays are ignored.
+On a lead, the Flow tab now shows each email's state (Simulated, Waiting to send, Sent, Delivered, Bounced, Reported as spam, Could not be delivered, Cancelled), and its opening line no longer claims nothing was sent when a step really went to a test contact (finished steps say "Done (real, to a test contact)" or "Done (simulated)").
+Settings: `EMAIL_API_KEY`, `EMAIL_FROM`, `EMAIL_FOOTER_TEXT`, `EMAIL_WEBHOOK_SECRET` (Render, never chat), optional `EMAIL_REPLY_TO`, plus the existing `UNSUBSCRIBE_SECRET` and `PUBLIC_API_URL`. Migration `20270101000700_real_email.sql`. 37 new API tests (gate, cap, list, audit lines, closed tables and functions, the composed email, the connection with a fake network, retries, the webhook and its signature, bounce handling) and 7 admin tests plus 2 for the honest step label; browser-checked with made-up data and a stand-in for Resend (desktop and phone, admin and counsellor).
+Known limits: a bounce that reaches us in the same second the email was recorded could be missed (the provider then only tells us once). The unsubscribe label in the footer is English for every language. Delivery state is stored but shown only on the lead's Flow tab. Resend's free plan has its own daily limits. Nothing was tested against the real Resend.
+Not yet: videos and carousels. Render must leave the free plan before real leads.
+
 ## Built and tested (education sales automation, step 6a of 6: real WhatsApp, to test numbers only)
 A new admin-only **Sales automation > Sending** screen, and the Meta WhatsApp Cloud API connection behind it. **Nothing real has been sent by anyone: the tests use a fake provider and a fake network, and the sandbox cannot reach Meta.** The first real message is yours to send (see `docs/DEPLOY.md`, "Real WhatsApp to your own test numbers").
 **The gate** (decided in the database, `private.sending_open` and `claim_messages`): a message really leaves only if the server is `WHATSAPP_MODE=live`, the admin switched Sending on, the lead's number is on the admin's test list (up to 10, shown masked, never in an audit line), the daily cap (default 20, 1 to 200) is not used up and the lead has not opted out. Everything else is answered by the mock as **simulated**, even in live mode. The real adapter also refuses any message the database did not clear. Switching on needs at least one number, and removing the last number switches it off.
@@ -468,7 +478,7 @@ message's name and status, never its words. The local sample data has a few mess
 Not yet: WhatsApp replies (step 3), email sending and unsubscribe (step 4), Tara (step 5), real sending (step 6; the WhatsApp provider wants its own template approval too).
 
 ## Not built yet
-Bolify callback translation (waiting on Bolify's format), the real WhatsApp provider,
+Bolify callback translation (waiting on Bolify's format), sending to real leads (WhatsApp and email go to the owner's test contacts only so far),
 alerts outside the app, lead-sharing settings, a footer editor.
 
 ## Waiting on the owner

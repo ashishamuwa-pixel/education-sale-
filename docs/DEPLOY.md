@@ -46,6 +46,18 @@ Nothing here is needed for the app to work; everything stays simulated until you
 8. Press **Send a test message** next to your number. It uses Meta's own `hello_world` template. To try the Timeline, make a lead with your own number, with Sending on and a linked, Meta-approved template.
 Switch Sending off at any time to make everything simulated again. Render must leave the free plan before real leads.
 
+## Real email to your own test addresses (step 6b)
+Nothing here is needed for the app to work; every email stays simulated until you do all of it. Never paste a key into chat: type it into Render (Environment).
+1. Make a free account at resend.com. Under **Domains**, add the domain you will send from (for example `jkshahclasses.com`) and add the DNS records Resend shows you (SPF and DKIM) where your domain's DNS is managed. Wait until Resend says **Verified**. Without this, mail is likely to land in spam or be refused.
+2. Under **API Keys**, create a key with "Sending access" only.
+3. In Render, Environment: set `EMAIL_API_KEY` (that key), `EMAIL_FROM` (for example `JK Shah Classes <admissions@yourdomain.com>`; the address must be on the verified domain) and `EMAIL_FOOTER_TEXT` (your business name and postal address, exactly as you want it to read; write `\n` for a new line).
+4. Check that `UNSUBSCRIBE_SECRET` (32+ characters) is set in Render: every real email carries a signed unsubscribe link, and the server refuses to send without it. Setting `PUBLIC_API_URL` to your API address lets mail apps such as Gmail offer their own one-click unsubscribe.
+5. In Resend, **Webhooks**, add an endpoint: your API address plus `/api/v1/hooks/email`, with the events `email.sent`, `email.delivered`, `email.bounced`, `email.complained` and `email.failed`. Copy its **Signing secret** (starts with `whsec_`) into Render as `EMAIL_WEBHOOK_SECRET`. Leave open and click tracking off.
+6. On the **Sending** screen (admin), under Email: add your own addresses and switch Email sending on. Write and approve an email on the Messages screen (its name must match the Timeline step's name) for the Timeline to use.
+7. Last, set `EMAIL_MODE=live` in Render. Until then the Sending screen says the server is in mock mode and no test email leaves.
+8. Press **Send a test email** next to your address (check the spam folder too). To try the Timeline, make a lead with your own address, with Email sending on and an approved email.
+Every real email ends with your footer and an unsubscribe link (in English). A bounce or a spam complaint stops all further email to that lead; WhatsApp and calls carry on. Switch Email sending off at any time to make every email simulated again. Start with a low daily cap: a brand-new sending address builds its reputation slowly.
+
 ## Settings the server reads
 
 Listed with their meaning in `.env.example`. `render.yaml` sets the ones above. Optional: `SUPABASE_JWT_SECRET` (only if the project signs tokens with the older shared secret; the first real sign-in shows which kind it is,

@@ -21,3 +21,15 @@ describe('the timeline grid', () => {
     expect(withoutStep([s(), s({ day: 3 })], s({ label: 'FOLLOW-UP' }))).toEqual([s({ day: 3 })]);
   });
 });
+
+import { stepStatusLabel } from './flow';
+describe('how a finished step is described', () => {
+  it('says simulated unless the step was queued for a real send to a test contact', () => {
+    expect(stepStatusLabel('done', true)).toBe('Done (simulated)');
+    expect(stepStatusLabel('done', false)).toBe('Done (real, to a test contact)');
+  });
+  it('reads the same for every other status, real or not', () => {
+    for (const st of ['waiting', 'held', 'skipped', 'cancelled'] as const) expect(stepStatusLabel(st, false)).toBe(stepStatusLabel(st, true));
+    expect(stepStatusLabel('skipped', false)).toBe('Skipped');
+  });
+});

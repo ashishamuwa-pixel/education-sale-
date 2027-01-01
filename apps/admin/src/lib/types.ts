@@ -32,7 +32,7 @@ export interface MergedInto { intoId: string; intoName: string; mergedAt: string
 export interface MergeCandidate { id: string; name: string; courseName: string | null; stage: StageId; ownerName: string | null; phone: string; isSample: boolean; samePhone: boolean; createdAt: string }
 export interface FlowLeadStep { id: string; planNo: number; stage: FlowStage; day: number; channel: FlowChannel; label: string; dueAt: string; status: FlowStepStatus; note: string | null; doneAt: string | null; simulated: boolean }
 /** An email the Timeline wrote down for a lead. Simulated: nothing was sent. */
-export interface LeadEmail { id: string; subject: string; body: string; language: 'en' | 'hi' | 'mr'; simulated: boolean; at: string }
+export interface LeadEmail { id: string; subject: string; body: string; language: 'en' | 'hi' | 'mr'; simulated: boolean; status?: 'simulated' | 'queued' | 'sending' | 'sent' | 'failed' | 'cancelled'; delivery?: 'sent' | 'delivered' | 'bounced' | 'complained' | 'failed' | null; sentAt?: string | null; at: string }
 export interface LeadProfile { lead: Lead; calls: Call[]; messages: Message[]; timeline: TimelineItem[]; sessions: Session[]; cycle: Cycle | null; notes: LeadNote[]; todos: LeadTodo[];
   flow: { on: boolean; steps: FlowLeadStep[] }; emails?: LeadEmail[];
   merged: MergedInto | null; mergedLeads: MergedLead[] }

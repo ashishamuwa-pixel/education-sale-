@@ -6,7 +6,7 @@ import { secureHeaders } from 'hono/secure-headers';
 import { authenticate } from './auth/authenticate';
 import { capture } from './capture/controller';
 import { unsubscribe } from './unsubscribe/controller';
-import { bolifyToolWebhook, bolifyWebhook, engineWebhook, whatsappVerify, whatsappWebhook } from './hooks/controller';
+import { bolifyToolWebhook, bolifyWebhook, emailWebhook, engineWebhook, whatsappVerify, whatsappWebhook } from './hooks/controller';
 import { sending } from './sending/controller';
 import { pullHandoffs } from './engine/pull';
 import { counselling } from './counselling/controller';
@@ -66,6 +66,7 @@ export function createApp() {
   // Public: Bolify's result callback. Checked against BOLIFY_WEBHOOK_SECRET; closed until that is set.
   app.get('/api/v1/hooks/whatsapp', rateLimit(() => 60, (c) => 'wv|' + (c.req.header('x-forwarded-for')?.split(',')[0]?.trim() ?? 'direct')), whatsappVerify);
   app.post('/api/v1/hooks/whatsapp', rateLimit(() => 600, (c) => 'wh|' + (c.req.header('x-forwarded-for')?.split(',')[0]?.trim() ?? 'direct')), whatsappWebhook);
+  app.post('/api/v1/hooks/email', rateLimit(() => 600, (c) => 'eh|' + (c.req.header('x-forwarded-for')?.split(',')[0]?.trim() ?? 'direct')), emailWebhook);
   app.post('/api/v1/hooks/bolify-tool', rateLimit(() => 600, (c) => c.req.header('x-forwarded-for')?.split(',')[0]?.trim() ?? 'direct'), bolifyToolWebhook);
   app.post('/api/v1/hooks/bolify', rateLimit(() => 600, (c) => c.req.header('x-forwarded-for')?.split(',')[0]?.trim() ?? 'direct'), bolifyWebhook);
 
@@ -121,6 +122,10 @@ export function createApp() {
   app.delete('/api/v1/sending/recipients/:id', sending.removeRecipient);
   app.put('/api/v1/sending/templates/:id', sending.linkTemplate);
   app.post('/api/v1/sending/test', rateLimit(() => 6, (c) => 'st|' + c.get('caller').userId), sending.test);
+  app.put('/api/v1/sending/email/enabled', sending.setEmailEnabled);
+  app.put('/api/v1/sending/email/cap', sending.setEmailCap);
+  app.post('/api/v1/sending/email/recipients', sending.addEmailRecipient);
+  app.post('/api/v1/sending/email/test', rateLimit(() => 6, (c) => 'se|' + c.get('caller').userId), sending.emailTest);
   app.use('/api/v1/flow/*', authenticate);
   app.get('/api/v1/flow/timeline', flow.get);
   app.put('/api/v1/flow/timeline', flow.save);

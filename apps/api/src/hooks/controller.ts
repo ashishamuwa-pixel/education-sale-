@@ -2,6 +2,7 @@ import type { Context } from 'hono';
 import { getEngine } from '../engine';
 import { handleBolifyCallback } from '../engine/bolify/callback';
 import { handleBolifyToolReport } from '../engine/bolify/tool';
+import { handleEmailWebhook } from '../email/webhook';
 import { handleWhatsAppWebhook, verifyWhatsAppChallenge } from '../whatsapp/webhook';
 
 /** POST /api/v1/hooks/engine: the engine's result webhook. Public; the adapter checks the signature. Fail closed. */
@@ -21,6 +22,13 @@ export const whatsappVerify = (c: Context) => {
 export const whatsappWebhook = async (c: Context) => {
   const rawBody = await c.req.text();
   const reply = await handleWhatsAppWebhook({ headers: c.req.raw.headers, rawBody });
+  return c.json(reply.body, reply.status);
+};
+
+/** POST /api/v1/hooks/email: Resend's delivery, bounce and complaint news. Public; checked with the webhook's signing secret. Fail closed. */
+export const emailWebhook = async (c: Context) => {
+  const rawBody = await c.req.text();
+  const reply = await handleEmailWebhook({ headers: c.req.raw.headers, rawBody });
   return c.json(reply.body, reply.status);
 };
 

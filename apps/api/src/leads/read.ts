@@ -71,7 +71,7 @@ async function profileRows(tx: Tx, id: string) {
               order by (status = 'open') desc, case when status = 'open' then due_at end asc nulls last, closed_at desc nulls last, id limit 100`, [id]),
     tx.query(`select id, plan_no, stage, day, channel, label, due_at, status, note, done_at, simulated from public.lead_flow_steps where lead_id = $1 order by plan_no desc, due_at, id limit 200`, [id]),
     tx.query<{ on: boolean }>(`select flow_enabled_at is not null as on from public.businesses limit 1`),
-    tx.query(`select id, subject, body, language, simulated, created_at from public.lead_emails where lead_id = $1 order by created_at desc, id limit 50`, [id]),
+    tx.query(`select id, subject, body, language, simulated, status, delivery, sent_at, created_at from public.lead_emails where lead_id = $1 order by created_at desc, id limit 50`, [id]),
   ]);
   return { calls: calls.rows, messages: messages.rows, timeline: timeline.rows, sessions: sessions.rows, cycle: cycles.rows[0] ?? null, notes: notes.rows, todos: todos.rows,
     flow: flow.rows, flowOn: flowOn.rows[0]?.on ?? false, emails: emails.rows };
@@ -91,7 +91,7 @@ const shapeProfile = (out: Profile) => {
     todos: out.todos.map((r) => ({ id: r.id, kind: r.kind, body: r.body, dueAt: r.due_at, status: r.status, createdByName: r.created_by_name, closedByName: r.closed_by_name, closedAt: r.closed_at, isSample: r.is_sample })),
     notes: out.notes.map((r) => ({ id: r.id, authorName: r.author_name, body: r.body, isSample: r.is_sample, at: r.created_at })),
     flow: { on: out.flowOn, steps: out.flow.map((r) => ({ id: String(r.id), planNo: r.plan_no, stage: r.stage, day: r.day, channel: r.channel, label: r.label, dueAt: r.due_at, status: r.status, note: r.note, doneAt: r.done_at, simulated: r.simulated })) },
-    emails: out.emails.map((r) => ({ id: r.id, subject: r.subject, body: r.body, language: r.language, simulated: r.simulated, at: r.created_at })),
+    emails: out.emails.map((r) => ({ id: r.id, subject: r.subject, body: r.body, language: r.language, simulated: r.simulated, status: r.status, delivery: r.delivery, sentAt: r.sent_at, at: r.created_at })),
     cycle: cy ? { startedAt: cy.started_at, closedAt: cy.closed_at, closeReason: cy.close_reason, lastDaySent: cy.last_day_sent, repliedAt: cy.replied_at } : null,
     merged: out.merged, mergedLeads: out.mergedLeads,
   };

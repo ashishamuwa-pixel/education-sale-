@@ -52,6 +52,17 @@ services:
         sync: false
       - key: WHATSAPP_VERIFY_TOKEN
         sync: false
+      - key: EMAIL_MODE
+        value: mock
+      # Resend. Fill these in Render (Environment), never in this file or in chat. Real email also needs the admin's Email sending switch and a test address.
+      - key: EMAIL_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: EMAIL_WEBHOOK_SECRET
+        sync: false
+      - key: EMAIL_FOOTER_TEXT
+        sync: false
       - key: DEV_LOGIN
         value: "0"
       - key: WORKER_INTERVAL_MS
