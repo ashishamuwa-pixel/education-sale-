@@ -7,11 +7,13 @@ import { api } from '@/lib/api';
 import { ago, fmtDateTime } from '@/lib/format';
 import type { FollowUpItem, FollowUpList, FollowUpState, FollowUpTab, TodoTab } from '@/lib/types';
 import { DayDots } from './day-dots';
+import { FILTER_SEARCH, FILTER_SELECT, FilterChips } from './filter-ui';
 import { TodosView, isTodoTab } from './todos-view';
 import { useMe, useReloadMe } from './shell';
 import { Button, Card, cx, EmptyState, ErrorState, Modal, SampleBadge, SimulatedBadge, Skeleton } from './ui';
 
-const SELECT = 'h-10 min-w-[calc(50%-0.25rem)] flex-1 rounded-xl border border-line bg-card px-3 text-sm text-ink outline-none focus:border-brand sm:min-w-0 sm:flex-none';
+const SELECT = FILTER_SELECT;
+const GRID = 'md:grid-cols-[minmax(0,1.3fr)_auto_minmax(0,1.5fr)_auto]';
 const POLL_MS = 8000;
 const TABS: { id: FollowUpTab; label: string }[] = [
   { id: 'all', label: 'All' }, { id: 'running', label: 'Running' }, { id: 'replied', label: 'Replied' },
@@ -119,19 +121,27 @@ function CycleView() {
         <label className="relative min-w-52 flex-1"><span className="sr-only">Search follow-ups by name</span>
           <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-faint" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name" maxLength={80}
-            className="h-10 w-full rounded-xl border border-line bg-card pl-9 pr-3 text-sm outline-none focus:border-brand" /></label>
+            className={FILTER_SEARCH} /></label>
         <select aria-label="Course" className={SELECT} value={courseId} onChange={(e) => { setCourseId(e.target.value); setPage(1); }}>
           <option value="">All courses</option>{courses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
         <select aria-label="Period" className={SELECT} value={days} onChange={(e) => { setDays(Number(e.target.value)); setPage(1); }}>
           {PERIODS.map((p) => <option key={p.v} value={p.v}>{p.label}</option>)}</select>
       </div>
+      <FilterChips chips={[
+          ...(query ? [{ key: 'q', label: `Search: “${query.length > 24 ? query.slice(0, 24) + '…' : query}”` }] : []),
+          ...(courseId ? [{ key: 'course', label: `Course: ${courses.find((c) => c.id === courseId)?.name ?? 'selected course'}` }] : []),
+          ...(days !== 30 ? [{ key: 'days', label: `Period: ${PERIODS.find((p) => p.v === days)?.label ?? days}` }] : []),
+        ]}
+        onRemove={(k) => { if (k === 'q') { setQ(''); setQuery(''); } if (k === 'course') setCourseId(''); if (k === 'days') setDays(30); setPage(1); }}
+        onClear={() => { setQ(''); setQuery(''); setCourseId(''); setDays(30); setPage(1); }} />
 
       {error ? <div className="p-4"><ErrorState message={error} onRetry={load} /></div>
         : !list ? <div className="space-y-2 p-4">{Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-16" />)}</div>
         : list.items.length === 0 ? (filtered
           ? <EmptyState icon={<SearchX size={22} />} title="No follow-ups match" action={<Button onClick={() => { setQ(''); setQuery(''); setCourseId(''); setTab('all'); }}>Clear filters</Button>}>Try another tab, course or name.</EmptyState>
           : <EmptyState icon={<CalendarClock size={22} />} title="No follow-ups in this period">A cycle starts after a lead&apos;s first WhatsApp messages go out. Cycles still running always show here.</EmptyState>)
-        : <ul>{list.items.map((i) => <li key={i.cycleId} className="grid gap-3 border-b border-line/60 px-4 py-3.5 last:border-b-0 md:grid-cols-[minmax(0,1.3fr)_auto_minmax(0,1.5fr)_auto] md:items-center md:gap-5">
+        : <><div className={cx('hidden gap-5 border-b border-line bg-sunken/50 px-4 py-2 text-xs text-muted md:grid', GRID)} aria-hidden><span>Lead</span><span>Messages sent (Day 1, 3, 7, 15, 21)</span><span>Where it stands</span><span className="text-right">Open</span></div>
+          <ul>{list.items.map((i) => <li key={i.cycleId} className={cx('grid gap-3 border-b border-line/60 px-4 py-3 last:border-b-0 hover:bg-sunken/40 md:items-center md:gap-5', GRID)}>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <Link href={`/leads/${i.leadId}`} className="truncate text-sm font-semibold hover:text-brand hover:underline">{i.name}</Link>
@@ -141,7 +151,7 @@ function CycleView() {
           </div>
           <DayDots lastDaySent={i.lastDaySent} size="sm" />
           <div className="min-w-0">
-            <span className={cx('inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium', STATE_STYLE[i.state].cls)}>{STATE_STYLE[i.state].label}</span>
+            <span className={cx('inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium', STATE_STYLE[i.state].cls)}><i className="size-1.5 rounded-full bg-current" aria-hidden />{STATE_STYLE[i.state].label}</span>
             <p className="mt-1 text-sm text-muted">{statusLine(i)}</p>
             <p className="text-xs text-faint">{i.lastSentAt ? `Day ${i.lastDaySent} sent ${ago(i.lastSentAt)}` : 'Nothing sent yet'}{i.demoSpeed ? ' · Demo speed' : ''}</p>
           </div>
@@ -149,7 +159,7 @@ function CycleView() {
             <Link href={`/leads/${i.leadId}`}><Button size="sm">Open lead</Button></Link>
             <Link href={`/inbox?lead=${i.leadId}`}><Button size="sm"><MessageCircle size={14} aria-hidden /> Chat</Button></Link>
           </div>
-        </li>)}</ul>}
+        </li>)}</ul></>}
 
       {list && list.total > list.pageSize && <div className="flex items-center justify-between border-t border-line px-4 py-3 text-sm text-muted">
         <span>Page {page} of {pages} · {list.total} follow-ups</span>

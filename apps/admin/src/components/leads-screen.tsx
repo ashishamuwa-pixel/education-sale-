@@ -8,13 +8,16 @@ import { SOURCES } from '@crm/shared/domain';
 import { api } from '@/lib/api';
 import { OUTCOME_LABEL, ago, fmtDuration, sourceLabel } from '@/lib/format';
 import type { Filters, Lead, LeadList } from '@/lib/types';
+import { activeChips } from '@/lib/views';
+import { FILTER_SEARCH, FILTER_SELECT, FilterChips, SavedViews } from './filter-ui';
 import { AddLeadModal, AssignModal, DeletedLeadsModal } from './lead-dialogs';
 import { useMe } from './shell';
 import { TestModeBanner } from './test-mode-banner';
 import { Avatar, Button, Card, cx, EmptyState, ErrorState, SampleBadge, Skeleton, StageChip, TempChip } from './ui';
 
 const PARAMS = ['q', 'stage', 'temperature', 'source', 'courseId', 'owner', 'page'] as const;
-const SELECT = 'h-10 min-w-[calc(50%-0.25rem)] flex-1 rounded-xl sm:min-w-0 sm:flex-none border border-line bg-card px-3 text-sm text-ink outline-none focus:border-brand';
+const SELECT = FILTER_SELECT;
+const VIEW_KEYS = ['stage', 'temperature', 'source', 'courseId', 'owner'] as const;   // what a saved view keeps (never the search text)
 
 export function LeadsScreen() {
   const me = useMe();
@@ -76,6 +79,9 @@ export function LeadsScreen() {
   }, []);
   useEffect(() => { api<Filters>('/leads/filters').then(setFilters).catch(() => undefined); }, []);
 
+  const chips = activeChips(params, { courses: filters?.courses, people: filters?.people, meId: me.id });
+  const removeChip = (key: string) => { if (key === 'q') setSearch(''); setParam({ [key]: '' }); };
+  const applyView = (f: Record<string, string>) => setParam({ stage: '', temperature: '', source: '', courseId: '', owner: '', ...f });
   const allOnPage = !!data && data.items.length > 0 && data.items.every((l) => picked.has(l.id));
   const hasFilter = PARAMS.some((k) => k !== 'page' && params[k]);
   const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
@@ -108,7 +114,7 @@ export function LeadsScreen() {
         <label className="relative min-w-52 flex-1"><span className="sr-only">Search leads</span>
           <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-faint" />
           <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name, email or number" maxLength={80}
-            className="h-10 w-full rounded-xl border border-line bg-card pl-9 pr-3 text-sm outline-none focus:border-brand" /></label>
+            className={FILTER_SEARCH} /></label>
         <select aria-label="Temperature" className={SELECT} value={params.temperature} onChange={(e) => setParam({ temperature: e.target.value })}>
           <option value="">Any temperature</option><option value="hot">Hot</option><option value="warm">Warm</option><option value="cool">Cool</option></select>
         <select aria-label="Course" className={SELECT} value={params.courseId} onChange={(e) => setParam({ courseId: e.target.value })}>
@@ -118,8 +124,9 @@ export function LeadsScreen() {
         <select aria-label="Owner" className={SELECT} value={params.owner} onChange={(e) => setParam({ owner: e.target.value })}>
           <option value="">Any owner</option><option value="me">Mine</option><option value="unassigned">Unassigned</option>
           {filters?.people.filter((p) => p.id !== me.id).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
-        {hasFilter && <Button variant="ghost" size="sm" onClick={clearAll}>Clear filters</Button>}
+        <SavedViews screen="leads" keys={VIEW_KEYS} current={params} onApply={applyView} />
       </div>
+      <FilterChips chips={chips} onRemove={removeChip} onClear={clearAll} />
 
       {notice && <p role="status" className="border-b border-line bg-good-soft px-4 py-2.5 text-sm text-good">{notice}</p>}
       {canBulk && picked.size > 0 && <div className="flex flex-wrap items-center gap-2 border-b border-line bg-brand-soft/50 px-4 py-2.5 text-sm">
@@ -135,9 +142,9 @@ export function LeadsScreen() {
         : <>
           <div className="hidden overflow-x-auto md:block">
             <table className="w-full text-left text-sm">
-              <thead className="text-xs uppercase tracking-wide text-faint"><tr className="border-b border-line">
+              <thead className="bg-sunken/50 text-xs text-muted"><tr className="border-b border-line">
                 {canBulk && <th scope="col" className="w-10 px-3 py-3"><input type="checkbox" aria-label="Select all leads on this page" checked={allOnPage} onChange={() => setPicked(allOnPage ? new Map() : new Map(data.items.slice(0, 100).map((l) => [l.id, l])))} /></th>}
-                {['Lead', 'Stage', 'Temperature', 'Source', 'Owner', 'Last call', 'Next step', 'Activity'].map((h) => <th key={h} scope="col" className={cx('px-3 py-3 font-medium whitespace-nowrap', h === 'Next step' && 'hidden 2xl:table-cell')}>{h}</th>)}</tr></thead>
+                {['Lead', 'Stage', 'Temperature', 'Source', 'Owner', 'Last call', 'Next step', 'Activity'].map((h) => <th key={h} scope="col" className={cx('px-3 py-2.5 font-medium whitespace-nowrap', h === 'Next step' && 'hidden 2xl:table-cell')}>{h}</th>)}</tr></thead>
               <tbody>{data.items.map((l) => <Row key={l.id} lead={l} pick={canBulk ? { on: picked.has(l.id), toggle } : undefined} />)}</tbody>
             </table>
           </div>
@@ -186,20 +193,20 @@ function Row({ lead: l, pick }: { lead: Lead; pick?: Pick }) {
   const router = useRouter();
   const owner = l.takenOverByName ? <span title="A person has taken over">{l.takenOverByName} <span className="text-xs text-violet">(took over)</span></span> : l.ownerName ?? <span className="text-faint">Unassigned</span>;
   // The whole row opens the lead; the name is still a real link, so the keyboard and "open in new tab" work.
-  return <tr onClick={() => router.push(`/leads/${l.id}`)} className="cursor-pointer border-b border-line/70 last:border-0 hover:bg-brand-soft/30">
-    {pick && <td className="px-3 py-3" onClick={(e) => e.stopPropagation()}><Tick lead={l} pick={pick} /></td>}
-    <td className="px-3 py-3"><Link href={`/leads/${l.id}`} className="block"><LeadName lead={l} /></Link></td>
-    <td className="px-3 py-3"><StageChip stage={l.stage} /></td>
-    <td className="px-3 py-3"><TempChip temperature={l.temperature} /></td>
-    <td className="px-3 py-3 text-muted">{sourceLabel(l.source)}</td>
-    <td className="max-w-36 px-3 py-3">{owner}</td>
-    <td className="px-3 py-3">{lastCall(l)}</td>
-    <td className="hidden max-w-48 truncate px-3 py-3 text-muted 2xl:table-cell" title={l.nextStep ?? ''}>{l.nextStep ?? '—'}</td>
-    <td className="whitespace-nowrap px-3 py-3 text-muted">{ago(l.lastActivityAt)}</td>
+  return <tr onClick={() => router.push(`/leads/${l.id}`)} className="cursor-pointer border-b border-line/70 last:border-0 hover:bg-sunken/60">
+    {pick && <td className="px-3 py-2.5" onClick={(e) => e.stopPropagation()}><Tick lead={l} pick={pick} /></td>}
+    <td className="px-3 py-2.5"><Link href={`/leads/${l.id}`} className="block"><LeadName lead={l} /></Link></td>
+    <td className="px-3 py-2.5"><StageChip stage={l.stage} /></td>
+    <td className="px-3 py-2.5"><TempChip temperature={l.temperature} /></td>
+    <td className="px-3 py-2.5 text-muted">{sourceLabel(l.source)}</td>
+    <td className="max-w-36 px-3 py-2.5">{owner}</td>
+    <td className="px-3 py-2.5">{lastCall(l)}</td>
+    <td className="hidden max-w-48 truncate px-3 py-2.5 text-muted 2xl:table-cell" title={l.nextStep ?? ''}>{l.nextStep ?? '—'}</td>
+    <td className="whitespace-nowrap px-3 py-2.5 text-muted">{ago(l.lastActivityAt)}</td>
   </tr>;
 }
 function CardRow({ lead: l, pick }: { lead: Lead; pick?: Pick }) {
-  return <li className="flex items-start">{pick && <span className="pl-4 pt-5"><Tick lead={l} pick={pick} /></span>}<Link href={`/leads/${l.id}`} className="block min-w-0 flex-1 space-y-2 p-4 hover:bg-brand-soft/30">
+  return <li className="flex items-start">{pick && <span className="pl-4 pt-5"><Tick lead={l} pick={pick} /></span>}<Link href={`/leads/${l.id}`} className="block min-w-0 flex-1 space-y-2 p-4 hover:bg-sunken/60">
     <LeadName lead={l} />
     <div className="flex flex-wrap items-center gap-2"><StageChip stage={l.stage} /><TempChip temperature={l.temperature} /><span className="text-xs text-muted">{ago(l.lastActivityAt)}</span></div>
   </Link></li>;

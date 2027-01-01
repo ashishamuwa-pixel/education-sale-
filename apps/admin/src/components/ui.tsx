@@ -22,7 +22,7 @@ export function StageChip({ stage }: { stage: StageId }) {
 }
 const TEMP_STYLE: Record<Temperature, string> = { hot: 'bg-hot-soft text-hot', warm: 'bg-warm-soft text-warm', cool: 'bg-cool-soft text-cool' };
 export function TempChip({ temperature }: { temperature: Temperature | null }) {
-  if (!temperature) return <span className="text-xs text-faint">Not scored</span>;
+  if (!temperature) return <span className="whitespace-nowrap text-xs text-faint">Not scored</span>;
   return <span className={cx('inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium capitalize', TEMP_STYLE[temperature])}>
     <span className="size-1.5 rounded-full bg-current" aria-hidden />{temperature}</span>;
 }

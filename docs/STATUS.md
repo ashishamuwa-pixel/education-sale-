@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 1 January 2027 (admin redesign, phase 2 of 5: Home as an executive dashboard).
+Last updated: 1 January 2027 (admin redesign, phase 3 of 5: Leads, Pipeline, Follow-ups and the lead profile).
 
 ## Deployed (first deployment)
 - **Database:** all 22 migrations in `supabase/migrations` are applied, in order, to the Supabase project (eu-west-1, Postgres 17). It holds no leads yet; the only data is the first admin and the business (see "First admin" below).
@@ -413,6 +413,13 @@ cancels the waiting steps and plans the new stage from that moment (done steps s
 has no email. The first AI call is not in the grid: it keeps following the Automations screen. The lead page has a new **Flow** tab (read only). RLS by business; counsellors see steps only of leads they
 may see; app users cannot write the tables. 25 API tests, 9 shared and 5 admin tests, and a browser check with made-up data (desktop and phone, admin and counsellor).
 Not yet: message words and approval (step 2), WhatsApp replies (step 3), email (step 4), the Tara assistant (step 5), real sending (step 6). Render must leave the free plan before real leads.
+
+## Built and tested (admin redesign, phase 3 of 5: Leads, Pipeline, Follow-ups and the lead profile)
+Look and feel only: no backend, database or permission change; every filter, column, label and action is kept.
+**Filters** (`filter-ui.tsx`, `lib/views.ts`): one filter-bar style on Leads, Pipeline and Follow-ups; a row of **active-filter chips** (each removable, plus "Clear filters") that appears only when a filter is on. **Saved views** (Leads and Pipeline): a named set of filters kept **only in this browser** (localStorage, per signed-in person, at most 12, not shared, not in the database); the panel says so. The search text is never saved, because it can hold a name or number. Anything unreadable in storage is ignored.
+**Leads**: lighter header row, tighter rows, calmer hover. **Pipeline**: quieter columns with a small count badge, tighter cards. **Follow-ups**: a header row over the list, a dot on the state pill, same filters and chips.
+**Lead profile**: the actions now sit in their own toolbar under the header (Delete lead apart, at the right), the owner moved beside the name, and it no longer cramps on a phone. **Activity timeline** (`lib/timeline.ts`): events grouped by India day (Today, Yesterday, then the date), a coloured dot by kind of event (colour only helps; the words say what happened), the time on the right, the person below.
+Checked: typecheck, admin 152 tests (21 new for views and the timeline), production build, and a browser pass as admin and as counsellor (filters, chips, saving, applying, removing and reloading a view, views kept apart per person, Pipeline and Follow-ups chips, profile, phone: no sideways scroll, no console errors). Screenshots used the local 38-lead made-up data.
 
 ## Built and tested (admin redesign, phase 2 of 5: Home as an executive dashboard)
 Look and feel only: no backend, database or permission change; same data, same labels, same links.

@@ -6,10 +6,13 @@ import { STAGES, STAGES_THAT_STOP_AUTOMATION, stageLabel, type StageId } from '@
 import { api } from '@/lib/api';
 import { ago } from '@/lib/format';
 import type { Filters, Lead, PipelineColumn, PipelineData } from '@/lib/types';
+import { activeChips } from '@/lib/views';
+import { FILTER_SEARCH, FILTER_SELECT, FilterChips, SavedViews } from './filter-ui';
 import { useMe } from './shell';
 import { Avatar, Button, Card, cx, EmptyState, ErrorNote, ErrorState, Modal, SampleBadge, Skeleton, TempChip } from './ui';
 
-const SELECT = 'h-10 rounded-xl border border-line bg-card px-3 text-sm text-ink outline-none focus:border-brand';
+const SELECT = FILTER_SELECT;
+const VIEW_KEYS = ['temperature', 'courseId', 'owner'] as const;   // what a saved view keeps (never the search text)
 const COLUMN_TONE: Record<StageId, string> = {
   new_lead: 'bg-faint', ai_calling: 'bg-violet', qualified: 'bg-brand', counselling_booked: 'bg-cool', admitted: 'bg-good', lost: 'bg-hot', nurture: 'bg-warm',
 };
@@ -78,11 +81,15 @@ export function PipelineScreen() {
     <div className="mb-4 flex flex-wrap items-center gap-2">
       <label className="relative min-w-52 flex-1 sm:max-w-sm"><span className="sr-only">Search leads</span>
         <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-faint" />
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name or email" maxLength={80} className="h-10 w-full rounded-xl border border-line bg-card pl-9 pr-3 text-sm outline-none focus:border-brand" /></label>
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name or email" maxLength={80} className={FILTER_SEARCH} /></label>
       <select aria-label="Temperature" className={SELECT} value={f.temperature} onChange={(e) => setF({ ...f, temperature: e.target.value })}><option value="">Any temperature</option><option value="hot">Hot</option><option value="warm">Warm</option><option value="cool">Cool</option></select>
       <select aria-label="Course" className={SELECT} value={f.courseId} onChange={(e) => setF({ ...f, courseId: e.target.value })}><option value="">All courses</option>{filters?.courses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
       <select aria-label="Owner" className={SELECT} value={f.owner} onChange={(e) => setF({ ...f, owner: e.target.value })}><option value="">Any owner</option><option value="me">Mine</option><option value="unassigned">Unassigned</option>{filters?.people.filter((p) => p.id !== me.id).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
-      {hasFilter && <Button variant="ghost" size="sm" onClick={() => { setQ(''); setF({ q: '', temperature: '', courseId: '', owner: '' }); }}>Clear filters</Button>}
+      <SavedViews screen="pipeline" keys={VIEW_KEYS} current={f} onApply={(v) => setF((x) => ({ ...x, temperature: '', courseId: '', owner: '', ...v }))} />
+    </div>
+    <div className="mb-4 overflow-hidden rounded-lg border border-line empty:hidden">
+      <FilterChips chips={activeChips(f, { courses: filters?.courses, people: filters?.people, meId: me.id })}
+        onRemove={(k) => { if (k === 'q') setQ(''); setF((x) => ({ ...x, [k]: '' })); }} onClear={() => { setQ(''); setF({ q: '', temperature: '', courseId: '', owner: '' }); }} />
     </div>
 
     {moveError && <div className="mb-3"><ErrorNote message={moveError} /></div>}
@@ -94,10 +101,10 @@ export function PipelineScreen() {
           onDragOver={(e) => { const d = dragRef.current; if (d && d.stage !== col.stage) { e.preventDefault(); setOver(col.stage); } }}
           onDragLeave={() => setOver((o) => (o === col.stage ? null : o))}
           onDrop={(e) => { e.preventDefault(); setOver(null); const d = dragRef.current; if (d) request(d, col.stage); startDrag(null); }}
-          className={cx('flex w-72 shrink-0 snap-start flex-col rounded-2xl border bg-card/60 transition', over === col.stage ? 'border-brand bg-brand-soft/60' : 'border-line')}>
-          <header className="flex items-center gap-2 px-4 py-3"><span className={cx('size-2.5 rounded-full', COLUMN_TONE[col.stage])} aria-hidden />
-            <h2 className="flex-1 text-sm font-semibold">{stageLabel(col.stage)}</h2><span className="rounded-full bg-sunken px-2 py-0.5 text-xs font-medium text-muted">{col.total}</span></header>
-          <ul className="flex min-h-24 flex-1 flex-col gap-2.5 px-3 pb-3">
+          className={cx('flex w-72 shrink-0 snap-start flex-col rounded-xl border transition', over === col.stage ? 'border-brand bg-brand-soft/60' : 'border-line bg-sunken/50')}>
+          <header className="flex items-center gap-2 px-3.5 py-2.5"><span className={cx('size-2 rounded-full', COLUMN_TONE[col.stage])} aria-hidden />
+            <h2 className="flex-1 text-[13px] font-semibold">{stageLabel(col.stage)}</h2><span className="rounded-md bg-card px-1.5 py-0.5 text-xs font-medium tabular-nums text-muted shadow-sm">{col.total}</span></header>
+          <ul className="flex min-h-24 flex-1 flex-col gap-2 px-2.5 pb-2.5">
             {col.cards.map((l) => <CardItem key={l.id} lead={l} movable={canMove(l)} dragging={dragging?.id === l.id} disabled={saving}
               onDragStart={() => startDrag(l)} onDragEnd={() => { startDrag(null); setOver(null); }} onMove={(to) => request(l, to)} />)}
             {col.cards.length === 0 && <li className="flex flex-1 items-center justify-center rounded-xl border border-dashed border-line px-3 py-8 text-center text-xs text-faint">{hasFilter ? 'No leads match' : 'Nothing here'}</li>}
@@ -117,7 +124,7 @@ function CardItem({ lead: l, movable, dragging, disabled, onDragStart, onDragEnd
   lead: Lead; movable: boolean; dragging: boolean; disabled: boolean; onDragStart: () => void; onDragEnd: () => void; onMove: (to: StageId) => void;
 }) {
   return <li draggable={movable && !disabled} onDragStart={(e) => { e.dataTransfer.setData('text/plain', l.id); e.dataTransfer.effectAllowed = 'move'; onDragStart(); }} onDragEnd={onDragEnd}
-    className={cx('rounded-xl border border-line bg-card p-3 shadow-card', movable && 'cursor-grab active:cursor-grabbing', dragging && 'opacity-40')}>
+    className={cx('rounded-lg border border-line bg-card p-3 shadow-card transition hover:border-line-2', movable && 'cursor-grab active:cursor-grabbing', dragging && 'opacity-40')}>
     <div className="flex items-start gap-2.5">
       <Avatar name={l.name} size={32} />
       <div className="min-w-0 flex-1 leading-tight">

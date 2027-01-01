@@ -5,7 +5,8 @@ import { useRouter } from 'next/navigation';
 import { NOTE_MAX } from '@crm/shared/domain';
 import { ArrowLeft, CalendarCheck, Eye, FileText, GitMerge, Hand, Languages, MessageCircle, Pencil, Phone, PhoneCall, Trash2, UserPlus, UserRound } from 'lucide-react';
 import { api, ApiFailure } from '@/lib/api';
-import { CALL_STATUS_LABEL, OUTCOME_LABEL, TEMPLATE_LABEL, ago, fmtDate, fmtDateTime, fmtDuration, languageLabel, sourceLabel } from '@/lib/format';
+import { CALL_STATUS_LABEL, OUTCOME_LABEL, TEMPLATE_LABEL, ago, fmtDate, fmtDateTime, fmtDuration, fmtTime, languageLabel, sourceLabel } from '@/lib/format';
+import { groupByDay, timelineTone, type TimelineTone } from '@/lib/timeline';
 import { stageLabel } from '@crm/shared/stages';
 import type { Call, Cycle, Lead, LeadNote, LeadProfile, MergedLead, Message, Session, TimelineItem } from '@/lib/types';
 import { useMe } from './shell';
@@ -93,26 +94,24 @@ export function LeadProfileScreen({ id }: { id: string }) {
           <div className="mt-2 flex flex-wrap items-center gap-2"><StageChip stage={lead.stage} /><TempChip temperature={lead.temperature} />
             {lead.courseName && <span className="rounded-full bg-sunken px-2.5 py-1 text-xs font-medium text-ink-2">{lead.courseName}</span>}</div>
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
-            <span className="inline-flex items-center gap-1.5"><Phone size={14} aria-hidden /><span className="tabular-nums text-ink">{phone}</span></span>
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap"><Phone size={14} aria-hidden /><span className="tabular-nums text-ink">{phone}</span></span>
             {canReveal && !revealed && <Button size="sm" onClick={reveal} title="Showing a number is recorded in the audit log"><Eye size={14} /> Show number</Button>}
             {revealed && <span className="text-xs text-faint">Shown and logged</span>}
             {lead.phoneMasked && !canReveal && !revealed && <span className="text-xs text-faint">Only the lead's owner sees the number</span>}
           </div>
           {revealError && <p role="alert" className="mt-2 text-sm text-hot">{revealError}</p>}
         </div>
-        <div className="flex flex-col items-end gap-2">
-          <div className="flex flex-wrap justify-end gap-2">
+        <div className="max-sm:basis-full sm:text-right"><p className="text-sm text-muted">Owner: <span className="font-medium text-ink">{lead.ownerName ?? 'Unassigned'}</span></p></div>
+      </div>
+      <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-4 empty:hidden" role="toolbar" aria-label="Actions for this lead">
             {canTake && <Button variant="primary" onClick={take} disabled={busy}><UserPlus size={16} /> Take this lead</Button>}
-            {isLead && <Button onClick={() => setAssigning(true)}><UserPlus size={16} /> Assign</Button>}
-            {isLead && <Button onClick={() => setMerging(true)}><GitMerge size={16} /> Merge with another lead</Button>}
-            {isLead && <Button variant="danger" onClick={() => setDeleting(true)}><Trash2 size={16} /> Delete lead</Button>}
-            {canEdit && <Button onClick={() => setEditing(true)}><Pencil size={16} /> Edit details</Button>}
             {canTakeOver && <Button variant="primary" onClick={() => setConfirmTakeover(true)}><Hand size={16} /> Take over</Button>}
+            {isLead && <Button onClick={() => setAssigning(true)}><UserPlus size={16} /> Assign</Button>}
+            {canEdit && <Button onClick={() => setEditing(true)}><Pencil size={16} /> Edit details</Button>}
+            {isLead && <Button onClick={() => setMerging(true)}><GitMerge size={16} /> Merge with another lead</Button>}
             {!readOnly && !lead.emailOptedOutAt && !lead.optedOutAt && lead.email && (isLead || mine) && <EmailOptOutButton leadId={lead.id} name={lead.name} onChanged={(m) => { setNotice(m); load(); }} onError={setActionError} />}
             {!readOnly && !lead.optedOutAt && (isLead || mine) && <DoNotContactButton leadId={lead.id} name={lead.name} onChanged={(m) => { setNotice(m); load(); }} onError={setActionError} />}
-          </div>
-          <p className="text-xs text-muted">Owner: <span className="font-medium text-ink">{lead.ownerName ?? 'Unassigned'}</span></p>
-        </div>
+            {isLead && <Button variant="danger" className="md:ml-auto" onClick={() => setDeleting(true)}><Trash2 size={16} /> Delete lead</Button>}
       </div>
       {merged && <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-sunken px-4 py-3 text-sm text-ink">
         <GitMerge size={16} aria-hidden className="shrink-0 text-muted" />
@@ -217,12 +216,22 @@ function CycleCard({ cycle }: { cycle: Cycle | null }) {
 }
 
 const KIND_ICON: Record<string, React.ReactNode> = { ai_call: <PhoneCall size={14} />, call: <Phone size={14} />, whatsapp: <MessageCircle size={14} />, counselling: <CalendarCheck size={14} />, takeover: <Hand size={14} />, merge: <GitMerge size={14} /> };
+const TONE_CLS: Record<TimelineTone, string> = {
+  violet: 'bg-violet-soft text-violet', good: 'bg-good-soft text-good', cool: 'bg-cool-soft text-cool', warm: 'bg-warm-soft text-warm', brand: 'bg-brand-soft text-brand', plain: 'bg-sunken text-muted',
+};
+/** Everything that happened to the lead, newest first, in days. The dot's colour follows the kind of event; the words always say what it was. */
 function Timeline({ items }: { items: TimelineItem[] }) {
+  const [now] = useState(() => Date.now());
   if (!items.length) return <EmptyState title="Nothing has happened yet">Every call, message and change shows up here.</EmptyState>;
-  return <ol className="relative space-y-5 border-l border-line pl-6">{items.map((t) => <li key={t.id} className="relative">
-    <span className="absolute -left-[34px] top-0.5 flex size-5 items-center justify-center rounded-full border border-line bg-card text-brand" aria-hidden>{KIND_ICON[t.kind] ?? <span className="size-1.5 rounded-full bg-current" />}</span>
-    <p className="text-sm font-medium">{t.title}</p>{t.body && <p className="mt-0.5 text-sm text-muted">{t.body}</p>}
-    <p className="mt-0.5 text-xs text-faint">{t.actorName} · {fmtDateTime(t.at)}</p></li>)}</ol>;
+  return <div className="space-y-6">{groupByDay(items, now).map((g) => <section key={g.key + g.items[0]!.id} aria-label={g.label}>
+    <h3 className="eyebrow mb-3">{g.label}</h3>
+    <ol className="relative space-y-4 before:absolute before:bottom-2 before:left-[11px] before:top-2 before:w-px before:bg-line">{g.items.map((t) => <li key={t.id} className="relative flex gap-3">
+      <span className={cx('relative z-10 flex size-6 shrink-0 items-center justify-center rounded-full ring-4 ring-card', TONE_CLS[timelineTone(t.kind)])} aria-hidden>{KIND_ICON[t.kind] ?? <span className="size-1.5 rounded-full bg-current" />}</span>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-start justify-between gap-3"><p className="text-sm font-medium">{t.title}</p><time dateTime={t.at} className="shrink-0 pt-0.5 text-xs tabular-nums text-faint">{fmtTime(t.at)}</time></div>
+        {t.body && <p className="mt-0.5 text-sm text-muted">{t.body}</p>}
+        <p className="mt-0.5 text-xs text-faint">{t.actorName}</p></div>
+    </li>)}</ol></section>)}</div>;
 }
 
 function Notes({ notes, leadId, canWrite, unowned, draft, setDraft, onAdded }: { notes: LeadNote[]; leadId: string; canWrite: boolean; unowned: boolean; draft: string; setDraft: (v: string) => void; onAdded: () => void }) {
