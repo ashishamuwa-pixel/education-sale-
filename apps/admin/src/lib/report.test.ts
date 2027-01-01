@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { presetRange, rangeError, share } from './report';
+import { fmtMinutes, presetRange, rangeError, share } from './report';
 
 // 18:00 UTC is 23:30 on 21 December in India; 20:00 UTC is already 01:30 on 22 December there.
 const lateEvening = Date.parse('2026-12-21T18:00:00Z');
@@ -37,5 +37,12 @@ describe('rangeError', () => {
 describe('share', () => {
   it('rounds to a whole percent and never divides by zero', () => {
     expect(share(1, 3)).toBe('33%'); expect(share(2, 3)).toBe('67%'); expect(share(0, 0)).toBe('0%'); expect(share(5, 5)).toBe('100%');
+  });
+});
+
+describe('fmtMinutes', () => {
+  it('reads minutes as minutes, hours or days', () => {
+    expect(fmtMinutes(2)).toBe('2 min'); expect(fmtMinutes(59.6)).toBe('1 h'); expect(fmtMinutes(200)).toBe('3 h 20 min'); expect(fmtMinutes(2880)).toBe('2 d');
+    expect(fmtMinutes(11086.5)).toBe('7 d 17 h');
   });
 });

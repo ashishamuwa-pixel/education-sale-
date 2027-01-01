@@ -8,7 +8,7 @@ import { useReloadMe } from './shell';
 import { Button, Card, cx, ErrorState, Modal, Skeleton } from './ui';
 import { untilLabel } from './test-mode-banner';
 
-const SELECT = 'h-10 w-full rounded-xl border border-line bg-card px-3 text-sm text-ink outline-none focus:border-brand disabled:bg-sunken disabled:text-muted';
+const SELECT = 'h-9 w-full rounded-lg border border-line-2/70 bg-card px-2.5 text-sm text-ink shadow-sm disabled:bg-sunken disabled:text-muted';
 const LABEL = 'mb-1 block text-xs font-medium text-muted';
 const ENGINE_POLL_MS = 30_000;
 

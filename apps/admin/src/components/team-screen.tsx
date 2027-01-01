@@ -39,7 +39,7 @@ export function TeamScreen() {
       : data.people.length === 0 ? <Card><EmptyState icon={<UserCog size={22} />} title="No one here yet">Add the first person to get started.</EmptyState></Card>
       : <ul className="space-y-3" aria-label="People">{data.people.map((p) => {
           const you = p.id === data.me;
-          return <li key={p.id}><Card className={cx('p-4', !p.active && 'bg-sunken/60')}>
+          return <li key={p.id}><Card className={cx('p-4 transition hover:border-line-2', !p.active && 'bg-sunken/60')}>
             <div className="flex flex-wrap items-center gap-3">
               <Avatar name={p.name} size={40} />
               <div className="min-w-[10rem] flex-1">
@@ -49,7 +49,7 @@ export function TeamScreen() {
                   {p.isSample && <SampleBadge label="Sample" />}
                   {!p.active && <span className="rounded-full bg-sunken px-2 py-0.5 text-xs font-medium text-muted">Switched off</span>}
                 </div>
-                <p className="mt-0.5 text-xs text-muted"><span className="font-medium text-ink">{ROLE_INFO[p.role].label}</span> · Added {fmtDate(p.createdAt)}</p>
+                <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted"><span className="rounded-full bg-violet-soft px-2 py-0.5 font-medium text-violet">{ROLE_INFO[p.role].label}</span><span>Added {fmtDate(p.createdAt)}</span></p>
               </div>
               {data.canEdit && <div className="flex basis-full flex-wrap gap-2 sm:basis-auto">
                 <Button size="sm" onClick={() => setDialog({ t: 'rename', person: p })} aria-label={`Rename ${p.name}`}>Rename</Button>
@@ -63,7 +63,7 @@ export function TeamScreen() {
           </Card></li>; })}</ul>}
 
     <Card className="mt-6 p-4 sm:p-5">
-      <h2 className="mb-3 text-sm font-semibold">What each role can do</h2>
+      <h2 className="eyebrow mb-3">What each role can do</h2>
       <dl className="grid gap-3 sm:grid-cols-3">{(['admin', 'manager', 'counsellor'] as const).map((r) => <div key={r}><dt className="text-sm font-medium">{ROLE_INFO[r].label}</dt><dd className="mt-0.5 text-xs text-muted">{ROLE_INFO[r].blurb}</dd></div>)}</dl>
     </Card>
 

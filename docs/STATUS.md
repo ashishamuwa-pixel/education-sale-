@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 1 January 2027 (admin redesign, phase 4 of 5: AI Calls, Counselling, Inbox and the sales automation screens).
+Last updated: 1 January 2027 (admin redesign, phase 5 of 5: Reports, Team, Courses and Set-up; the redesign is complete).
 
 ## Deployed (first deployment)
 - **Database:** all 22 migrations in `supabase/migrations` are applied, in order, to the Supabase project (eu-west-1, Postgres 17). It holds no leads yet; the only data is the first admin and the business (see "First admin" below).
@@ -413,6 +413,12 @@ cancels the waiting steps and plans the new stage from that moment (done steps s
 has no email. The first AI call is not in the grid: it keeps following the Automations screen. The lead page has a new **Flow** tab (read only). RLS by business; counsellors see steps only of leads they
 may see; app users cannot write the tables. 25 API tests, 9 shared and 5 admin tests, and a browser check with made-up data (desktop and phone, admin and counsellor).
 Not yet: message words and approval (step 2), WhatsApp replies (step 3), email (step 4), the Tara assistant (step 5), real sending (step 6). Render must leave the free plan before real leads.
+
+## Built and tested (admin redesign, phase 5 of 5: Reports, Team, Courses and Set-up)
+Look and feel only: no backend, database or permission change; every label, filter and action is kept.
+**Reports**: the five headline numbers are now separate cards like Home; thin bars beside the call-outcome and temperature counts (sized against the largest count, real numbers only); calmer tables and headings; wider page. A long median time to first call now reads as days and hours (`fmtMinutes`, with a test) instead of thousands of minutes. **What each person did** is unchanged: alphabetical, plain counts, no score, no rank; a counsellor still sees only their own row. **Team**: the role shows as a coloured label; cards react to hover. **Courses, Automations, Lead sources**: the same field style as the rest of the app (they already picked up the new palette).
+Checked: typecheck, admin 153 tests, production build, browser pass as admin (dark, desktop and phone light) and as counsellor (Reports shows "What you did" with one row; Team stays closed to counsellors), no sideways scroll, no console errors. Screenshots used a local database with made-up data.
+API tests: 718 of 719; the one failure is the known time-of-day test.
 
 ## Built and tested (admin redesign, phase 4 of 5: AI Calls, Counselling, Inbox and the sales automation screens)
 Look and feel only: no backend, database or permission change; every label, filter and action is kept.

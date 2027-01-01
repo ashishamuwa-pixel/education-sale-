@@ -26,3 +26,12 @@ export function rangeError(from: string, to: string): string | null {
 
 /** "12 of 40" as a whole-number share of the starting number, "0%" when there is nothing to divide by. */
 export const share = (part: number, whole: number) => (whole > 0 ? `${Math.round((100 * part) / whole)}%` : '0%');
+
+/** Minutes as people read them: "45 min", "3 h 20 min", "2 d 5 h". Whole numbers only; the value itself is never changed. */
+export function fmtMinutes(min: number): string {
+  const m = Math.round(min);
+  if (m < 60) return `${m} min`;
+  if (m < 2880) { const h = Math.floor(m / 60), r = m % 60; return r ? `${h} h ${r} min` : `${h} h`; }
+  const d = Math.floor(m / 1440), h = Math.round((m % 1440) / 60);
+  return h ? `${d} d ${h} h` : `${d} d`;
+}

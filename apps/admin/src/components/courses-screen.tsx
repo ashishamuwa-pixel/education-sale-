@@ -6,6 +6,7 @@ import { fmtDay } from '@/lib/format';
 import type { BatchItem, CourseItem, CourseList } from '@/lib/types';
 import { ActiveModal, BatchModal, CourseModal } from './course-dialogs';
 import { useMe } from './shell';
+import { FILTER_SEARCH } from './filter-ui';
 import { Button, Card, cx, EmptyState, ErrorState, SampleBadge, Skeleton } from './ui';
 
 type Status = 'all' | 'active' | 'inactive';
@@ -56,7 +57,7 @@ export function CoursesScreen() {
       <div className="p-3"><label className="relative block"><span className="sr-only">Search courses</span>
         <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-faint" />
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name, code or other name" maxLength={80}
-          className="h-10 w-full rounded-xl border border-line bg-card pl-9 pr-3 text-sm outline-none focus:border-brand" /></label></div>
+          className={FILTER_SEARCH} /></label></div>
     </Card>
 
     {error ? <Card><ErrorState message={error} onRetry={load} /></Card>
