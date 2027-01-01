@@ -51,3 +51,38 @@ describe('NOTIFICATION_LABEL', () => {
     expect(Object.keys(NOTIFICATION_LABEL).sort()).toEqual(['counselling_booked', 'handoff_failed', 'hot_lead', 'lead_assigned', 'lead_merged', 'lead_replied', 'message_failed', 'slot_change_requested']);
   });
 });
+
+import { percentText, stageShares, weeklySummary } from './home';
+describe('percentText', () => {
+  it('shows whole percents, and never rounds a real share down to zero', () => {
+    expect(percentText(1, 3)).toBe('33%');
+    expect(percentText(1, 1000)).toBe('<1%');
+    expect(percentText(5, 5)).toBe('100%');
+  });
+  it('is 0% for nothing, or when there is nothing to divide by', () => {
+    expect(percentText(0, 10)).toBe('0%');
+    expect(percentText(3, 0)).toBe('0%');
+    expect(percentText(-2, 10)).toBe('0%');
+  });
+});
+describe('stageShares', () => {
+  it('gives each stage a width of its share, at least 2 when it has leads', () => {
+    const r = stageShares([{ stage: 'a', count: 99 }, { stage: 'b', count: 1 }, { stage: 'c', count: 0 }]);
+    expect(r.map((x) => x.width)).toEqual([99, 2, 0]);
+  });
+  it('gives every stage zero width when there are no leads', () => {
+    expect(stageShares([{ stage: 'a', count: 0 }, { stage: 'b', count: 0 }]).every((x) => x.width === 0)).toBe(true);
+    expect(stageShares([])).toEqual([]);
+  });
+});
+describe('weeklySummary', () => {
+  it('adds up the weeks and compares the newest week with the one before', () => {
+    const s = weeklySummary([{ leads: 4, reached: 1 }, { leads: 6, reached: 2 }, { leads: 10, reached: 3 }]);
+    expect(s).toMatchObject({ total: 20, reached: 6, reachedText: '30%', thisWeek: 10, lastWeek: 6, change: 4 });
+  });
+  it('reports a fall as a negative change, and no comparison with fewer than two weeks', () => {
+    expect(weeklySummary([{ leads: 5, reached: 0 }, { leads: 2, reached: 0 }]).change).toBe(-3);
+    expect(weeklySummary([{ leads: 5, reached: 0 }])).toMatchObject({ thisWeek: 5, lastWeek: null, change: null });
+    expect(weeklySummary([])).toMatchObject({ total: 0, thisWeek: null, change: null, reachedText: '0%' });
+  });
+});

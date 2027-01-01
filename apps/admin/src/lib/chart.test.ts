@@ -19,3 +19,17 @@ describe('the Home chart helpers', () => {
     expect(smoothPath([[0, 100], [100, 0]])).toBe('M0,100 C50,100 50,0 100,0');
   });
 });
+
+import { tickCount } from './chart';
+describe('tickCount', () => {
+  it('picks a number of gaps that makes every grid line a whole number', () => {
+    for (const top of [4, 5, 10, 20, 25, 50, 100, 250, 1000]) {
+      const n = tickCount(top);
+      expect(Number.isInteger(top / n), String(top)).toBe(true);
+      expect(n).toBeGreaterThanOrEqual(4 - 1);
+    }
+    expect(tickCount(4)).toBe(4);
+    expect(tickCount(5)).toBe(5);
+    expect(tickCount(10)).toBe(5);
+  });
+});

@@ -11,6 +11,12 @@ export function niceMax(max: number): number {
 /** Grid line values from 0 to the top, `steps` gaps apart. */
 export const ticks = (top: number, steps = 4): number[] => Array.from({ length: steps + 1 }, (_, i) => Math.round((top / steps) * i * 100) / 100);
 
+/** How many gaps to draw between 0 and the top so every grid line is a whole number (a count of leads is never 1.25). */
+export function tickCount(top: number): number {
+  for (const n of [4, 5, 3, 2]) if (Number.isInteger(top / n)) return n;
+  return 1;
+}
+
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 /** "2026-12-28" becomes "28 Dec". Reads the text, so the viewer's time zone cannot move the day. */
 export function weekLabel(iso: string): string {

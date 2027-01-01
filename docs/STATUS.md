@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 1 January 2027 (admin redesign, phase 1 of 5: design system and new app frame).
+Last updated: 1 January 2027 (admin redesign, phase 2 of 5: Home as an executive dashboard).
 
 ## Deployed (first deployment)
 - **Database:** all 22 migrations in `supabase/migrations` are applied, in order, to the Supabase project (eu-west-1, Postgres 17). It holds no leads yet; the only data is the first admin and the business (see "First admin" below).
@@ -413,6 +413,12 @@ cancels the waiting steps and plans the new stage from that moment (done steps s
 has no email. The first AI call is not in the grid: it keeps following the Automations screen. The lead page has a new **Flow** tab (read only). RLS by business; counsellors see steps only of leads they
 may see; app users cannot write the tables. 25 API tests, 9 shared and 5 admin tests, and a browser check with made-up data (desktop and phone, admin and counsellor).
 Not yet: message words and approval (step 2), WhatsApp replies (step 3), email (step 4), the Tara assistant (step 5), real sending (step 6). Render must leave the free plan before real leads.
+
+## Built and tested (admin redesign, phase 2 of 5: Home as an executive dashboard)
+Look and feel only: no backend, database or permission change; same data, same labels, same links.
+**Home** (`home-screen.tsx`, `trend-chart.tsx`): tighter metric tiles (same six, same links, labels never push the numbers out of line); "Leads per week" now opens with a summary strip worked out from the weekly points only (leads in 12 weeks, how many are now Qualified or further and what share that is, this week so far against last week); a cleaner chart in the chart colours (flat area, whole-number axis, a reading box on hover, and the left/right arrow keys to read each week; the table for screen readers is kept); "Where the leads are" shows each stage's count and share with a total; "Automation today" adds the answer rate when calls were made. Needs you now, Today's sessions and everything else are kept.
+**Present** button (Fullscreen API; hidden where the browser has no full screen): fills the screen with the totals, a larger chart and the configurable footer line, shows when it was last updated, keeps refreshing, and leaves out everything that names a lead (Needs you now, Today's sessions) and the links that would leave the page. The sample-data note stays. Exit with the button or Esc.
+Checked: typecheck, admin 131 tests (7 new for the chart axis and the dashboard sums), production build, and a browser pass (desktop 1920 and 1440, phone, light and dark): hover and keyboard reading, present and exit, no sideways scroll, no console errors. Screenshots used a local database with 38 made-up leads spread over 12 weeks.
 
 ## Built and tested (admin redesign, phase 1 of 5: design system and new app frame)
 Look and feel only: **no backend, database, sign-in or permission change, and every screen, label and workflow is kept.** Plan: phase 1 design system and frame (this one); 2 Home as an executive dashboard with a full-screen presentation mode; 3 Leads, Pipeline, Follow-ups and the lead profile; 4 AI Calls, Counselling, Inbox and Sales automation; 5 Reports, Team, Courses and Set-up.
