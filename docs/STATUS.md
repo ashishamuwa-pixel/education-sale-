@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 22 December 2026 (first deployment: Vercel admin app, Supabase schema and the Render API server).
+Last updated: 1 January 2027 (education sales automation step 1: the simulated Timeline).
 
 ## Deployed (first deployment)
 - **Database:** all 22 migrations in `supabase/migrations` are applied, in order, to the Supabase project (eu-west-1, Postgres 17). It holds no leads yet; the only data is the first admin and the business (see "First admin" below).
@@ -401,6 +401,18 @@ keeps its own outcome. **No row ever says "not answered"** (the CRM would queue 
 no phone number (web calls) or an unknown status are skipped and listed with their row number; the same file twice changes nothing; deleted and merged leads never match; one audit line per batch
 holds only a count. The export has no recording link and no AI score, so those stay in Bolify. 16 API and 5 browser-side tests, and a browser check with made-up data (desktop and phone).
 This is manual. The automatic version needs a Bolify setting that sends the same data to the CRM, or a Bolify call-logs API; neither has been found.
+
+## Built and tested (education sales automation, step 1 of 6: the Timeline, simulated only)
+A new **Sales automation > Timeline** screen (open to everyone; only an admin edits) shows which WhatsApp message, AI call or email goes on which day for each stage a lead is in
+(New lead, Interested, Counselling booked, Admitted). Migration `20270101000100_flow_timeline.sql` adds `flow_timeline` (the schedule, seeded for every business with plain labels only: **no message
+words, fees, dates or offers**), `lead_flow_steps` (each lead's planned steps) and `lead_flow_state`, plus `businesses.flow_enabled_at` (**off by default**; an admin switches it with
+`set_flow_enabled`; only leads created after that moment follow it). The schedule is changed only through the audited admin-only `save_flow_timeline`; the worker runs `flow_tick` (service role only).
+**Nothing real happens in this step:** a due step is written down as "Done (simulated)" with a "Simulated" line on the lead's history; no message is sent, no call queued. Rules it follows:
+Day 0 goes at once, steps on one day are 2 minutes apart, WhatsApp and call steps are held until the calling hours (Email is not), demo speed makes a day 10 seconds, a lead moving to another stage
+cancels the waiting steps and plans the new stage from that moment (done steps stay), a person taking over, lost/nurture, merged or deleted stop everything, an email step is skipped when the lead
+has no email. The first AI call is not in the grid: it keeps following the Automations screen. The lead page has a new **Flow** tab (read only). RLS by business; counsellors see steps only of leads they
+may see; app users cannot write the tables. 25 API tests, 9 shared and 5 admin tests, and a browser check with made-up data (desktop and phone, admin and counsellor).
+Not yet: message words and approval (step 2), WhatsApp replies (step 3), email (step 4), the Tara assistant (step 5), real sending (step 6). Render must leave the free plan before real leads.
 
 ## Not built yet
 Bolify callback translation (waiting on Bolify's format), the real WhatsApp provider,

@@ -1,6 +1,6 @@
-import { BarChart3, CalendarCheck, CalendarClock, GraduationCap, House, Inbox, Kanban, PhoneCall, Plug, UserCog, Users, Zap, type LucideIcon } from 'lucide-react';
+import { BarChart3, CalendarCheck, CalendarClock, GraduationCap, House, Inbox, Kanban, PhoneCall, Plug, UserCog, Users, Workflow, Zap, type LucideIcon } from 'lucide-react';
 
-export type NavGroup = 'Admissions' | 'Conversations' | 'Academics' | 'Insights' | 'Set-up';
+export type NavGroup = 'Admissions' | 'Conversations' | 'Academics' | 'Insights' | 'Sales automation' | 'Set-up';
 
 /** The sidebar. Entries are listed in group order; the sidebar draws a heading wherever the group changes. `built` is false for screens that come in later steps: they open a clear "not built yet" page. */
 export const NAV: { group: NavGroup; href: string; label: string; icon: LucideIcon; built: boolean; blurb: string; /** Shown only to these roles. */ roles?: ('admin' | 'manager' | 'counsellor')[] }[] = [
@@ -13,6 +13,7 @@ export const NAV: { group: NavGroup; href: string; label: string; icon: LucideIc
   { group: 'Conversations', href: '/counselling', label: 'Counselling', icon: CalendarCheck, built: true, blurb: 'Counselling sessions and demo lectures.' },
   { group: 'Academics', href: '/courses', label: 'Courses', icon: GraduationCap, built: true, blurb: 'The courses and their batches.' },
   { group: 'Insights', href: '/reports', label: 'Reports', icon: BarChart3, built: true, blurb: 'What was done and what came of it. Shows work done, never a ranking of people.' },
+  { group: 'Sales automation', href: '/timeline', label: 'Timeline', icon: Workflow, built: true, blurb: 'Which message or call goes on which day, for each stage a lead is in. Simulated: nothing real is sent yet.' },
   { group: 'Set-up', href: '/automations', label: 'Automations', icon: Zap, built: true, blurb: 'The call window, retry rules and demo speed.' },
   { group: 'Set-up', href: '/lead-sources', label: 'Lead sources', icon: Plug, built: true, blurb: 'Where leads come from, with each source\'s address and secret.' },
   { group: 'Set-up', href: '/team', label: 'Team', icon: UserCog, built: true, blurb: 'The people who can sign in, and what each may do.', roles: ['admin', 'manager'] },

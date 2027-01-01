@@ -16,6 +16,7 @@ import { inbox } from './inbox/controller';
 import { callsRead } from './calls/read';
 import { callsImport } from './calls/bolify-import';
 import { automations } from './automations/controller';
+import { flow } from './flow/controller';
 import { team } from './team/controller';
 import { leadsManage } from './leads/manage';
 import { leadsMerge } from './leads/merge';
@@ -101,6 +102,10 @@ export function createApp() {
   app.use('/api/v1/automations', authenticate);
   app.get('/api/v1/automations', automations.get);
   app.put('/api/v1/automations', automations.save);
+  app.use('/api/v1/flow/*', authenticate);
+  app.get('/api/v1/flow/timeline', flow.get);
+  app.put('/api/v1/flow/timeline', flow.save);
+  app.put('/api/v1/flow/enabled', flow.setEnabled);
   app.use('/api/v1/home', authenticate);
   app.get('/api/v1/home', home.summary);
   app.use('/api/v1/home/weekly', authenticate);

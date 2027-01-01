@@ -15,10 +15,11 @@ import { BookModal } from './session-dialogs';
 import { BOOKED_VIA, SessionActions, StateChip, stateOf, useCanAct } from './session-actions';
 import { AssignModal, DeleteLeadModal, EditLeadModal, MergeModal } from './lead-dialogs';
 import { TodosCard } from './todo-parts';
+import { LeadFlow } from './flow-parts';
 import { Transcript } from './transcript';
 import { Avatar, Button, Card, cx, EmptyState, ErrorNote, ErrorState, Modal, SampleBadge, SimulatedBadge, Skeleton, StageChip, TempChip } from './ui';
 
-type Tab = 'timeline' | 'notes' | 'calls' | 'whatsapp';
+type Tab = 'timeline' | 'notes' | 'calls' | 'whatsapp' | 'flow';
 
 export function LeadProfileScreen({ id }: { id: string }) {
   const me = useMe();
@@ -51,6 +52,7 @@ export function LeadProfileScreen({ id }: { id: string }) {
   if (!data) return <div className="mx-auto max-w-[1400px] space-y-4"><Skeleton className="h-32 w-full" /><div className="grid gap-4 lg:grid-cols-3"><Skeleton className="h-96" /><Skeleton className="h-96 lg:col-span-2" /></div></div>;
 
   const { lead, calls, messages, timeline, sessions, cycle, notes, todos, merged, mergedLeads } = data;
+  const flow = data.flow ?? { on: false, steps: [] };
   const readOnly = !!merged;                                                  // a merged lead is only for looking at: nothing on it can be changed
   const mine = lead.ownerId === me.id && !readOnly;
   const canTakeOver = !readOnly && !lead.takenOverBy && (me.role !== 'counsellor' || mine);
@@ -130,7 +132,7 @@ export function LeadProfileScreen({ id }: { id: string }) {
       </div>
       <Card className="min-w-0 lg:col-span-2">
         <div role="tablist" aria-label="Activity" className="flex gap-1 overflow-x-auto border-b border-line px-3 pt-2">
-          {([['timeline', 'Timeline', timeline.length], ['notes', 'Notes', notes.length], ['calls', 'AI calls', calls.length], ['whatsapp', 'WhatsApp', messages.length]] as const).map(([k, label, n]) =>
+          {([['timeline', 'Timeline', timeline.length], ['notes', 'Notes', notes.length], ['calls', 'AI calls', calls.length], ['whatsapp', 'WhatsApp', messages.length], ['flow', 'Flow', flow.steps.length]] as const).map(([k, label, n]) =>
             <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
               className={cx('flex items-center gap-2 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium transition', tab === k ? 'border-brand text-brand' : 'border-transparent text-muted hover:text-ink')}>
               {label}<span className={cx('rounded-full px-2 py-0.5 text-xs', tab === k ? 'bg-brand-soft text-brand' : 'bg-sunken text-muted')}>{n}</span></button>)}
@@ -139,6 +141,7 @@ export function LeadProfileScreen({ id }: { id: string }) {
           {tab === 'timeline' && <Timeline items={timeline} />}
           {tab === 'notes' && <Notes notes={notes} leadId={lead.id} canWrite={!readOnly && (isLead || mine)} unowned={!lead.ownerId} draft={draft} setDraft={setDraft} onAdded={load} />}
           {tab === 'calls' && <Calls calls={calls} />}
+          {tab === 'flow' && <LeadFlow flow={flow} />}
           {tab === 'whatsapp' && <Chat messages={messages} leadId={lead.id} readOnly={readOnly} />}
         </div>
       </Card>

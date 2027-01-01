@@ -1,4 +1,5 @@
 import type { StageId, Temperature } from '@crm/shared/stages';
+import type { FlowChannel, FlowStage, FlowStep, FlowStepStatus } from '@crm/shared/flow';
 
 export interface Me {
   id: string; name: string; role: 'admin' | 'manager' | 'counsellor'; isSample: boolean;
@@ -28,7 +29,9 @@ export interface LeadTodo { id: string; kind: 'call' | 'whatsapp' | 'other'; bod
 export interface MergedLead { id: string; name: string; courseName: string | null; stage: StageId; isSample: boolean; mergedAt: string; mergedByName: string | null }
 export interface MergedInto { intoId: string; intoName: string; mergedAt: string; mergedByName: string | null }
 export interface MergeCandidate { id: string; name: string; courseName: string | null; stage: StageId; ownerName: string | null; phone: string; isSample: boolean; samePhone: boolean; createdAt: string }
+export interface FlowLeadStep { id: string; planNo: number; stage: FlowStage; day: number; channel: FlowChannel; label: string; dueAt: string; status: FlowStepStatus; note: string | null; doneAt: string | null; simulated: boolean }
 export interface LeadProfile { lead: Lead; calls: Call[]; messages: Message[]; timeline: TimelineItem[]; sessions: Session[]; cycle: Cycle | null; notes: LeadNote[]; todos: LeadTodo[];
+  flow: { on: boolean; steps: FlowLeadStep[] };
   merged: MergedInto | null; mergedLeads: MergedLead[] }
 export type TodoTab = 'overdue' | 'today' | 'upcoming' | 'done';
 export interface TodoItem { id: string; leadId: string; leadName: string; leadStage: StageId; leadIsSample: boolean; courseName: string | null; ownerName: string | null; kind: LeadTodo['kind']; body: string;
@@ -166,3 +169,10 @@ export interface CallAttempt { id: string; leadId: string; leadName: string; lea
   scheduledAt: string; requestedAt: string | null; result: string | null; failureReason: string | null; updatedAt: string }
 export interface CallAttemptsList { items: CallAttempt[]; total: number; page: number; pageSize: number;
   summary: { total: number; queued: number; submitted: number; completed: number; failed: number; cancelled: number } }
+
+/** The automation timeline (step 1: everything is simulated, nothing is sent). */
+export interface FlowData {
+  enabled: boolean; enabledAt: string | null; simulated: true; demoSpeed: boolean;
+  firstCall: { delayMinutes: number; callWindow: { start: string; end: string } };
+  steps: FlowStep[]; limits: { maxSteps: number; maxDay: number; labelMax: number }; canEdit: boolean;
+}

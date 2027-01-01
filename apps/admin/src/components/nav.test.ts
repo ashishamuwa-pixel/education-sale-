@@ -7,4 +7,10 @@ describe('the sidebar', () => {
     expect(team.built).toBe(true); expect(team.roles).toEqual(['admin', 'manager']);
     expect(NAV.filter((n) => n.href !== '/team' && n.roles)).toEqual([]);
   });
+
+  it('has the Timeline under its own heading, open to every role, and no two entries share an address', () => {
+    const t = NAV.find((n) => n.href === '/timeline')!;
+    expect(t).toMatchObject({ group: 'Sales automation', label: 'Timeline', built: true }); expect(t.roles).toBeUndefined();
+    expect(new Set(NAV.map((n) => n.href)).size).toBe(NAV.length);
+  });
 });

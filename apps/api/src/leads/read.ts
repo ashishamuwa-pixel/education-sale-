@@ -58,7 +58,7 @@ const PIPELINE_CARDS = 30;
 
 /** Everything that belongs to one lead, read by whoever calls it (the caller's own rights, or the service role for a merged lead). */
 async function profileRows(tx: Tx, id: string) {
-  const [calls, messages, timeline, sessions, cycles, notes, todos] = await Promise.all([
+  const [calls, messages, timeline, sessions, cycles, notes, todos, flow, flowOn] = await Promise.all([
     tx.query(`select id, attempt, status, outcome, temperature, language, started_at, ended_at, duration_sec, transcript, summary, simulated from public.ai_calls where lead_id = $1 order by attempt`, [id]),
     tx.query(`select m.id, m.direction, m.template, m.body, m.sender, m.status, m.meta, m.simulated, m.at, p.full_name as sender_name from public.messages m left join public.profiles p on p.id = m.sent_by where m.lead_id = $1 order by m.at, m.created_at`, [id]),
     tx.query(`select id, kind, actor_name, title, body, at from public.timeline_events where lead_id = $1 order by at desc, id limit 200`, [id]),
@@ -69,8 +69,11 @@ async function profileRows(tx: Tx, id: string) {
     tx.query(`select id, author_name, body, is_sample, created_at from public.lead_notes where lead_id = $1 order by created_at desc, id limit 200`, [id]),
     tx.query(`select id, kind, body, due_at, status, created_by_name, closed_by_name, closed_at, is_sample, created_at from public.lead_todos where lead_id = $1
               order by (status = 'open') desc, case when status = 'open' then due_at end asc nulls last, closed_at desc nulls last, id limit 100`, [id]),
+    tx.query(`select id, plan_no, stage, day, channel, label, due_at, status, note, done_at, simulated from public.lead_flow_steps where lead_id = $1 order by plan_no desc, due_at, id limit 200`, [id]),
+    tx.query<{ on: boolean }>(`select flow_enabled_at is not null as on from public.businesses limit 1`),
   ]);
-  return { calls: calls.rows, messages: messages.rows, timeline: timeline.rows, sessions: sessions.rows, cycle: cycles.rows[0] ?? null, notes: notes.rows, todos: todos.rows };
+  return { calls: calls.rows, messages: messages.rows, timeline: timeline.rows, sessions: sessions.rows, cycle: cycles.rows[0] ?? null, notes: notes.rows, todos: todos.rows,
+    flow: flow.rows, flowOn: flowOn.rows[0]?.on ?? false };
 }
 
 type Profile = Awaited<ReturnType<typeof profileRows>> & { lead: Record<string, any>; merged: unknown; mergedLeads: unknown };
@@ -86,6 +89,7 @@ const shapeProfile = (out: Profile) => {
       simulated: r.simulated, note: r.note, counsellorId: r.counsellor_id, counsellorName: r.counsellor_name, courseName: r.course_name })),
     todos: out.todos.map((r) => ({ id: r.id, kind: r.kind, body: r.body, dueAt: r.due_at, status: r.status, createdByName: r.created_by_name, closedByName: r.closed_by_name, closedAt: r.closed_at, isSample: r.is_sample })),
     notes: out.notes.map((r) => ({ id: r.id, authorName: r.author_name, body: r.body, isSample: r.is_sample, at: r.created_at })),
+    flow: { on: out.flowOn, steps: out.flow.map((r) => ({ id: String(r.id), planNo: r.plan_no, stage: r.stage, day: r.day, channel: r.channel, label: r.label, dueAt: r.due_at, status: r.status, note: r.note, doneAt: r.done_at, simulated: r.simulated })) },
     cycle: cy ? { startedAt: cy.started_at, closedAt: cy.closed_at, closeReason: cy.close_reason, lastDaySent: cy.last_day_sent, repliedAt: cy.replied_at } : null,
     merged: out.merged, mergedLeads: out.mergedLeads,
   };
@@ -164,7 +168,7 @@ export const leadsRead = {
       .then((r) => r.rows[0]!.h).catch((e) => { throw fromDb(e, 'read lead'); });
     if (!head) throw new ApiError(404, 'NOT_FOUND', 'Lead not found');   // not there, or not yours to see: the same answer
     const { lead, calls, messages, timeline, sessions, cycle, notes, todos, ...merged } = head;
-    const old = { lead, calls, messages, timeline, sessions, cycle, notes, todos, merged, mergedLeads: [] } as Profile;
+    const old = { lead, calls, messages, timeline, sessions, cycle, notes, todos, flow: [], flowOn: false, merged, mergedLeads: [] } as Profile;
     return ok(c, shapeProfile(old));
   },
 
