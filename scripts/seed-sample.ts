@@ -41,6 +41,20 @@ let order = 0;
 for (const [code, name, aliases] of COURSES) {
   await db.query(`insert into public.courses (business_id, code, name, aliases, sort_order, is_sample) values ($1, $2, $3, $4, $5, true)`, [b, code, name, aliases, order++]);
 }
+// Sample wording for the message library: plain, with no fee, date or offer. Every row is flagged is_sample and the screen says "Sample wording".
+// They are never approved for the owner: one is approved so the coverage bar shows something, the rest are drafts or in review.
+const SAMPLE_MESSAGES: [channel: string, stage: string, name: string, language: string, subject: string | null, parts: string[], status: string][] = [
+  ['whatsapp', 'new_lead', 'Welcome', 'en', null, ['Hello {first_name}, thank you for your interest in {course}.', 'A counsellor will be in touch with you shortly.'], 'approved'],
+  ['whatsapp', 'new_lead', 'Follow-up', 'en', null, ['Hi {first_name}, just checking if you still have questions about {course}.'], 'in_review'],
+  ['whatsapp', 'new_lead', 'Welcome', 'hi', null, ['नमस्ते {first_name}, {course} में रुचि दिखाने के लिए धन्यवाद।'], 'draft'],
+  ['whatsapp', 'interested', 'Book a session', 'en', null, ['Hi {first_name}, would you like to book a counselling session about {course}?', 'Reply YES and we will arrange it.'], 'draft'],
+  ['email', 'new_lead', 'Email', 'en', 'Thank you for your interest, {first_name}', ['Hello {first_name},\n\nThank you for asking about {course}. We would be glad to answer your questions.\n\nWarm regards'], 'draft'],
+];
+const sampleAdmin = (await db.query<{ id: string }>(`select id from public.profiles where business_id = $1 and role = 'admin'`, [b])).rows[0]!.id;
+for (const [channel, stage, name, language, subject, parts, status] of SAMPLE_MESSAGES) {
+  await db.query(`insert into public.message_templates (business_id, channel, stage, name, language, subject, parts, status, is_sample, created_by, updated_by, approved_by, approved_at)
+                  values ($1, $2, $3, $4, $5, $6, $7, $8, true, $9, $9, $10, $11)`, [b, channel, stage, name, language, subject, JSON.stringify(parts), status, sampleAdmin, status === 'approved' ? sampleAdmin : null, status === 'approved' ? new Date() : null]);
+}
 const base = `http://localhost:${process.env.PORT ?? 8787}`;
 console.log('Sample business', b, '\n');
 for (const s of SOURCES) {

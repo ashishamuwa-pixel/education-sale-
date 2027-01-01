@@ -1,0 +1,159 @@
+'use client';
+import { useMemo, useRef, useState } from 'react';
+import { Check, Sparkles } from 'lucide-react';
+import { FLOW_STAGES, FLOW_STAGE_LABEL, type FlowStage } from '@crm/shared/flow';
+import { MESSAGE_LANGUAGES, MESSAGE_LANGUAGE_LABEL, MESSAGE_LIMITS, MESSAGE_STATUS_HELP, MESSAGE_STATUS_LABEL, checkMessage, checkMove, messageWarnings, movesFrom, renderMessage, type MessageChannel, type MessageLanguage, type MessageStatus } from '@crm/shared/messages';
+import { api } from '@/lib/api';
+import { cleanParts } from '@/lib/messages';
+import { ago } from '@/lib/format';
+import type { AiDraft, MessageItem, MessagesData } from '@/lib/types';
+import { Button, Card, cx, Modal, SampleBadge } from './ui';
+
+const FIELD = 'h-10 w-full rounded-xl border border-line bg-card px-3 text-sm text-ink outline-none focus:border-brand disabled:bg-sunken disabled:text-muted';
+const AREA = 'w-full rounded-xl border border-line bg-card px-3 py-2 text-sm text-ink outline-none focus:border-brand disabled:bg-sunken disabled:text-muted';
+const LABEL = 'mb-1 block text-xs font-medium text-muted';
+
+export const STATUS_STYLE: Record<MessageStatus, string> = { draft: 'bg-sunken text-muted', in_review: 'bg-warm-soft text-warm', approved: 'bg-good-soft text-good', retired: 'bg-sunken text-faint' };
+export const StatusChip = ({ status }: { status: MessageStatus }) => <span className={cx('rounded-full px-2.5 py-0.5 text-xs font-medium', STATUS_STYLE[status])}>{MESSAGE_STATUS_LABEL[status]}</span>;
+
+const MOVE_LABEL: Record<MessageStatus, string> = { draft: 'Send back to draft', in_review: 'Send for review', approved: 'Approve', retired: 'Retire' };
+
+export interface EditorProps {
+  item: MessageItem | null;                                 // null: a new message
+  defaults: { channel: MessageChannel; stage: FlowStage; language: MessageLanguage };
+  data: MessagesData; meId: string; role: 'admin' | 'manager' | 'counsellor';
+  onData: (d: MessagesData, selectId?: string) => void; onClose: () => void;
+}
+
+/** The editor for one message: the words, a phone or email preview, the review buttons, and (when the server has a key) a helper that writes a first draft. */
+export function MessageEditor({ item, defaults, data, meId, role, onData, onClose }: EditorProps) {
+  const channel = item?.channel ?? defaults.channel;
+  const email = channel === 'email';
+  const [stage, setStage] = useState<FlowStage>(item?.stage ?? defaults.stage);
+  const [name, setName] = useState(item?.name ?? '');
+  const [language, setLanguage] = useState<MessageLanguage>(item?.language ?? defaults.language);
+  const [courseId, setCourseId] = useState<string>(item?.courseId ?? '');
+  const [subject, setSubject] = useState(item?.subject ?? '');
+  const [parts, setParts] = useState<string[]>(item?.parts ?? ['']);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [ask, setAsk] = useState<'approved' | 'retired' | null>(null);
+  const [brief, setBrief] = useState('');
+  const [writing, setWriting] = useState(false);
+  const [aiNote, setAiNote] = useState<string | null>(null);
+  const focused = useRef<{ kind: 'subject' } | { kind: 'part'; i: number }>({ kind: 'part', i: 0 });
+  const canEdit = data.canEdit;
+  const status: MessageStatus = item?.status ?? 'draft';
+
+  const draft = useMemo(() => ({ channel, stage, name, language, courseId: courseId || null, subject: email ? subject : null, parts: email ? [parts[0] ?? ''] : cleanParts(parts) }), [channel, stage, name, language, courseId, subject, parts, email]);
+  const problem = checkMessage(draft);
+  const warnings = useMemo(() => messageWarnings(draft), [draft]);
+  const dirty = !item || item.stage !== stage || item.name !== name.trim() || item.language !== language || (item.courseId ?? '') !== courseId || (item.subject ?? '') !== (email ? subject.trim() : '')
+    || JSON.stringify(item.parts) !== JSON.stringify(draft.parts.map((p) => p.trim()));
+  const courseName = data.courses.find((c) => c.id === courseId)?.name ?? 'your course';
+  const suggestions = data.steps.filter((s) => s.stage === stage && s.channel === channel).map((s) => s.label);
+
+  const put = async () => {
+    setBusy(true); setError(null);
+    try {
+      const body = { ...draft, name: name.trim(), subject: email ? subject.trim() : null, version: item?.version };
+      const r = await api<MessagesData & { id: string }>(item ? `/templates/${item.id}` : '/templates', { method: item ? 'PUT' : 'POST', body });
+      onData(r, r.id); setAiNote(null);
+    } catch (e) { setError(e instanceof Error ? e.message : 'Could not save the message'); }
+    finally { setBusy(false); }
+  };
+  const move = async (to: MessageStatus) => {
+    if (!item) return; setBusy(true); setError(null);
+    try { onData(await api<MessagesData>(`/templates/${item.id}/status`, { method: 'POST', body: { to } }), item.id); setAsk(null); }
+    catch (e) { setAsk(null); setError(e instanceof Error ? e.message : 'Could not change the message'); }
+    finally { setBusy(false); }
+  };
+  const write = async () => {
+    setWriting(true); setError(null);
+    try {
+      const r = await api<AiDraft>('/templates/ai-draft', { method: 'POST', body: { channel, stage, name: name.trim() || suggestions[0] || 'Message', language, courseId: courseId || null, brief } });
+      if (email) { setSubject(r.subject ?? ''); setParts([r.parts[0] ?? '']); } else setParts(r.parts.length ? r.parts : ['']);
+      if (!name.trim()) setName(suggestions[0] ?? '');
+      setAiNote('Written by AI. Read every word before you save: it can get things wrong, and it does not know your fees, dates or offers.');
+    } catch (e) { setError(e instanceof Error ? e.message : 'Could not get a draft'); }
+    finally { setWriting(false); }
+  };
+  const insert = (word: string) => {
+    const f = focused.current;
+    if (f.kind === 'subject') setSubject((s) => s + word); else setParts((p) => p.map((x, i) => (i === f.i ? x + word : x)));
+  };
+  const setPart = (i: number, v: string) => setParts((p) => p.map((x, j) => (j === i ? v : x)));
+
+  const preview = (t: string) => renderMessage(t, { firstName: 'Asha', course: courseName });
+  const moves = item ? movesFrom(status).map((to) => ({ to, why: canEdit ? checkMove(status, to, role, item.updatedBy === meId) : 'Only a manager or an admin can change a message' })) : [];
+
+  return <Card className="min-w-0 p-5">
+    <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+      <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h2 className="text-lg font-semibold">{item ? item.name : 'New message'}</h2>{item && <StatusChip status={status} />}{item?.isSample && <SampleBadge label="Sample wording" />}</div>
+        {item && <p className="mt-1 text-xs text-muted">{MESSAGE_STATUS_HELP[status]} Last edited {ago(item.updatedAt)}{item.updatedByName ? ` by ${item.updatedByName}` : ''}{status === 'approved' && item.approvedByName ? `. Approved by ${item.approvedByName}` : ''}.</p>}</div>
+      <Button size="sm" onClick={onClose}>Close</Button>
+    </div>
+
+    {item?.isSample && <p className="mb-4 rounded-xl bg-warm-soft px-4 py-3 text-sm text-warm">This is sample wording made for testing. Rewrite it in your own words before you approve it.</p>}
+    {canEdit && status !== 'draft' && item && <p className="mb-4 rounded-xl bg-sunken px-4 py-3 text-sm text-ink-2">Saving a change sends this message back to draft, and it must be approved again.</p>}
+
+    <div className="grid gap-3 sm:grid-cols-2">
+      <div><label className={LABEL} htmlFor="me-stage">Stage</label><select id="me-stage" className={FIELD} value={stage} disabled={!canEdit} onChange={(e) => setStage(e.target.value as FlowStage)}>{FLOW_STAGES.map((s) => <option key={s} value={s}>{FLOW_STAGE_LABEL[s]}</option>)}</select></div>
+      <div><label className={LABEL} htmlFor="me-name">Name (matches a Timeline step)</label><input id="me-name" list="me-names" className={FIELD} value={name} maxLength={MESSAGE_LIMITS.nameMax} disabled={!canEdit} onChange={(e) => setName(e.target.value)} placeholder="for example Follow-up" />
+        <datalist id="me-names">{suggestions.map((s) => <option key={s} value={s} />)}</datalist></div>
+      <div><label className={LABEL} htmlFor="me-lang">Language</label><select id="me-lang" className={FIELD} value={language} disabled={!canEdit} onChange={(e) => setLanguage(e.target.value as MessageLanguage)}>{MESSAGE_LANGUAGES.map((l) => <option key={l} value={l}>{MESSAGE_LANGUAGE_LABEL[l]}</option>)}</select></div>
+      <div><label className={LABEL} htmlFor="me-course">Course</label><select id="me-course" className={FIELD} value={courseId} disabled={!canEdit} onChange={(e) => setCourseId(e.target.value)}><option value="">All courses</option>{data.courses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
+    </div>
+
+    {canEdit && <details className="mt-4 rounded-xl border border-line px-4 py-3" open={!!aiNote}>
+      <summary className="flex cursor-pointer items-center gap-2 text-sm font-medium"><Sparkles size={16} aria-hidden className="text-brand" /> Ask AI for a first draft</summary>
+      {data.aiAvailable ? <div className="mt-3 space-y-2">
+        <label className={LABEL} htmlFor="me-brief">What is this message for? A few words, no names or phone numbers</label>
+        <textarea id="me-brief" className={AREA} rows={2} maxLength={500} value={brief} onChange={(e) => setBrief(e.target.value)} placeholder="for example: a warm hello after they fill the form, ask when we can call" />
+        <div className="flex flex-wrap items-center gap-3"><Button onClick={write} disabled={writing || brief.trim().length < 3}>{writing ? 'Writing…' : 'Write a draft'}</Button>
+          <span className="text-xs text-muted">Only these words, the stage, the language and the course name are sent. Nothing about any lead.</span></div>
+      </div> : <p className="mt-3 text-sm text-muted">AI writing help is off. It is switched on by adding a writing key on the server, and it is never needed: you can write every message yourself.</p>}
+    </details>}
+    {aiNote && <p role="status" className="mt-3 rounded-xl bg-warm-soft px-4 py-3 text-sm text-warm">{aiNote}</p>}
+
+    <div className="mt-4 grid gap-5 xl:grid-cols-[minmax(0,1fr)_16rem]">
+      <div className="space-y-3">
+        {email && <div><label className={LABEL} htmlFor="me-subject">Subject</label><input id="me-subject" className={FIELD} value={subject} maxLength={MESSAGE_LIMITS.subjectMax} disabled={!canEdit} onFocus={() => { focused.current = { kind: 'subject' }; }} onChange={(e) => setSubject(e.target.value)} /></div>}
+        {(email ? [parts[0] ?? ''] : parts).map((p, i) => <div key={i}>
+          <div className="mb-1 flex items-center justify-between"><label className="text-xs font-medium text-muted" htmlFor={`me-part-${i}`}>{email ? 'Body' : `Part ${i + 1}`}</label>
+            <span className={cx('text-xs tabular-nums', p.length > (email ? MESSAGE_LIMITS.bodyMax : MESSAGE_LIMITS.partMax) ? 'text-hot' : 'text-faint')}>{p.length}/{email ? MESSAGE_LIMITS.bodyMax : MESSAGE_LIMITS.partMax}</span></div>
+          <textarea id={`me-part-${i}`} className={AREA} rows={email ? 8 : 3} value={p} disabled={!canEdit} onFocus={() => { focused.current = { kind: 'part', i }; }} onChange={(e) => setPart(i, e.target.value)} />
+          {!email && canEdit && parts.length > 1 && <button type="button" className="mt-1 text-xs text-muted hover:text-hot" onClick={() => setParts((x) => x.filter((_, j) => j !== i))}>Remove part {i + 1}</button>}
+        </div>)}
+        {canEdit && <div className="flex flex-wrap items-center gap-2">
+          {!email && parts.length < MESSAGE_LIMITS.whatsappParts && <Button size="sm" onClick={() => setParts((x) => [...x, ''])}>Add a part</Button>}
+          <span className="text-xs text-muted">Insert:</span>
+          <Button size="sm" onClick={() => insert('{first_name}')}>first name</Button><Button size="sm" onClick={() => insert('{course}')}>course</Button>
+        </div>}
+        {warnings.length > 0 && <ul className="space-y-1 rounded-xl bg-warm-soft px-4 py-3 text-sm text-warm" aria-label="Things to check">{warnings.map((w) => <li key={w}>{w}</li>)}</ul>}
+        {canEdit && dirty && name.trim() !== '' && problem && <p role="alert" className="text-sm text-hot">{problem.message}</p>}
+      </div>
+      <div aria-label="Preview" className="rounded-2xl bg-sunken p-4">
+        <p className="mb-2 text-xs font-medium text-muted">Preview for Asha{courseId ? `, ${courseName}` : ''}</p>
+        {email ? <div className="rounded-xl bg-card p-3 text-sm"><p className="font-semibold">{preview(subject) || 'Subject'}</p><p className="mt-2 whitespace-pre-wrap text-ink-2">{preview(parts[0] ?? '') || 'Body'}</p>
+          <p className="mt-3 border-t border-line pt-2 text-xs text-faint">An unsubscribe link is added automatically when email is switched on.</p></div>
+          : <div className="space-y-1.5">{parts.map((p, i) => <div key={i} className="max-w-[90%] rounded-2xl rounded-tl-sm bg-good-soft px-3 py-2 text-sm text-ink">{preview(p) || <span className="text-faint">Part {i + 1}</span>}</div>)}</div>}
+      </div>
+    </div>
+
+    {error && <p role="alert" className="mt-4 rounded-xl bg-hot-soft px-4 py-3 text-sm text-hot">{error}</p>}
+    {canEdit ? <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-line pt-4">
+      <Button variant="primary" onClick={put} disabled={busy || !dirty || !!problem}><Check size={16} /> {item ? 'Save changes' : 'Save as draft'}</Button>
+      {moves.map(({ to, why }) => <Button key={to} variant={to === 'approved' ? 'primary' : 'secondary'} disabled={busy || dirty || !!why} title={dirty ? 'Save your changes first' : why ?? undefined}
+        onClick={() => (to === 'approved' || to === 'retired' ? setAsk(to) : move(to))}>{MOVE_LABEL[to]}</Button>)}
+      {item && moves.some((m) => m.to === 'approved' && m.why) && <span className="text-xs text-muted">{moves.find((m) => m.to === 'approved')!.why}</span>}
+    </div> : <p className="mt-5 border-t border-line pt-4 text-sm text-muted">Only a manager or an admin can change messages.</p>}
+
+    {ask && <Modal title={ask === 'approved' ? 'Approve this message?' : 'Retire this message?'} onClose={() => setAsk(null)} footer={<>
+      <Button onClick={() => setAsk(null)} disabled={busy}>Go back</Button><Button variant="primary" onClick={() => move(ask)} disabled={busy}>{busy ? 'Working…' : ask === 'approved' ? 'Approve' : 'Retire'}</Button></>}>
+      {ask === 'approved'
+        ? <p>You are saying these words are correct and allowed to go to leads, including any fee, date or offer they mention. Nothing is sent in this step. Later, only approved messages can be used.</p>
+        : <p>It will never be used again, but it stays in the library for the record. You can bring it back as a draft.</p>}
+    </Modal>}
+  </Card>;
+}

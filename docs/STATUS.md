@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 1 January 2027 (education sales automation step 1: the simulated Timeline).
+Last updated: 1 January 2027 (education sales automation step 2: the message library).
 
 ## Deployed (first deployment)
 - **Database:** all 22 migrations in `supabase/migrations` are applied, in order, to the Supabase project (eu-west-1, Postgres 17). It holds no leads yet; the only data is the first admin and the business (see "First admin" below).
@@ -413,6 +413,19 @@ cancels the waiting steps and plans the new stage from that moment (done steps s
 has no email. The first AI call is not in the grid: it keeps following the Automations screen. The lead page has a new **Flow** tab (read only). RLS by business; counsellors see steps only of leads they
 may see; app users cannot write the tables. 25 API tests, 9 shared and 5 admin tests, and a browser check with made-up data (desktop and phone, admin and counsellor).
 Not yet: message words and approval (step 2), WhatsApp replies (step 3), email (step 4), the Tara assistant (step 5), real sending (step 6). Render must leave the free plan before real leads.
+
+## Built and tested (education sales automation, step 2 of 6: the message library, words only)
+A new **Sales automation > Messages** screen holds the words of the WhatsApp and email steps. Migration `20270101000200_message_library.sql` adds `message_templates` (channel, stage, name that matches a
+Timeline step, language English/Hindi/Marathi, optional course, 1 to 3 one-line parts for WhatsApp or a subject and one body for email, status, version, who wrote and who approved). **Nothing is sent and
+nothing uses these messages yet**; from step 3 only APPROVED messages can be used. Everybody in the business can read; only managers and admins write, through the audited `save_message_template` and
+`set_message_status` (no direct writes). Review path: draft, in review, approved, retired (and back to draft). Editing an approved message sends it back to draft and clears the approval; a manager cannot approve
+what they last edited themselves (an admin can); two people editing at once get a "reload" message (version check, 409). The only words that change are `{first_name}` and `{course}`: there is **no fee, date or offer
+placeholder**, a stray placeholder or `http://` link is refused, and the screen warns (never refuses) about money, dates, guarantees and phone-like numbers. The top of the screen shows, for each language, how many
+Timeline steps have an approved message. **AI writing help** (`POST /templates/ai-draft`, managers and admins, 6 a minute each) is off unless `ANTHROPIC_API_KEY` is set on the server; it is sent only the typed brief, stage,
+language and course name (no lead data, no phone numbers), returns a draft that is saved nowhere and is checked like typed words, and a failure never carries the key or the reply. Audit lines hold the
+message's name and status, never its words. The local sample data has a few messages marked "Sample wording" (one approved so the bar shows something); a real business starts empty.
+23 API tests (the writer is always a fake; nothing touches the network), 11 shared and 5 admin tests, and a browser check with made-up data (desktop and phone; admin and counsellor; write, approve, edit, refuse a bad word).
+Not yet: WhatsApp replies (step 3), email sending and unsubscribe (step 4), Tara (step 5), real sending (step 6; the WhatsApp provider wants its own template approval too).
 
 ## Not built yet
 Bolify callback translation (waiting on Bolify's format), the real WhatsApp provider,

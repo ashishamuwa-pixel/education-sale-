@@ -11,6 +11,8 @@ describe('the sidebar', () => {
   it('has the Timeline under its own heading, open to every role, and no two entries share an address', () => {
     const t = NAV.find((n) => n.href === '/timeline')!;
     expect(t).toMatchObject({ group: 'Sales automation', label: 'Timeline', built: true }); expect(t.roles).toBeUndefined();
+    const messages = NAV.find((n) => n.href === '/messages')!;
+    expect(messages).toMatchObject({ group: 'Sales automation', label: 'Messages', built: true }); expect(messages.roles).toBeUndefined();
     expect(new Set(NAV.map((n) => n.href)).size).toBe(NAV.length);
   });
 });

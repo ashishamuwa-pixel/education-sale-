@@ -1,5 +1,6 @@
 import type { StageId, Temperature } from '@crm/shared/stages';
 import type { FlowChannel, FlowStage, FlowStep, FlowStepStatus } from '@crm/shared/flow';
+import type { MessageChannel, MessageLanguage, MessageStatus as LibraryStatus } from '@crm/shared/messages';
 
 export interface Me {
   id: string; name: string; role: 'admin' | 'manager' | 'counsellor'; isSample: boolean;
@@ -176,3 +177,18 @@ export interface FlowData {
   firstCall: { delayMinutes: number; callWindow: { start: string; end: string } };
   steps: FlowStep[]; limits: { maxSteps: number; maxDay: number; labelMax: number }; canEdit: boolean;
 }
+
+/** The message library (step 2: words only, nothing is sent). */
+export interface MessageItem {
+  id: string; channel: MessageChannel; stage: FlowStage; name: string; language: MessageLanguage; courseId: string | null; courseName: string | null; subject: string | null; parts: string[];
+  status: LibraryStatus; version: number; isSample: boolean; createdByName: string | null; updatedBy: string | null; updatedByName: string | null; updatedAt: string;
+  approvedByName: string | null; approvedAt: string | null; warnings: string[];
+}
+export interface MessagesData {
+  items: MessageItem[];
+  coverage: { language: MessageLanguage; steps: number; covered: number; missing: { stage: FlowStage; channel: MessageChannel; label: string }[] }[];
+  steps: { stage: FlowStage; channel: MessageChannel; label: string }[];
+  courses: { id: string; name: string; code: string }[];
+  canEdit: boolean; aiAvailable: boolean; limits: { nameMax: number; whatsappParts: number; partMax: number; subjectMax: number; bodyMax: number };
+}
+export interface AiDraft { subject: string | null; parts: string[]; warnings: string[]; draftOnly: true }
