@@ -13,6 +13,8 @@ describe('the sidebar', () => {
     expect(t).toMatchObject({ group: 'Sales automation', label: 'Timeline', built: true }); expect(t.roles).toBeUndefined();
     const messages = NAV.find((n) => n.href === '/messages')!;
     expect(messages).toMatchObject({ group: 'Sales automation', label: 'Messages', built: true }); expect(messages.roles).toBeUndefined();
+    const tara = NAV.find((n) => n.href === '/tara')!;
+    expect(tara).toMatchObject({ group: 'Sales automation', label: 'Tara', built: true }); expect(tara.roles).toBeUndefined();
     expect(new Set(NAV.map((n) => n.href)).size).toBe(NAV.length);
   });
 });

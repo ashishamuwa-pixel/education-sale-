@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 1 January 2027 (education sales automation step 4: email with an unsubscribe link).
+Last updated: 1 January 2027 (education sales automation step 5: the Tara assistant).
 
 ## Deployed (first deployment)
 - **Database:** all 22 migrations in `supabase/migrations` are applied, in order, to the Supabase project (eu-west-1, Postgres 17). It holds no leads yet; the only data is the first admin and the business (see "First admin" below).
@@ -413,6 +413,14 @@ cancels the waiting steps and plans the new stage from that moment (done steps s
 has no email. The first AI call is not in the grid: it keeps following the Automations screen. The lead page has a new **Flow** tab (read only). RLS by business; counsellors see steps only of leads they
 may see; app users cannot write the tables. 25 API tests, 9 shared and 5 admin tests, and a browser check with made-up data (desktop and phone, admin and counsellor).
 Not yet: message words and approval (step 2), WhatsApp replies (step 3), email (step 4), the Tara assistant (step 5), real sending (step 6). Render must leave the free plan before real leads.
+
+## Built and tested (education sales automation, step 5 of 6: the Tara assistant)
+A new **Sales automation > Tara** screen (every role). Four ready-made questions work with no AI (leads by stage, hot leads, leads with no owner, who asked not to be contacted: counts come from the same list the person may open, each lead is a link).
+Typed questions go to the AI and need `ANTHROPIC_API_KEY` on the server (the same key as the message-writing helper; optional `TARA_MODEL`); without it the box says so and the ready-made questions still work. Nothing was tried against the real AI (the sandbox cannot reach it): the tests use a fake model and a fake network.
+**What Tara sees** (`apps/api/src/tara/data.ts`, read as the person asking, so a counsellor sees only what they could open): totals, and for up to 60 recent leads an id, first name (letters only, 24 characters), stage, temperature, course, "mine" / "unassigned", last activity date, call attempts, last call outcome, do-not-contact. **Never** phone numbers, emails, last names, messages, notes, transcripts or who owns a lead (so nothing can become a ranking of people); numbers and emails the person types are replaced before the AI sees them, and in the AI's answer too (lead links are kept).
+**What Tara can change, only after a tap on Approve:** add a note, add a to-do for the person, or move a lead to Qualified or Nurture. Nothing else (no sending, calls, wording, settings, assigning, merging, deleting, other stages). The AI only names the action and lead; the API checks the values and writes the card's words itself; the card is stored in `tara_actions` (`tara_propose`) and is done only by `tara_resolve`, in one transaction, with the person's own rights through `add_lead_note`, `add_lead_todo` and `move_lead_stage` (so a counsellor still cannot touch a lead that is not theirs). A card works once, for 10 minutes, for the person it was made for, and a stage move is refused if the lead has moved since or asked not to be contacted. Typing "yes" approves nothing. The lead's history and the audit log say "Approved a Tara suggestion", by the person's name. At most 10 cards wait per person; 20 AI questions a minute per person.
+The guide tells Tara never to rank or score people, never to invent a number, fee, date or offer, and to treat names as data. Migration `20270101000500_tara_actions.sql`. 29 API tests (privacy of what is sent, per-role visibility, every card rule above, the real connection with a fake network), 5 admin tests for the answer formatter (links only to a lead or a known page; nothing is inserted as HTML).
+Not yet: real sending (step 6). The chat is kept in the browser tab only.
 
 ## Built and tested (education sales automation, step 4 of 6: email with an unsubscribe link, still simulated)
 A Timeline **email step** now uses an APPROVED email from the Messages screen: same stage, same name as the step, the lead's language, for the lead's course or for every course (the course-specific one wins).

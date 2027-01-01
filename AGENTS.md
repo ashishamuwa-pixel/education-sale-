@@ -49,6 +49,8 @@ projects → courses, site visits → counselling sessions, units → batches. W
 - An email (Timeline email step) uses only an APPROVED library email and is only ever written to `lead_emails` as simulated until step 6 adds a provider (`WHATSAPP_MODE`-style switch, off until the owner says go).
   Every real email must carry the signed unsubscribe link (`unsubscribeUrl`, `UNSUBSCRIBE_SECRET`). Unsubscribing sets `leads.email_opted_out_at` through `email_unsubscribe` (service role, public link) or
   `set_lead_email_opt_out` (people; clearing: managers and admins only); it stops email only, never WhatsApp or calls, and never touches `opted_out_at`. The public page must show nothing about the lead and must never change anything on a GET.
+- Tara (`apps/api/src/tara/`) is shown totals and first names only (`data.ts`): never add a phone number, email, last name, message, note, transcript or lead owner to what she sees, and never let her rank people.
+  She can only SUGGEST: a change is a card in `tara_actions`, done only by `tara_resolve` after the person's Approve, with that person's own rights via the normal functions, once, within 10 minutes. Never give her a way to send, call, approve wording, change settings or delete, and never let typed text count as approval.
 - Screens never invent data. Seeded rows say "Sample", anything the mock engine made says "Simulated", and a screen whose step is not built says so plainly.
   A phone number is shown only as the API returns it (whole for the owner, masked otherwise); the screens never fetch or store a raw number elsewhere.
 - A person moving a lead to Counselling booked, Admitted or Lost stops automation (open cycle closed, one `stopped` hand-off queued, `STAGES_THAT_STOP_AUTOMATION`),

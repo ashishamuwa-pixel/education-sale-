@@ -19,6 +19,7 @@ import { callsImport } from './calls/bolify-import';
 import { automations } from './automations/controller';
 import { flow } from './flow/controller';
 import { templates } from './templates/controller';
+import { tara } from './tara/controller';
 import { team } from './team/controller';
 import { leadsManage } from './leads/manage';
 import { leadsMerge } from './leads/merge';
@@ -119,6 +120,11 @@ export function createApp() {
   app.post('/api/v1/templates/ai-draft', templates.aiDraft);   // before :id so "ai-draft" is not read as an id
   app.put('/api/v1/templates/:id', templates.save);
   app.post('/api/v1/templates/:id/status', templates.move);
+  app.use('/api/v1/tara', authenticate);
+  app.use('/api/v1/tara/*', authenticate);
+  app.get('/api/v1/tara', tara.status);
+  app.post('/api/v1/tara/ask', tara.ask);
+  app.post('/api/v1/tara/actions/:id/decision', tara.decide);
   app.use('/api/v1/home', authenticate);
   app.get('/api/v1/home', home.summary);
   app.use('/api/v1/home/weekly', authenticate);
