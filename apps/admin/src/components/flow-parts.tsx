@@ -3,7 +3,7 @@ import { MessageCircle, Mail, PhoneCall, Workflow } from 'lucide-react';
 import { FLOW_CHANNEL_LABEL, FLOW_STAGE_LABEL, type FlowChannel, type FlowStage, type FlowStepStatus } from '@crm/shared/flow';
 import { fmtDateTime } from '@/lib/format';
 import { STATUS_LABEL } from '@/lib/flow';
-import type { FlowLeadStep } from '@/lib/types';
+import type { FlowLeadStep, LeadEmail } from '@/lib/types';
 import { cx, EmptyState } from './ui';
 
 export const CHANNEL_ICON: Record<FlowChannel, typeof MessageCircle> = { whatsapp: MessageCircle, ai_call: PhoneCall, email: Mail };
@@ -26,7 +26,7 @@ const STATUS_STYLE: Record<FlowStepStatus, string> = {
 };
 
 /** The "Flow" tab on a lead: the steps planned for this lead, newest plan first, with what happened to each. Read only. */
-export function LeadFlow({ flow }: { flow: { on: boolean; steps: FlowLeadStep[] } }) {
+export function LeadFlow({ flow, emails = [] }: { flow: { on: boolean; steps: FlowLeadStep[] }; emails?: LeadEmail[] }) {
   if (flow.steps.length === 0) return <EmptyState icon={<Workflow size={22} />} title="No steps planned">
     {flow.on ? 'This lead has no steps. It may have arrived before the timeline was switched on, or it is closed, in Nurture or taken over by a person.' : 'The timeline is off. An admin can switch it on from the Timeline screen.'}</EmptyState>;
   const plans = [...new Set(flow.steps.map((s) => s.planNo))].sort((a, b) => b - a);
@@ -47,5 +47,15 @@ export function LeadFlow({ flow }: { flow: { on: boolean; steps: FlowLeadStep[] 
         </ol>
       </section>;
     })}
+    {emails.length > 0 && <section aria-label="Emails written for this lead">
+      <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-faint">Emails written for this lead · simulated</h3>
+      <ul className="space-y-2">
+        {emails.map((m) => <li key={m.id} className="rounded-xl border border-line px-4 py-3">
+          <details><summary className="cursor-pointer text-sm font-medium">{m.subject} <span className="ml-2 text-xs font-normal text-muted">{fmtDateTime(m.at)}</span></summary>
+            <p className="mt-2 whitespace-pre-wrap text-sm text-ink-2">{m.body}</p>
+            <p className="mt-2 border-t border-line pt-2 text-xs text-faint">Nothing was sent. A real email would end with an unsubscribe link.</p></details>
+        </li>)}
+      </ul>
+    </section>}
   </div>;
 }

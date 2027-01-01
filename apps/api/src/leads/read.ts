@@ -20,7 +20,7 @@ const likeEscape = (s: string) => s.replace(/[\\%_]/g, (m) => '\\' + m);
 /** The columns every lead row carries. The phone is whole only for the lead's owner: the view decides, not this code. */
 const LEAD_COLUMNS = `ll.id, ll.customer_name, ll.phone, ll.phone_masked, ll.email, ll.language, ll.source, ll.stage, ll.temperature,
   ll.owner_id, ll.taken_over_by, ll.taken_over_at, ll.call_attempts, ll.last_call_at, ll.last_call_outcome, ll.last_call_duration_sec,
-  ll.next_step, ll.enquiry, ll.last_activity_at, ll.is_sample, ll.created_at, ll.course_id, ll.opted_out_at,
+  ll.next_step, ll.enquiry, ll.last_activity_at, ll.is_sample, ll.created_at, ll.course_id, ll.opted_out_at, ll.email_opted_out_at,
   c.name as course_name, c.code as course_code, o.full_name as owner_name, t.full_name as taken_over_by_name`;
 const LEAD_JOINS = `from public.lead_list ll
   left join public.courses c on c.id = ll.course_id
@@ -32,7 +32,7 @@ const shapeLead = (r: Record<string, any>) => ({
   stage: r.stage, temperature: r.temperature, ownerId: r.owner_id, ownerName: r.owner_name, takenOverBy: r.taken_over_by, takenOverByName: r.taken_over_by_name,
   takenOverAt: r.taken_over_at, callAttempts: r.call_attempts, lastCallAt: r.last_call_at, lastCallOutcome: r.last_call_outcome,
   lastCallDurationSec: r.last_call_duration_sec, nextStep: r.next_step, enquiry: r.enquiry, lastActivityAt: r.last_activity_at,
-  isSample: r.is_sample, createdAt: r.created_at, courseId: r.course_id, courseName: r.course_name, courseCode: r.course_code, optedOutAt: r.opted_out_at,
+  isSample: r.is_sample, createdAt: r.created_at, courseId: r.course_id, courseName: r.course_name, courseCode: r.course_code, optedOutAt: r.opted_out_at, emailOptedOutAt: r.email_opted_out_at,
 });
 
 type Filter = z.infer<typeof query>;
@@ -58,7 +58,7 @@ const PIPELINE_CARDS = 30;
 
 /** Everything that belongs to one lead, read by whoever calls it (the caller's own rights, or the service role for a merged lead). */
 async function profileRows(tx: Tx, id: string) {
-  const [calls, messages, timeline, sessions, cycles, notes, todos, flow, flowOn] = await Promise.all([
+  const [calls, messages, timeline, sessions, cycles, notes, todos, flow, flowOn, emails] = await Promise.all([
     tx.query(`select id, attempt, status, outcome, temperature, language, started_at, ended_at, duration_sec, transcript, summary, simulated from public.ai_calls where lead_id = $1 order by attempt`, [id]),
     tx.query(`select m.id, m.direction, m.template, m.body, m.sender, m.status, m.meta, m.simulated, m.at, p.full_name as sender_name from public.messages m left join public.profiles p on p.id = m.sent_by where m.lead_id = $1 order by m.at, m.created_at`, [id]),
     tx.query(`select id, kind, actor_name, title, body, at from public.timeline_events where lead_id = $1 order by at desc, id limit 200`, [id]),
@@ -71,9 +71,10 @@ async function profileRows(tx: Tx, id: string) {
               order by (status = 'open') desc, case when status = 'open' then due_at end asc nulls last, closed_at desc nulls last, id limit 100`, [id]),
     tx.query(`select id, plan_no, stage, day, channel, label, due_at, status, note, done_at, simulated from public.lead_flow_steps where lead_id = $1 order by plan_no desc, due_at, id limit 200`, [id]),
     tx.query<{ on: boolean }>(`select flow_enabled_at is not null as on from public.businesses limit 1`),
+    tx.query(`select id, subject, body, language, simulated, created_at from public.lead_emails where lead_id = $1 order by created_at desc, id limit 50`, [id]),
   ]);
   return { calls: calls.rows, messages: messages.rows, timeline: timeline.rows, sessions: sessions.rows, cycle: cycles.rows[0] ?? null, notes: notes.rows, todos: todos.rows,
-    flow: flow.rows, flowOn: flowOn.rows[0]?.on ?? false };
+    flow: flow.rows, flowOn: flowOn.rows[0]?.on ?? false, emails: emails.rows };
 }
 
 type Profile = Awaited<ReturnType<typeof profileRows>> & { lead: Record<string, any>; merged: unknown; mergedLeads: unknown };
@@ -90,6 +91,7 @@ const shapeProfile = (out: Profile) => {
     todos: out.todos.map((r) => ({ id: r.id, kind: r.kind, body: r.body, dueAt: r.due_at, status: r.status, createdByName: r.created_by_name, closedByName: r.closed_by_name, closedAt: r.closed_at, isSample: r.is_sample })),
     notes: out.notes.map((r) => ({ id: r.id, authorName: r.author_name, body: r.body, isSample: r.is_sample, at: r.created_at })),
     flow: { on: out.flowOn, steps: out.flow.map((r) => ({ id: String(r.id), planNo: r.plan_no, stage: r.stage, day: r.day, channel: r.channel, label: r.label, dueAt: r.due_at, status: r.status, note: r.note, doneAt: r.done_at, simulated: r.simulated })) },
+    emails: out.emails.map((r) => ({ id: r.id, subject: r.subject, body: r.body, language: r.language, simulated: r.simulated, at: r.created_at })),
     cycle: cy ? { startedAt: cy.started_at, closedAt: cy.closed_at, closeReason: cy.close_reason, lastDaySent: cy.last_day_sent, repliedAt: cy.replied_at } : null,
     merged: out.merged, mergedLeads: out.mergedLeads,
   };
@@ -168,7 +170,7 @@ export const leadsRead = {
       .then((r) => r.rows[0]!.h).catch((e) => { throw fromDb(e, 'read lead'); });
     if (!head) throw new ApiError(404, 'NOT_FOUND', 'Lead not found');   // not there, or not yours to see: the same answer
     const { lead, calls, messages, timeline, sessions, cycle, notes, todos, ...merged } = head;
-    const old = { lead, calls, messages, timeline, sessions, cycle, notes, todos, flow: [], flowOn: false, merged, mergedLeads: [] } as Profile;
+    const old = { lead, calls, messages, timeline, sessions, cycle, notes, todos, flow: [], flowOn: false, emails: [], merged, mergedLeads: [] } as Profile;
     return ok(c, shapeProfile(old));
   },
 

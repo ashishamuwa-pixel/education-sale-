@@ -46,6 +46,9 @@ projects → courses, site visits → counselling sessions, units → batches. W
 - A lead's WhatsApp reply is read only by `classifyReply` (`packages/shared/src/replies.ts`: word rules, no AI, Stop always wins) and applied only inside `apply_engine_event`. A Stop sets `leads.opted_out_at`
   through `private.stop_contact`: no message is queued, claimed or sent, the Timeline plans nothing, `send_human_message` refuses and the engine is told to stop. People mark or clear it only through
   `set_lead_opt_out` (clearing: managers and admins only, audited by lead name, never by message). Never add a way to message an opted-out lead, and never let a Yes or No move a lead a person booked, admitted or took over.
+- An email (Timeline email step) uses only an APPROVED library email and is only ever written to `lead_emails` as simulated until step 6 adds a provider (`WHATSAPP_MODE`-style switch, off until the owner says go).
+  Every real email must carry the signed unsubscribe link (`unsubscribeUrl`, `UNSUBSCRIBE_SECRET`). Unsubscribing sets `leads.email_opted_out_at` through `email_unsubscribe` (service role, public link) or
+  `set_lead_email_opt_out` (people; clearing: managers and admins only); it stops email only, never WhatsApp or calls, and never touches `opted_out_at`. The public page must show nothing about the lead and must never change anything on a GET.
 - Screens never invent data. Seeded rows say "Sample", anything the mock engine made says "Simulated", and a screen whose step is not built says so plainly.
   A phone number is shown only as the API returns it (whole for the owner, masked otherwise); the screens never fetch or store a raw number elsewhere.
 - A person moving a lead to Counselling booked, Admitted or Lost stops automation (open cycle closed, one `stopped` hand-off queued, `STAGES_THAT_STOP_AUTOMATION`),

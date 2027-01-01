@@ -11,6 +11,7 @@ export default defineConfig({
       CAPTURE_SECRET: 'test-capture-secret-test-capture-secret',
       SUPABASE_JWT_SECRET: 'test-jwt-secret-test-jwt-secret-test-jwt',
       ENGINE_WEBHOOK_SECRET: 'test-engine-secret-test-engine-secret',
+      UNSUBSCRIBE_SECRET: 'test-unsubscribe-secret-test-unsubscribe',
       ENGINE_MODE: 'mock',
       WORKER_INTERVAL_MS: '0',
     },

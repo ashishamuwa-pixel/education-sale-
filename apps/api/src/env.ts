@@ -42,6 +42,8 @@ const schema = z.object({
   WHATSAPP_API_TOKEN: z.string().min(1).optional(),
   ENGINE_BASE_URL: z.string().url().optional(),
   ENGINE_API_KEY: z.string().min(1).optional(),
+  /** Signs the unsubscribe link in every email (HMAC-SHA256). 32+ characters. SERVER ONLY. Without it the unsubscribe page answers "not set up". Change it and every old link stops working. */
+  UNSUBSCRIBE_SECRET: z.string().min(32, 'UNSUBSCRIBE_SECRET must be at least 32 characters').optional().or(z.literal('').transform(() => undefined)),
   /** How often the worker sends pending hand-offs (and runs the mock engine's due steps). 0 turns the worker off. */
   WORKER_INTERVAL_MS: z.coerce.number().int().min(0).default(5000),
   /** The line in the screens' footer when the business has not set its own. */

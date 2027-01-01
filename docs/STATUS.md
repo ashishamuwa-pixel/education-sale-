@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 1 January 2027 (education sales automation step 3: what a WhatsApp reply does).
+Last updated: 1 January 2027 (education sales automation step 4: email with an unsubscribe link).
 
 ## Deployed (first deployment)
 - **Database:** all 22 migrations in `supabase/migrations` are applied, in order, to the Supabase project (eu-west-1, Postgres 17). It holds no leads yet; the only data is the first admin and the business (see "First admin" below).
@@ -413,6 +413,17 @@ cancels the waiting steps and plans the new stage from that moment (done steps s
 has no email. The first AI call is not in the grid: it keeps following the Automations screen. The lead page has a new **Flow** tab (read only). RLS by business; counsellors see steps only of leads they
 may see; app users cannot write the tables. 25 API tests, 9 shared and 5 admin tests, and a browser check with made-up data (desktop and phone, admin and counsellor).
 Not yet: message words and approval (step 2), WhatsApp replies (step 3), email (step 4), the Tara assistant (step 5), real sending (step 6). Render must leave the free plan before real leads.
+
+## Built and tested (education sales automation, step 4 of 6: email with an unsubscribe link, still simulated)
+A Timeline **email step** now uses an APPROVED email from the Messages screen: same stage, same name as the step, the lead's language, for the lead's course or for every course (the course-specific one wins).
+`{first_name}` and `{course}` are filled in and the result is written down in `lead_emails` as **simulated** (a `simulated` check means no row can claim to be real until a provider exists). **No email is sent**: there is no provider in the app yet (step 6).
+With no approved email for a step the step is skipped and says why ("No approved English email is written for this step"); a lead with no address, or who unsubscribed, is skipped too. The lead page's Flow tab lists the emails written for the lead, with a "Nothing was sent" line.
+**Unsubscribe is email only**: a lead who unsubscribes (`leads.email_opted_out_at`) gets no more emails, and their WhatsApp messages and calls carry on; a WhatsApp Stop (`opted_out_at`) still stops everything.
+The link (`/unsubscribe/<token>` on the admin address) is signed with `UNSUBSCRIBE_SECRET` (HMAC, 32+ characters, server only; nothing shows a lead id that is not signed). The public page shows only the business name, never changes anything on a look (mail scanners open links) and
+unsubscribes only when the button is pressed; a bad, changed or unknown link is the same plain 404 and it does not work for a deleted lead. The API answers `GET/POST /api/v1/unsubscribe/:token` (rate limited), through the service role functions `email_unsubscribe` and `email_unsubscribe_status`.
+People can also mark a lead unsubscribed from the lead page (`set_lead_email_opt_out`: a counsellor on their own leads, a manager or an admin on any); only a manager or an admin can allow email again. Audit lines name the lead, never an email.
+Migration `20270101000400_email_unsubscribe.sql` (new column, `lead_emails`, the view column, patched `flow_tick`). 20 new API tests plus one existing Timeline test that now writes an approved email first (an email step no longer runs without one).
+Not yet: a real email provider and the unsubscribe link inside a sent email (step 6), Tara (step 5). Set `UNSUBSCRIBE_SECRET` in Render before step 6 (the Blueprint adds it; a value you change later breaks old links).
 
 ## Built and tested (education sales automation, step 3 of 6: what a WhatsApp reply does)
 A lead's WhatsApp reply is now read by fixed word rules (`packages/shared/src/replies.ts`, no AI, same answer every time, English, Hindi and Marathi words; only the lead's own words count):

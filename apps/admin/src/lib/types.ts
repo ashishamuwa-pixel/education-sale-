@@ -9,7 +9,7 @@ export interface Me {
 }
 export interface Lead {
   id: string; name: string; phone: string; phoneMasked: boolean; email: string | null; language: 'en' | 'hi' | 'mr' | null; source: string;
-  stage: StageId; temperature: Temperature | null; ownerId: string | null; ownerName: string | null; takenOverBy: string | null; takenOverByName: string | null; optedOutAt?: string | null;
+  stage: StageId; temperature: Temperature | null; ownerId: string | null; ownerName: string | null; takenOverBy: string | null; takenOverByName: string | null; optedOutAt?: string | null; emailOptedOutAt?: string | null;
   takenOverAt: string | null; callAttempts: number; lastCallAt: string | null; lastCallOutcome: string | null; lastCallDurationSec: number | null;
   nextStep: string | null; enquiry: { message?: string; course?: string } | null; lastActivityAt: string; isSample: boolean; createdAt: string;
   courseId: string | null; courseName: string | null; courseCode: string | null;
@@ -31,8 +31,10 @@ export interface MergedLead { id: string; name: string; courseName: string | nul
 export interface MergedInto { intoId: string; intoName: string; mergedAt: string; mergedByName: string | null }
 export interface MergeCandidate { id: string; name: string; courseName: string | null; stage: StageId; ownerName: string | null; phone: string; isSample: boolean; samePhone: boolean; createdAt: string }
 export interface FlowLeadStep { id: string; planNo: number; stage: FlowStage; day: number; channel: FlowChannel; label: string; dueAt: string; status: FlowStepStatus; note: string | null; doneAt: string | null; simulated: boolean }
+/** An email the Timeline wrote down for a lead. Simulated: nothing was sent. */
+export interface LeadEmail { id: string; subject: string; body: string; language: 'en' | 'hi' | 'mr'; simulated: boolean; at: string }
 export interface LeadProfile { lead: Lead; calls: Call[]; messages: Message[]; timeline: TimelineItem[]; sessions: Session[]; cycle: Cycle | null; notes: LeadNote[]; todos: LeadTodo[];
-  flow: { on: boolean; steps: FlowLeadStep[] };
+  flow: { on: boolean; steps: FlowLeadStep[] }; emails?: LeadEmail[];
   merged: MergedInto | null; mergedLeads: MergedLead[] }
 export type TodoTab = 'overdue' | 'today' | 'upcoming' | 'done';
 export interface TodoItem { id: string; leadId: string; leadName: string; leadStage: StageId; leadIsSample: boolean; courseName: string | null; ownerName: string | null; kind: LeadTodo['kind']; body: string;

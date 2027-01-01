@@ -16,10 +16,11 @@ const LABEL = 'mb-1 block text-xs font-medium text-muted';
 
 const RULES: { title: string; body: string }[] = [
   { title: 'Day 0 goes at once', body: 'The steps on Day 0 of a stage go out as soon as the lead enters that stage. Steps on the same day are a couple of minutes apart, never all at once.' },
-  { title: 'Calling hours', body: 'WhatsApp and call steps wait for the calling hours. If a step falls outside them it is held until the hours open. Email is not held.' },
+  { title: 'Calling hours', body: 'WhatsApp and call steps wait for the calling hours. If a step falls outside them it is held until the hours open. Email is not held, but only an approved email from the Messages screen is used. With none written for a step (same stage, same name, the lead\'s language), the step is skipped and says so.' },
   { title: 'A new stage starts a new plan', body: 'When a lead moves to another stage, the steps still waiting from the old stage are cancelled and the new stage\'s steps start from that moment. Steps already done stay in the lead\'s history.' },
   { title: 'A person stops it', body: 'If someone takes over a lead, or the lead is closed, moved to Nurture, merged or deleted, nothing more goes out for it.' },
   { title: 'Do not contact', body: 'A lead who replied Stop, or who a person marked do not contact, gets nothing more: no message, no call, no email. Only a manager or an admin can allow contact again.' },
+  { title: 'Unsubscribe from email', body: 'A lead who uses the unsubscribe link in an email, or who a person marks unsubscribed, gets no more emails. Their WhatsApp messages and calls carry on. Only a manager or an admin can allow email again.' },
 ];
 
 export function FlowScreen() {
@@ -132,7 +133,7 @@ export function FlowScreen() {
       <Button variant="primary" onClick={() => setConfirmSave(true)} disabled={!changed || !!wrong || busy}>Save timeline</Button>
     </div>}
 
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
       {RULES.map((r) => <Card key={r.title} className="p-4"><p className="text-sm font-semibold">{r.title}</p><p className="mt-1 text-sm text-muted">{r.body}</p></Card>)}
     </div>
 

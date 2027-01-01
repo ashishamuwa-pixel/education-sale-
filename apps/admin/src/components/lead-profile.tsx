@@ -12,7 +12,7 @@ import { useMe } from './shell';
 import { MessageBubble } from './message-bubble';
 import { DayDots } from './day-dots';
 import { BookModal } from './session-dialogs';
-import { DoNotContactButton, OptedOutBanner } from './contact-permission';
+import { DoNotContactButton, EmailOptOutBanner, EmailOptOutButton, OptedOutBanner } from './contact-permission';
 import { BOOKED_VIA, SessionActions, StateChip, stateOf, useCanAct } from './session-actions';
 import { AssignModal, DeleteLeadModal, EditLeadModal, MergeModal } from './lead-dialogs';
 import { TodosCard } from './todo-parts';
@@ -108,6 +108,7 @@ export function LeadProfileScreen({ id }: { id: string }) {
             {isLead && <Button variant="danger" onClick={() => setDeleting(true)}><Trash2 size={16} /> Delete lead</Button>}
             {canEdit && <Button onClick={() => setEditing(true)}><Pencil size={16} /> Edit details</Button>}
             {canTakeOver && <Button variant="primary" onClick={() => setConfirmTakeover(true)}><Hand size={16} /> Take over</Button>}
+            {!readOnly && !lead.emailOptedOutAt && !lead.optedOutAt && lead.email && (isLead || mine) && <EmailOptOutButton leadId={lead.id} name={lead.name} onChanged={(m) => { setNotice(m); load(); }} onError={setActionError} />}
             {!readOnly && !lead.optedOutAt && (isLead || mine) && <DoNotContactButton leadId={lead.id} name={lead.name} onChanged={(m) => { setNotice(m); load(); }} onError={setActionError} />}
           </div>
           <p className="text-xs text-muted">Owner: <span className="font-medium text-ink">{lead.ownerName ?? 'Unassigned'}</span></p>
@@ -119,6 +120,7 @@ export function LeadProfileScreen({ id }: { id: string }) {
         <UndoMerge leadId={lead.id} name={lead.name} onUndone={() => { setNotice('Merge undone. The lead is back in the lists. Its automatic calls and messages stay stopped.'); router.replace(`/leads/${lead.id}`); load(); }} onError={setActionError} />
       </div>}
       {lead.optedOutAt && <OptedOutBanner leadId={lead.id} name={lead.name} since={lead.optedOutAt} canClear={isLead} onChanged={(m) => { setNotice(m); load(); }} onError={setActionError} />}
+      {lead.emailOptedOutAt && !lead.optedOutAt && <EmailOptOutBanner leadId={lead.id} name={lead.name} since={lead.emailOptedOutAt} canClear={isLead} onChanged={(m) => { setNotice(m); load(); }} onError={setActionError} />}
       {lead.takenOverBy && <div className="mt-4 flex items-center gap-2 rounded-xl bg-violet-soft px-4 py-3 text-sm text-violet">
         <Hand size={16} aria-hidden /><span><strong>{lead.takenOverByName ?? 'A person'}</strong> took over{lead.takenOverAt ? ` ${ago(lead.takenOverAt)}` : ''}. Automatic calls and WhatsApp messages to this lead have stopped.</span></div>}
       {notice && <p role="status" className="mt-4 rounded-xl bg-good-soft px-4 py-3 text-sm text-good">{notice}</p>}
@@ -144,7 +146,7 @@ export function LeadProfileScreen({ id }: { id: string }) {
           {tab === 'timeline' && <Timeline items={timeline} />}
           {tab === 'notes' && <Notes notes={notes} leadId={lead.id} canWrite={!readOnly && (isLead || mine)} unowned={!lead.ownerId} draft={draft} setDraft={setDraft} onAdded={load} />}
           {tab === 'calls' && <Calls calls={calls} />}
-          {tab === 'flow' && <LeadFlow flow={flow} />}
+          {tab === 'flow' && <LeadFlow flow={flow} emails={data.emails ?? []} />}
           {tab === 'whatsapp' && <Chat messages={messages} leadId={lead.id} readOnly={readOnly} />}
         </div>
       </Card>

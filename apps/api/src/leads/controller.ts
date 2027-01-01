@@ -20,4 +20,13 @@ export const leads = {
     await asCaller(c.get('caller').claims, (tx) => tx.query('select public.set_lead_opt_out($1, $2)', [id, body.data.out])).catch((e) => { throw fromDb(e, 'change contact permission'); });
     return ok(c, { id, optedOut: body.data.out });
   },
+  /** A person records that a lead unsubscribed from email (or, for a manager or admin, allows email again). */
+  emailOptOut: async (c: Context) => {
+    const id = c.req.param('id') ?? '';
+    if (!UUID.test(id)) throw new ApiError(404, 'NOT_FOUND', 'Lead not found');
+    const body = z.object({ out: z.boolean() }).safeParse(await c.req.json().catch(() => null));
+    if (!body.success) throw new ApiError(422, 'INVALID', 'Say whether this lead should be marked unsubscribed', 'out');
+    await asCaller(c.get('caller').claims, (tx) => tx.query('select public.set_lead_email_opt_out($1, $2)', [id, body.data.out])).catch((e) => { throw fromDb(e, 'change email permission'); });
+    return ok(c, { id, emailOptedOut: body.data.out });
+  },
 };

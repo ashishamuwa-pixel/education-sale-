@@ -31,6 +31,8 @@ services:
         generateValue: true
       - key: ENGINE_WEBHOOK_SECRET
         generateValue: true
+      - key: UNSUBSCRIBE_SECRET
+        generateValue: true
       # Where the admin app lives (invitation and password links point at ADMIN_URL/reset-password).
       - key: ADMIN_URL
         value: https://education-sale-admin-ai-crm9.vercel.app

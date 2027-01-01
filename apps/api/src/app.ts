@@ -5,6 +5,7 @@ import { cors } from 'hono/cors';
 import { secureHeaders } from 'hono/secure-headers';
 import { authenticate } from './auth/authenticate';
 import { capture } from './capture/controller';
+import { unsubscribe } from './unsubscribe/controller';
 import { bolifyToolWebhook, bolifyWebhook, engineWebhook } from './hooks/controller';
 import { pullHandoffs } from './engine/pull';
 import { counselling } from './counselling/controller';
@@ -52,6 +53,10 @@ export function createApp() {
   app.post('/api/v1/capture/:sourceId',
     rateLimit(() => env().CAPTURE_RATE_PER_MINUTE, (c) => `${c.req.param('sourceId')}|${c.req.header('x-forwarded-for')?.split(',')[0]?.trim() ?? 'direct'}`),
     capture);
+
+  // Public: the unsubscribe page behind an email's link. Limited per caller address; a bad link is a plain 404.
+  app.get('/api/v1/unsubscribe/:token', rateLimit(() => 60, (c) => 'u|' + (c.req.header('x-forwarded-for')?.split(',')[0]?.trim() ?? 'direct')), unsubscribe.get);
+  app.post('/api/v1/unsubscribe/:token', rateLimit(() => 30, (c) => 'p|' + (c.req.header('x-forwarded-for')?.split(',')[0]?.trim() ?? 'direct')), unsubscribe.post);
 
   // Public: the automation engine's results. Signed by the engine; the adapter checks it.
   app.post('/api/v1/hooks/engine', rateLimit(() => 600, (c) => c.req.header('x-forwarded-for')?.split(',')[0]?.trim() ?? 'direct'), engineWebhook);
@@ -180,6 +185,7 @@ export function createApp() {
   app.post('/api/v1/leads/:id/reveal-phone', leadsRead.revealPhone);
   app.post('/api/v1/leads/:id/takeover', leads.takeOver);
   app.post('/api/v1/leads/:id/opt-out', leads.optOut);
+  app.post('/api/v1/leads/:id/email-opt-out', leads.emailOptOut);
 
   app.onError((e, c) => {
     if (e instanceof ApiError) return c.json({ success: false, error: { code: e.code, message: e.message, field: e.field } }, e.status);

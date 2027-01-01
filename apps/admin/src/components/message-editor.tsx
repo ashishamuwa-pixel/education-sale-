@@ -136,7 +136,7 @@ export function MessageEditor({ item, defaults, data, meId, role, onData, onClos
       <div aria-label="Preview" className="rounded-2xl bg-sunken p-4">
         <p className="mb-2 text-xs font-medium text-muted">Preview for Asha{courseId ? `, ${courseName}` : ''}</p>
         {email ? <div className="rounded-xl bg-card p-3 text-sm"><p className="font-semibold">{preview(subject) || 'Subject'}</p><p className="mt-2 whitespace-pre-wrap text-ink-2">{preview(parts[0] ?? '') || 'Body'}</p>
-          <p className="mt-3 border-t border-line pt-2 text-xs text-faint">An unsubscribe link is added automatically when email is switched on.</p></div>
+          <p className="mt-3 border-t border-line pt-2 text-xs text-faint">An unsubscribe link is added to the end of every email automatically. Do not write one yourself.</p></div>
           : <div className="space-y-1.5">{parts.map((p, i) => <div key={i} className="max-w-[90%] rounded-2xl rounded-tl-sm bg-good-soft px-3 py-2 text-sm text-ink">{preview(p) || <span className="text-faint">Part {i + 1}</span>}</div>)}</div>}
       </div>
     </div>

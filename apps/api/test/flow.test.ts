@@ -165,6 +165,8 @@ describe('running the timeline (simulated)', () => {
   it('holds WhatsApp and call steps outside the calling hours, then runs them when the hours open', async () => {
     const [from, to] = await closedWindow();
     await on(); await setBiz(`demo_speed = false, call_window_start = '${from}', call_window_end = '${to}'`);
+    // An email step runs only when an APPROVED email is written for it (step 4), so write one (invented wording).
+    await admin.query(`insert into public.message_templates (business_id, channel, stage, name, language, subject, parts, status, is_sample, approved_at) values ($1, 'email', 'new_lead', 'Email', 'en', 'Hello', '["Sample wording"]', 'approved', true, now())`, [w.businessId]);
     const id = await lead(); await tick();
     const planned = await steps(id);
     // Every WhatsApp step is planned for inside the window (tomorrow's or later), never now.
@@ -180,6 +182,7 @@ describe('running the timeline (simulated)', () => {
     // Email is not bound by the calling hours.
     expect(after.filter((x) => x.channel === 'email' && x.status === 'done').length).toBeGreaterThan(0);
     await setBiz(`call_window_start = '09:00', call_window_end = '21:00'`);
+    await admin.query(`delete from public.message_templates where business_id = $1 and channel = 'email'`, [w.businessId]);
   });
 
   it('demo speed plans the whole timeline within a few minutes', async () => {
