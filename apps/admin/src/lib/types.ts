@@ -199,6 +199,8 @@ export interface MessageItem {
   approvedByName: string | null; approvedAt: string | null; warnings: string[];
   /** The video this WhatsApp message carries, if any. */
   video: { id: string; name: string | null; status: LibraryStatus } | null;
+  /** The one picture this WhatsApp message carries, if any (never together with a video or a carousel). */
+  picture: { id: string; name: string | null; width: number | null; height: number | null } | null;
   /** The carousel this WhatsApp message carries, if any (never together with a video). */
   carousel: { id: string; name: string | null; status: LibraryStatus; cards: number } | null;
 }
@@ -211,6 +213,8 @@ export interface MessagesData {
   plan: PlanStep[];
   courses: { id: string; name: string; code: string }[]; videos: { id: string; name: string; status: LibraryStatus }[];
   carousels: { id: string; name: string; status: LibraryStatus }[];
+  /** The picture shelf, for the Picture picker on a message. */
+  pictures: { id: string; name: string; width: number; height: number }[];
   canEdit: boolean; aiAvailable: boolean; limits: { nameMax: number; whatsappParts: number; partMax: number; subjectMax: number; bodyMax: number };
 }
 /** Videos for WhatsApp messages (step 7a). The file itself never comes with the list. */

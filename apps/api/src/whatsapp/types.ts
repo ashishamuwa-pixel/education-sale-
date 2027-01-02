@@ -13,6 +13,8 @@ export interface OutgoingTemplate { name: string; lang: string; params: string[]
 export interface OutgoingVideo { link: string }
 /** The cards of a carousel template message: each card's picture (a short-lived https address of an approved picture) and its quick-reply button labels. Only meaningful together with `template`. */
 export interface OutgoingCarousel { cards: { imageLink: string; buttons: string[] }[] }
-export interface OutgoingText { idempotencyKey: string; leadId: string; to: string; body: string; allowed?: boolean; template?: OutgoingTemplate; video?: OutgoingVideo; carousel?: OutgoingCarousel }
+/** One picture as the header of a template message: a short-lived https address of an approved picture. */
+export interface OutgoingImage { link: string }
+export interface OutgoingText { idempotencyKey: string; leadId: string; to: string; body: string; allowed?: boolean; template?: OutgoingTemplate; video?: OutgoingVideo; carousel?: OutgoingCarousel; image?: OutgoingImage }
 export interface SentText { providerRef: string; /** True when nothing real was sent (the mock). The message then shows "Simulated". */ simulated: boolean }
 export interface WhatsAppProvider { sendText(m: OutgoingText): Promise<SentText> }

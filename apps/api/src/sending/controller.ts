@@ -9,7 +9,7 @@ import { getEmail } from '../email';
 import { MockEmail } from '../email/mock';
 import { getWhatsApp } from '../whatsapp';
 import { MockWhatsApp } from '../whatsapp/mock';
-import { loadOutgoingCarousel } from '../carousels/send';
+import { loadOutgoingCarousel, loadOutgoingPicture } from '../carousels/send';
 
 /**
  * The admin's controls for real WhatsApp sending. Every rule lives in the database (admin only, audited, numbers never shown in full or written to an audit line).
@@ -116,10 +116,26 @@ export const sending = {
     if (!id.success) throw new ApiError(404, 'NOT_FOUND', 'Message not found');
     const b = Test.safeParse(await c.req.json().catch(() => ({})));
     if (!b.success) throw new ApiError(422, 'INVALID', b.error.issues[0]!.message, 'recipientId');
-    const role = await asCaller(c.get('caller').claims, (tx) => tx.query<{ r: string | null }>('select private.my_role() as r')).then((x) => x.rows[0]?.r ?? null).catch((e) => { throw fromDb(e, 'send the test carousel'); });
-    if (role !== 'admin') throw new ApiError(403, 'FORBIDDEN', 'Only an admin can send a test carousel');
+    const role = await asCaller(c.get('caller').claims, (tx) => tx.query<{ r: string | null }>('select private.my_role() as r')).then((x) => x.rows[0]?.r ?? null).catch((e) => { throw fromDb(e, 'send the test message'); });
+    if (role !== 'admin') throw new ApiError(403, 'FORBIDDEN', 'Only an admin can send a test message with a picture or carousel');
     const provider = getWhatsApp();
     if (provider instanceof MockWhatsApp) return ok(c, { sent: false, simulated: true, message: 'The server is in mock mode, so nothing was sent. Set WHATSAPP_MODE=live in Render to send for real.' });
+    // What the message carries decides which check and which payload: one picture, or a carousel.
+    const kind = await asCaller(c.get('caller').claims, (tx) => tx.query<{ pic: boolean; car: boolean }>('select image_id is not null as pic, carousel_id is not null as car from public.message_templates where id = $1', [id.data]))
+      .then((x) => x.rows[0] ?? null).catch((e) => { throw fromDb(e, 'send the test message'); });
+    if (!kind) throw new ApiError(404, 'NOT_FOUND', 'Message not found');
+    if (!kind.pic && !kind.car) throw new ApiError(422, 'INVALID', 'This message carries no picture or carousel');
+    if (kind.pic) {
+      const t = await asCaller(c.get('caller').claims, (tx) => tx.query<{ t: { phone: string; template: string; lang: string; image: string } }>('select public.sending_test_picture_target($1, $2) as t', [id.data, b.data.recipientId]))
+        .then((x) => x.rows[0]!.t).catch((e) => { throw fromDb(e, 'send the test picture'); });
+      try {
+        const image = await loadOutgoingPicture(t.image);
+        const out = await provider.sendText({ idempotencyKey: randomUUID(), leadId: randomUUID(), to: t.phone, body: 'Test picture', allowed: true, template: { name: t.template, lang: t.lang, params: ['Test', 'your course'] }, image });
+        return ok(c, { sent: !out.simulated, simulated: out.simulated, message: out.simulated ? 'Simulated: nothing was sent.' : 'Sent. It should arrive on that phone in a few seconds.' });
+      } catch (e) {
+        throw new ApiError(502, 'SEND_FAILED', e instanceof Error ? e.message.slice(0, 200) : 'Could not send the test picture');
+      }
+    }
     const t = await asCaller(c.get('caller').claims, (tx) => tx.query<{ t: { phone: string; template: string; lang: string; carousel: string; version: number } }>('select public.sending_test_carousel_target($1, $2) as t', [id.data, b.data.recipientId]))
       .then((x) => x.rows[0]!.t).catch((e) => { throw fromDb(e, 'send the test carousel'); });
     try {

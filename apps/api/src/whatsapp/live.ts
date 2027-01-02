@@ -34,6 +34,9 @@ export class LiveWhatsApp implements WhatsAppProvider {
     if (!e.WHATSAPP_API_TOKEN || !e.WHATSAPP_PHONE_NUMBER_ID) throw new Error('The WhatsApp provider is not configured (WHATSAPP_API_TOKEN, WHATSAPP_PHONE_NUMBER_ID)');
     if (m.video && !m.template) throw new Error('A video can only go in a template message');
     if (m.video && !/^https:\/\//.test(m.video.link)) throw new Error('A video address must start with https://');
+    if (m.image && !m.template) throw new Error('A picture can only go in a template message');
+    if (m.image && !/^https:\/\//.test(m.image.link)) throw new Error('A picture address must start with https://');
+    if (m.image && (m.video || m.carousel)) throw new Error('A message carries a video, a carousel or a picture, only one');
     if (m.carousel && !m.template) throw new Error('A carousel can only go in a template message');
     if (m.carousel && m.video) throw new Error('A message carries a video or a carousel, not both');
     if (m.carousel) checkCarousel(m.carousel);
@@ -42,8 +45,9 @@ export class LiveWhatsApp implements WhatsAppProvider {
     const payload = m.template
       ? { messaging_product: 'whatsapp', to, type: 'template', template: {
           name: m.template.name, language: { code: m.template.lang },
-          ...(m.template.params.length || m.video || m.carousel ? { components: [
+          ...(m.template.params.length || m.video || m.carousel || m.image ? { components: [
             ...(m.video ? [{ type: 'header', parameters: [{ type: 'video', video: { link: m.video.link } }] }] : []),
+            ...(m.image ? [{ type: 'header', parameters: [{ type: 'image', image: { link: m.image.link } }] }] : []),
             ...(m.template.params.length ? [{ type: 'body', parameters: m.template.params.map((text) => ({ type: 'text', text })) }] : []),
             ...(m.carousel ? [carouselComponent(m.carousel)] : []),
           ] } : {}) } }

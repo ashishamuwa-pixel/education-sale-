@@ -7,6 +7,7 @@ import { api } from '@/lib/api';
 import { cleanParts } from '@/lib/messages';
 import { ago } from '@/lib/format';
 import type { AiDraft, MessageItem, MessagesData } from '@/lib/types';
+import { PictureThumb } from './carousel-parts';
 import { Button, Card, cx, Modal, SampleBadge } from './ui';
 
 const FIELD = 'h-10 w-full rounded-xl border border-line bg-card px-3 text-sm text-ink outline-none focus:border-brand disabled:bg-sunken disabled:text-muted';
@@ -38,6 +39,7 @@ export function MessageEditor({ item, defaults, data, meId, role, onData, onClos
   const [busy, setBusy] = useState(false);
   const [videoId, setVideoId] = useState<string>(item?.video?.id ?? '');
   const [carouselId, setCarouselId] = useState<string>(item?.carousel?.id ?? '');
+  const [pictureId, setPictureId] = useState<string>(item?.picture?.id ?? '');
   const [error, setError] = useState<string | null>(null);
   const [ask, setAsk] = useState<'approved' | 'retired' | null>(null);
   const [brief, setBrief] = useState('');
@@ -74,6 +76,12 @@ export function MessageEditor({ item, defaults, data, meId, role, onData, onClos
     if (!item) return; setBusy(true); setError(null);
     try { await api(`/templates/${item.id}/video`, { method: 'PUT', body: { videoId: videoId || null } }); onData(await api<MessagesData>('/templates'), item.id); }
     catch (e) { setError(e instanceof Error ? e.message : 'Could not change the video'); }
+    finally { setBusy(false); }
+  };
+  const putPicture = async () => {
+    if (!item) return; setBusy(true); setError(null);
+    try { await api(`/templates/${item.id}/image`, { method: 'PUT', body: { imageId: pictureId || null } }); onData(await api<MessagesData>('/templates'), item.id); }
+    catch (e) { setError(e instanceof Error ? e.message : 'Could not change the picture'); }
     finally { setBusy(false); }
   };
   const putCarousel = async () => {
@@ -120,19 +128,36 @@ export function MessageEditor({ item, defaults, data, meId, role, onData, onClos
     </div>
 
     {!email && <div className="mt-4 rounded-xl border border-line px-4 py-3">
+      <label className={LABEL} htmlFor="me-picture">Picture (optional)</label>
+      {!item ? <p className="text-sm text-muted">Save the message first, then you can put a picture on it.</p>
+        : <>
+          <div className="flex flex-wrap items-center gap-2">
+            <select id="me-picture" className={cx(FIELD, 'max-w-sm flex-1')} value={pictureId} disabled={!canEdit || busy || dirty || !!item.video || !!item.carousel} onChange={(e) => setPictureId(e.target.value)}>
+              <option value="">No picture</option>
+              {data.pictures.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+              {item.picture && !data.pictures.some((p) => p.id === item.picture!.id) && <option value={item.picture.id}>{item.picture.name}</option>}</select>
+            {canEdit && <Button size="sm" onClick={putPicture} disabled={busy || dirty || !!item.video || !!item.carousel || pictureId === (item.picture?.id ?? '')}>{pictureId ? 'Put this picture on the message' : 'Take the picture off'}</Button>}
+          </div>
+          {(pictureId || item.picture) && <PictureThumb id={pictureId || item.picture!.id} alt="The chosen picture" className="mt-3 max-h-40 w-auto max-w-full rounded-xl" />}
+          <p className="mt-2 text-xs text-muted">{dirty ? 'Save your changes first.' : item.video ? 'This message carries a video. Take the video off to choose a picture.' : item.carousel ? 'This message carries a carousel. Take the carousel off to choose a picture.' : 'The picture shows above the words. Add pictures on the Carousel screen (the picture shelf). Putting a picture on sends this message back to draft, and approving the message approves the picture with it. The template at Meta must have an image header.'}</p>
+        </>}
+    </div>}
+
+    {!email && <div className="mt-4 rounded-xl border border-line px-4 py-3">
       <label className={LABEL} htmlFor="me-video">Video (optional)</label>
       {!item ? <p className="text-sm text-muted">Save the message first, then you can put a video on it.</p>
         : <>
           <div className="flex flex-wrap items-center gap-2">
-            <select id="me-video" className={cx(FIELD, 'max-w-sm flex-1')} value={videoId} disabled={!canEdit || busy || dirty || !!item.carousel} onChange={(e) => setVideoId(e.target.value)}>
+            <select id="me-video" className={cx(FIELD, 'max-w-sm flex-1')} value={videoId} disabled={!canEdit || busy || dirty || !!item.carousel || !!item.picture} onChange={(e) => setVideoId(e.target.value)}>
               <option value="">No video</option>
               {data.videos.map((v) => <option key={v.id} value={v.id}>{v.name} ({MESSAGE_STATUS_LABEL[v.status].toLowerCase()})</option>)}
               {item.video && !data.videos.some((v) => v.id === item.video!.id) && <option value={item.video.id}>{item.video.name} ({MESSAGE_STATUS_LABEL[item.video.status].toLowerCase()})</option>}</select>
-            {canEdit && <Button size="sm" onClick={putVideo} disabled={busy || dirty || !!item.carousel || videoId === (item.video?.id ?? '')}>{videoId ? 'Put this video on the message' : 'Take the video off'}</Button>}
+            {canEdit && <Button size="sm" onClick={putVideo} disabled={busy || dirty || !!item.carousel || !!item.picture || videoId === (item.video?.id ?? '')}>{videoId ? 'Put this video on the message' : 'Take the video off'}</Button>}
           </div>
           <p className="mt-2 text-xs text-muted">{dirty ? 'Save your changes first.' : 'Changing the video sends this message back to draft, and it must be approved again. The template at Meta must have a video header.'}</p>
           {item.video && item.video.status !== 'approved' && <p className="mt-2 text-sm text-warm">The video is not approved yet, so the Timeline step for this message is skipped until it is.</p>}
-          {item.carousel && <p className="mt-2 text-xs text-muted">This message carries a carousel. A message carries a video or a carousel, not both: take the carousel off to choose a video.</p>}
+          {item.carousel && <p className="mt-2 text-xs text-muted">This message carries a carousel. A message carries a video, a carousel or a picture, only one: take the carousel off to choose a video.</p>}
+          {item.picture && <p className="mt-2 text-xs text-muted">This message carries a picture. A message carries a video, a carousel or a picture, only one: take the picture off to choose a video.</p>}
         </>}
     </div>}
 
@@ -141,13 +166,13 @@ export function MessageEditor({ item, defaults, data, meId, role, onData, onClos
       {!item ? <p className="text-sm text-muted">Save the message first, then you can put a carousel on it.</p>
         : <>
           <div className="flex flex-wrap items-center gap-2">
-            <select id="me-carousel" className={cx(FIELD, 'max-w-sm flex-1')} value={carouselId} disabled={!canEdit || busy || dirty || !!item.video} onChange={(e) => setCarouselId(e.target.value)}>
+            <select id="me-carousel" className={cx(FIELD, 'max-w-sm flex-1')} value={carouselId} disabled={!canEdit || busy || dirty || !!item.video || !!item.picture} onChange={(e) => setCarouselId(e.target.value)}>
               <option value="">No carousel</option>
               {data.carousels.map((k) => <option key={k.id} value={k.id}>{k.name} ({MESSAGE_STATUS_LABEL[k.status].toLowerCase()})</option>)}
               {item.carousel && !data.carousels.some((k) => k.id === item.carousel!.id) && <option value={item.carousel.id}>{item.carousel.name} ({MESSAGE_STATUS_LABEL[item.carousel.status].toLowerCase()})</option>}</select>
-            {canEdit && <Button size="sm" onClick={putCarousel} disabled={busy || dirty || !!item.video || carouselId === (item.carousel?.id ?? '')}>{carouselId ? 'Put this carousel on the message' : 'Take the carousel off'}</Button>}
+            {canEdit && <Button size="sm" onClick={putCarousel} disabled={busy || dirty || !!item.video || !!item.picture || carouselId === (item.carousel?.id ?? '')}>{carouselId ? 'Put this carousel on the message' : 'Take the carousel off'}</Button>}
           </div>
-          <p className="mt-2 text-xs text-muted">{dirty ? 'Save your changes first.' : item.video ? 'This message carries a video. Take the video off to choose a carousel.' : 'The words of this message are the intro above the cards. Changing the carousel sends this message back to draft, and it must be approved again. Carousels are only simulated for now: real sending is not built yet.'}</p>
+          <p className="mt-2 text-xs text-muted">{dirty ? 'Save your changes first.' : item.video ? 'This message carries a video. Take the video off to choose a carousel.' : item.picture ? 'This message carries a picture. Take the picture off to choose a carousel.' : 'The words of this message are the intro above the cards. Changing the carousel sends this message back to draft, and it must be approved again. The template at Meta must be a carousel template that matches this carousel (the Sending screen lists what to create).'}</p>
           {item.carousel && item.carousel.status !== 'approved' && <p className="mt-2 text-sm text-warm">The carousel is not approved yet, so the Timeline step for this message is skipped until it is.</p>}
         </>}
     </div>}

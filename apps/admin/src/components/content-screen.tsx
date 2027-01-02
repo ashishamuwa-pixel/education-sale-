@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { CalendarDays, Film, Info, LayoutList, MoreHorizontal, Plus, Smartphone, Sparkles, Workflow } from 'lucide-react';
+import { CalendarDays, Film, ImageIcon, Info, LayoutList, MoreHorizontal, Plus, Smartphone, Sparkles, Workflow } from 'lucide-react';
 import { FLOW_STAGE_LABEL } from '@crm/shared/flow';
 import { MESSAGE_LANGUAGES, MESSAGE_LANGUAGE_LABEL, MESSAGE_STATUS_LABEL, type MessageChannel, type MessageLanguage } from '@crm/shared/messages';
 import { api } from '@/lib/api';
@@ -106,7 +106,7 @@ function ContentBoard({ channel }: { channel: 'whatsapp' | 'email' }) {
       {canWrite && <Button size="sm" onClick={() => setDialog('ai')}><Sparkles size={14} aria-hidden /> Write with AI</Button>}
     </div>}
     <p className="flex items-start gap-2 px-1 text-xs text-muted"><Info size={14} className="mt-px shrink-0" aria-hidden />
-      {email ? 'Pictures in emails are not supported yet: an email goes out as its words, plus the footer and the unsubscribe link.' : 'Pictures on messages are not supported yet: a message goes out as its words, and an approved video if you put one on it (open a card, then Video).'}</p>
+      {email ? 'Pictures in emails are not supported yet: an email goes out as its words, plus the footer and the unsubscribe link.' : 'A message goes out as its words, with one approved video, one picture or one carousel if you put one on it (open a card, then choose which). A message carries only one of them.'}</p>
 
     <Card>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-line px-4 py-3">
@@ -153,6 +153,7 @@ function CardView({ c, selected, onOpen, canEdit }: { c: BoardCard; selected: bo
       <span className="flex items-baseline gap-1.5"><b className="text-sm">{c.day === null ? 'No day' : dayLabel(c.day)}</b>{c.day === null && <span className="text-[11px] text-faint">{FLOW_STAGE_LABEL[c.stage]}</span>}</span>
       {c.state === 'empty' ? <span className="rounded-full bg-sunken px-2.5 py-0.5 text-xs font-medium text-muted">Empty</span> : <StatusChip status={c.state} />}
     </span>
+    {m?.picture && <span className="flex items-center gap-2 rounded-lg bg-sunken px-2.5 py-2 text-xs text-ink-2"><ImageIcon size={14} className="shrink-0 text-muted" aria-hidden /><span className="truncate">Picture: {m.picture.name}</span></span>}
     {m?.video && <span className="flex items-center gap-2 rounded-lg bg-sunken px-2.5 py-2 text-xs text-ink-2"><Film size={14} className="shrink-0 text-muted" aria-hidden /><span className="truncate">Video: {m.video.name}</span>{m.video.status !== 'approved' && <span className="shrink-0 text-warm">{MESSAGE_STATUS_LABEL[m.video.status].toLowerCase()}</span>}</span>}
     {m?.carousel && <span className="flex items-center gap-2 rounded-lg bg-sunken px-2.5 py-2 text-xs text-ink-2"><LayoutList size={14} className="shrink-0 text-muted" aria-hidden /><span className="truncate">Carousel: {m.carousel.name}, {m.carousel.cards} cards</span>{m.carousel.status !== 'approved' && <span className="shrink-0 text-warm">{MESSAGE_STATUS_LABEL[m.carousel.status].toLowerCase()}</span>}</span>}
     <b className="text-sm">{c.label}</b>

@@ -51,7 +51,7 @@ describe('how a written email is shown on a lead', () => {
   });
 });
 
-import { carouselChecklist, carouselOutOfDate, metaWords, pictureShape, type TemplateCarousel } from './sending';
+import { carouselChecklist, carouselOutOfDate, metaWords, pictureChecklist, pictureShape, type TemplateCarousel } from './sending';
 
 const car = (o: Partial<TemplateCarousel> = {}): TemplateCarousel => ({ id: 'c1', name: 'Our courses', status: 'approved', version: 3, linkedVersion: 3, width: 800, height: 800,
   cards: [{ text: 'Sample card one', buttons: ['Tell me more', 'Call me'] }, { text: 'Sample card two', buttons: ['Tell me more', 'Call me'] }], ...o });
@@ -85,4 +85,14 @@ describe('the carousel template checklist', () => {
     expect(carouselOutOfDate({ linkName: null, linkValid: null, carousel: car() })).toBe(false);
     expect(carouselOutOfDate({ linkName: 'a', linkValid: false, carousel: null })).toBe(false);
   });
+});
+
+describe('the picture template checklist', () => {
+  it('lists what to create at Meta for a message with a picture', () => {
+    const c = pictureChecklist({ intro: 'Hello {first_name}, see {course}', picture: { id: 'p1', name: 'Campus', width: 1200, height: 628 } })!;
+    expect(c.intro).toBe('Hello {{1}}, see {{2}}');
+    expect(c.steps.join(' ')).toMatch(/Header type: Image/); expect(c.steps.join(' ')).toContain('"Campus"'); expect(c.steps.join(' ')).toContain('wide (1200 by 628 pixels)');
+    expect(c.steps).toHaveLength(4);
+  });
+  it('has nothing for a message without a picture', () => { expect(pictureChecklist({ intro: 'x', picture: null })).toBeNull(); });
 });

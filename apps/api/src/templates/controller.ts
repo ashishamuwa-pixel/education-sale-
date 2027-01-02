@@ -10,6 +10,7 @@ interface Row {
   status: MessageStatus; version: number; is_sample: boolean; created_by_name: string | null; updated_by: string | null; updated_by_name: string | null; updated_at: Date;
   approved_by_name: string | null; approved_at: Date | null; video_id: string | null; video_name: string | null; video_status: string | null;
   carousel_id: string | null; carousel_name: string | null; carousel_status: string | null; carousel_cards: number | null;
+  image_id: string | null; image_name: string | null; image_width: number | null; image_height: number | null;
 }
 
 const shape = (r: Row) => ({
@@ -18,6 +19,7 @@ const shape = (r: Row) => ({
   updatedAt: new Date(r.updated_at).toISOString(), approvedByName: r.approved_by_name, approvedAt: r.approved_at ? new Date(r.approved_at).toISOString() : null,
   warnings: messageWarnings({ subject: r.subject, parts: r.parts }),
   video: r.video_id ? { id: r.video_id, name: r.video_name, status: r.video_status } : null,
+  picture: r.image_id ? { id: r.image_id, name: r.image_name, width: r.image_width, height: r.image_height } : null,
   carousel: r.carousel_id ? { id: r.carousel_id, name: r.carousel_name, status: r.carousel_status, cards: r.carousel_cards ?? 0 } : null,
 });
 
@@ -27,8 +29,9 @@ async function read(c: Context) {
     items: (await tx.query<Row>(
       `select t.id, t.channel, t.stage, t.name, t.language, t.course_id, co.name as course_name, t.subject, t.parts, t.status, t.version, t.is_sample, t.updated_by, t.updated_at, t.approved_at,
               cb.full_name as created_by_name, ub.full_name as updated_by_name, ab.full_name as approved_by_name, t.video_id, vv.name as video_name, vv.status as video_status,
-              t.carousel_id, kk.name as carousel_name, kk.status as carousel_status, (select count(*)::int from public.media_carousel_cards cc where cc.carousel_id = kk.id) as carousel_cards
-       from public.message_templates t left join public.courses co on co.id = t.course_id left join public.media_videos vv on vv.id = t.video_id left join public.media_carousels kk on kk.id = t.carousel_id
+              t.carousel_id, kk.name as carousel_name, kk.status as carousel_status, (select count(*)::int from public.media_carousel_cards cc where cc.carousel_id = kk.id) as carousel_cards,
+              t.image_id, ii.name as image_name, ii.width as image_width, ii.height as image_height
+       from public.message_templates t left join public.courses co on co.id = t.course_id left join public.media_videos vv on vv.id = t.video_id left join public.media_carousels kk on kk.id = t.carousel_id left join public.media_images ii on ii.id = t.image_id
        left join public.profiles cb on cb.id = t.created_by left join public.profiles ub on ub.id = t.updated_by left join public.profiles ab on ab.id = t.approved_by
        order by t.updated_at desc, t.id limit 500`)).rows,
     steps: (await tx.query<{ stage: FlowStage; channel: MessageChannel; label: string }>(
@@ -38,6 +41,7 @@ async function read(c: Context) {
       `select stage, day, channel, label from public.flow_timeline where channel in ('whatsapp', 'email') order by day, stage, channel, lower(label), label`)).rows,
     courses: (await tx.query<{ id: string; name: string; code: string }>(`select id, name, code from public.courses where active order by sort_order, name`)).rows,
     videos: (await tx.query<{ id: string; name: string; status: string }>(`select id, name, status from public.media_videos where status <> 'retired' order by name, id`)).rows,
+    pictures: (await tx.query<{ id: string; name: string; width: number; height: number }>(`select id, name, width, height from public.media_images order by name, id`)).rows,
     carousels: (await tx.query<{ id: string; name: string; status: string }>(`select id, name, status from public.media_carousels where status <> 'retired' order by name, id`)).rows,
     role: (await tx.query<{ r: string | null }>('select private.my_role() as r')).rows[0]?.r ?? null,
   })).catch((e) => { throw fromDb(e, 'read the messages'); });
@@ -46,7 +50,7 @@ async function read(c: Context) {
     const missing = r.steps.filter((s) => !approved.has(`${s.stage}|${s.channel}|${s.label.toLowerCase()}|${language}`));
     return { language, steps: r.steps.length, covered: r.steps.length - missing.length, missing };
   });
-  return { items: r.items.map(shape), coverage, steps: r.steps, plan: r.plan, courses: r.courses, videos: r.videos, carousels: r.carousels, canEdit: r.role === 'admin' || r.role === 'manager', aiAvailable: writerAvailable(), limits: MESSAGE_LIMITS };
+  return { items: r.items.map(shape), coverage, steps: r.steps, plan: r.plan, courses: r.courses, videos: r.videos, carousels: r.carousels, pictures: r.pictures, canEdit: r.role === 'admin' || r.role === 'manager', aiAvailable: writerAvailable(), limits: MESSAGE_LIMITS };
 }
 
 const Body = z.object({

@@ -5,6 +5,8 @@ export interface TemplateLinkRow {
   linkName: string | null; linkStatus: 'pending' | 'approved' | 'rejected' | null; linkValid: boolean | null;
   /** The message's own words (what goes before the cards), and, for a message that carries a carousel, what the Meta template has to match. */
   intro: string | null; carousel: TemplateCarousel | null;
+  /** The one picture a message carries (shown as an image header at Meta), if any. */
+  picture: { id: string; name: string; width: number | null; height: number | null } | null;
 }
 export interface TemplateCarousel {
   id: string; name: string; status: 'draft' | 'in_review' | 'approved' | 'retired'; version: number; linkedVersion: number | null;
@@ -35,6 +37,20 @@ export function carouselChecklist(t: Pick<TemplateLinkRow, 'intro' | 'carousel'>
       'Submit it. When Meta says Approved, type the template name and choose Approved on this row, then save the link.',
     ],
     cards: c.cards.map((x, i) => ({ n: i + 1, text: x.text, buttons: x.buttons })),
+  };
+}
+
+/** Everything the person needs to create the matching picture template at Meta, by hand, from one approved message that carries a picture. */
+export function pictureChecklist(t: Pick<TemplateLinkRow, 'intro' | 'picture'>): { steps: string[]; intro: string } | null {
+  const p = t.picture; if (!p) return null;
+  return {
+    intro: metaWords(t.intro ?? ''),
+    steps: [
+      'At Meta (WhatsApp Manager), make a new message template. Category: Marketing (or Utility, as Meta allows). Header type: Image.',
+      `For the header, add a sample picture like "${p.name}" (${pictureShape(p.width, p.height)}). Every lead gets that same picture.`,
+      `Words of the message: the text shown below. {{1}} is the lead's first name and {{2}} is the course.`,
+      'Submit it. When Meta says Approved, type the template name and choose Approved on this row, then save the link.',
+    ],
   };
 }
 

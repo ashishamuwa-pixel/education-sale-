@@ -57,6 +57,7 @@ const Save = z.object({
   version: z.number().int().positive().optional(), cards: z.array(Card, { message: 'Add the cards of the carousel' }),
 });
 const Move = z.object({ to: z.enum(['draft', 'in_review', 'approved', 'retired'], { message: 'Choose draft, in review, approved or retired' }) });
+const LinkPicture = z.object({ imageId: z.string().regex(UUID, 'Choose a picture from the list').nullable() });
 const Link = z.object({ carouselId: z.string().regex(UUID, 'Choose a carousel from the list').nullable() });
 const uid = (c: Context, what: string) => { const id = c.req.param('id') ?? ''; if (!UUID.test(id)) throw new ApiError(404, 'NOT_FOUND', `${what} not found`); return id; };
 
@@ -116,6 +117,16 @@ export const carousels = {
     const id = uid(c, 'Carousel');
     await asCaller(c.get('caller').claims, (tx) => tx.query('select public.delete_carousel($1)', [id])).catch((e) => { throw fromDb(e, 'remove the carousel'); });
     return ok(c, await read(c));
+  },
+
+  /** PUT /templates/:id/image: put one picture on a WhatsApp message, or (null) take it off. The message goes back to draft. */
+  linkPicture: async (c: Context) => {
+    const id = c.req.param('id') ?? '';
+    if (!UUID.test(id)) throw new ApiError(404, 'NOT_FOUND', 'Message not found');
+    const b = LinkPicture.safeParse(await c.req.json().catch(() => ({})));
+    if (!b.success) throw new ApiError(422, 'INVALID', b.error.issues[0]!.message, 'imageId');
+    await asCaller(c.get('caller').claims, (tx) => tx.query('select public.link_message_image($1, $2)', [id, b.data.imageId])).catch((e) => { throw fromDb(e, 'change the message'); });
+    return ok(c, { done: true });
   },
 
   /** PUT /templates/:id/carousel: put a carousel on a WhatsApp message, or (null) take it off. */

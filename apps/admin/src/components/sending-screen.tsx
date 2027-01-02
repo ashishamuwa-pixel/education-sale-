@@ -4,7 +4,7 @@ import { Mail, MessageCircle, Plus, Power, Send, Trash2 } from 'lucide-react';
 import { FLOW_STAGE_LABEL } from '@crm/shared/flow';
 import { MESSAGE_LANGUAGE_LABEL } from '@crm/shared/messages';
 import { api } from '@/lib/api';
-import { carouselChecklist, carouselOutOfDate, emailSendingState, sendingState, type SendingData, type TemplateLinkRow } from '@/lib/sending';
+import { carouselChecklist, carouselOutOfDate, emailSendingState, pictureChecklist, sendingState, type SendingData, type TemplateLinkRow } from '@/lib/sending';
 import { Button, Card, cx, ErrorState, Modal, Skeleton } from './ui';
 
 const INPUT = 'h-9 rounded-lg border border-line-2/70 bg-card px-2.5 text-sm text-ink shadow-sm focus:border-brand';
@@ -18,8 +18,9 @@ function LinkRow({ t, onSave, busy, serverLive, sendingOn, people, onTestCarouse
   useEffect(() => { setName(t.linkName ?? ''); setStatus(t.linkStatus ?? 'pending'); }, [t.linkName, t.linkStatus, t.version]);
   const stale = t.linkName !== null && t.linkValid === false;
   const list = carouselChecklist(t); const outOfDate = carouselOutOfDate(t);
-  const canTest = !!t.carousel && t.linkName !== null && t.linkValid === true && t.linkStatus === 'approved' && sendingOn && serverLive && who !== '';
-  const whyNot = !t.carousel ? '' : !sendingOn ? 'Switch sending on first' : !serverLive ? 'The server is in mock mode, so nothing real can be sent' : t.linkName === null || t.linkValid !== true || t.linkStatus !== 'approved' ? 'Link the approved Meta template for this carousel first' : who === '' ? 'Add a test number first' : '';
+  const picList = pictureChecklist(t); const withMedia = !!t.carousel || !!t.picture;
+  const canTest = withMedia && t.linkName !== null && t.linkValid === true && t.linkStatus === 'approved' && sendingOn && serverLive && who !== '';
+  const whyNot = !withMedia ? '' : !sendingOn ? 'Switch sending on first' : !serverLive ? 'The server is in mock mode, so nothing real can be sent' : t.linkName === null || t.linkValid !== true || t.linkStatus !== 'approved' ? t.carousel ? 'Link the approved Meta template for this carousel first' : 'Link the approved Meta template for this message first' : who === '' ? 'Add a test number first' : '';
   return <li className="grid gap-2 border-t border-line py-3 first:border-t-0 md:grid-cols-[1fr_16rem_9rem_auto] md:items-center">
     <div><p className="text-sm font-medium">{t.name}</p><p className="text-xs text-muted">{FLOW_STAGE_LABEL[t.stage]} · {MESSAGE_LANGUAGE_LABEL[t.language]} · {t.course ?? 'All courses'}</p>
       {outOfDate ? <p className="mt-1 text-xs text-hot">The carousel changed after it was linked. Create the matching template at Meta, then save the link again.</p>
@@ -28,21 +29,27 @@ function LinkRow({ t, onSave, busy, serverLive, sendingOn, people, onTestCarouse
     <label className="text-xs text-muted">Template name at Meta<input className={cx(INPUT, 'mt-1 w-full font-mono')} value={name} onChange={(e) => setName(e.target.value)} placeholder="for example thank_you_en" maxLength={100} spellCheck={false} /></label>
     <label className="text-xs text-muted">Meta says<select className={cx(INPUT, 'mt-1 w-full')} value={status} onChange={(e) => setStatus(e.target.value)}><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select></label>
     <Button size="sm" disabled={busy} onClick={() => onSave(t.id, name.trim(), status)}>{name.trim() === '' && t.linkName ? 'Remove link' : 'Save link'}</Button>
-    {list && t.carousel && <div className="rounded-xl bg-sunken p-4 text-sm md:col-span-4">
+    {withMedia && <div className="rounded-xl bg-sunken p-4 text-sm md:col-span-4">
+      {list && t.carousel ? <>
       <p className="font-medium">Carousel: {t.carousel.name} · {t.carousel.cards.length} cards {t.carousel.status !== 'approved' && <span className="ml-1 rounded-full bg-hot-soft px-2 py-0.5 text-xs text-hot">Not approved: approve it on the Messages screen before linking</span>}</p>
       <details className="mt-2"><summary className="cursor-pointer text-xs font-medium text-brand">What to create at Meta</summary>
         <ol className="mt-2 list-decimal space-y-1 pl-5 text-muted">{list.steps.map((s) => <li key={s}>{s}</li>)}</ol>
         <p className="mt-3 text-xs text-muted">Words above the cards</p><p className="mt-0.5 whitespace-pre-wrap break-words rounded-lg bg-card px-3 py-2 text-ink">{list.intro}</p>
         <ul className="mt-3 space-y-2">{list.cards.map((c) => <li key={c.n} className="rounded-lg bg-card px-3 py-2"><p className="text-xs text-muted">Card {c.n}</p><p className="break-words text-ink">{c.text}</p>{c.buttons.length > 0 && <p className="mt-1 text-xs text-muted">Buttons: {c.buttons.join(', ')}</p>}</li>)}</ul>
-      </details>
+      </details></> : picList && t.picture ? <>
+      <p className="font-medium">Picture: {t.picture.name}</p>
+      <details className="mt-2"><summary className="cursor-pointer text-xs font-medium text-brand">What to create at Meta</summary>
+        <ol className="mt-2 list-decimal space-y-1 pl-5 text-muted">{picList.steps.map((s) => <li key={s}>{s}</li>)}</ol>
+        <p className="mt-3 text-xs text-muted">Words of the message</p><p className="mt-0.5 whitespace-pre-wrap break-words rounded-lg bg-card px-3 py-2 text-ink">{picList.intro}</p>
+      </details></> : null}
       <div className="mt-3 flex flex-wrap items-end gap-3">
-        <label className="text-xs text-muted">Send a test carousel to
+        <label className="text-xs text-muted">{t.carousel ? 'Send a test carousel to' : 'Send a test picture to'}
           <select className={cx(INPUT, 'mt-1 block w-48')} value={who} onChange={(e) => setWho(e.target.value)} disabled={people.length === 0}>{people.map((p) => <option key={p.id} value={p.id}>{p.label} ({p.masked})</option>)}</select></label>
-        <Button size="sm" disabled={busy || !canTest} title={whyNot || undefined} onClick={() => setConfirm(true)}><Send size={14} /> Send a test carousel</Button>
+        <Button size="sm" disabled={busy || !canTest} title={whyNot || undefined} onClick={() => setConfirm(true)}><Send size={14} /> {t.carousel ? 'Send a test carousel' : 'Send a test picture'}</Button>
         {whyNot && <p className="pb-2 text-xs text-muted">{whyNot}.</p>}
       </div>
-      {confirm && <Modal title="Send a test carousel?" onClose={() => setConfirm(false)} footer={<><Button onClick={() => setConfirm(false)}>Cancel</Button><Button variant="primary" disabled={busy} onClick={() => { setConfirm(false); onTestCarousel(t.id, who); }}>Send</Button></>}>
-        <p className="text-sm">This sends one real carousel message, with {t.carousel.cards.length} cards, to the test number you chose. It counts towards today&apos;s limit.</p>
+      {confirm && <Modal title={t.carousel ? 'Send a test carousel?' : 'Send a test picture?'} onClose={() => setConfirm(false)} footer={<><Button onClick={() => setConfirm(false)}>Cancel</Button><Button variant="primary" disabled={busy} onClick={() => { setConfirm(false); onTestCarousel(t.id, who); }}>Send</Button></>}>
+        <p className="text-sm">{t.carousel ? `This sends one real carousel message, with ${t.carousel.cards.length} cards, to the test number you chose.` : 'This sends one real message with its picture to the test number you chose.'} It counts towards today&apos;s limit.</p>
       </Modal>}
     </div>}
   </li>;

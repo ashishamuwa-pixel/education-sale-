@@ -75,6 +75,13 @@ Only after plain WhatsApp works for you (same Meta keys, Sending on, your own nu
 4. Type the template name, choose Approved, **Save link**. If you change the carousel later, the link goes out of date: create the new template at Meta and save the link again.
 5. Press **Send a test carousel** to your own number. Check the phone: the words, each card's picture and buttons, and that tapping a button shows up as a reply in the Inbox. Nothing was tested against the real WhatsApp here; tell me what arrives.
 
+## Pictures on WhatsApp messages
+Only after plain WhatsApp works for you and the owner has applied migration 1100. A picture goes out for real only through the same gate, to listed numbers.
+1. Add the picture on **Content plan > Carousel** (the picture shelf; JPEG or PNG, 5 MB or less). On the **Messages** screen open a WhatsApp message, choose **Picture**, put it on, then approve the message again (approving the message approves its picture).
+2. Check that `MEDIA_LINK_SECRET` and `PUBLIC_API_URL` are set in Render (the same two the videos use).
+3. On the **Sending** screen open "What to create at Meta" on that message. At Meta create a template with an **Image** header (add a sample picture) and the same words; wait for Approved; type the name, choose Approved, **Save link**. Changing the picture or the words later makes the link out of date: create the new template and save the link again.
+4. Press **Send a test picture** to your own number and check the phone. Nothing was tested against the real WhatsApp here; tell me what arrives.
+
 ## Settings the server reads
 
 Listed with their meaning in `.env.example`. `render.yaml` sets the ones above. Optional: `SUPABASE_JWT_SECRET` (only if the project signs tokens with the older shared secret; the first real sign-in shows which kind it is,

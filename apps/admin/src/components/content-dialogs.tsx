@@ -6,6 +6,7 @@ import { MESSAGE_LANGUAGES, MESSAGE_LANGUAGE_LABEL, MESSAGE_STATUS_LABEL, render
 import { api } from '@/lib/api';
 import { boardCards, dayLabel, type BoardSection } from '@/lib/content-board';
 import type { AiDraft, MessagesData } from '@/lib/types';
+import { PictureThumb } from './carousel-parts';
 import { FILTER_SELECT } from './filter-ui';
 import { Button, cx, Modal } from './ui';
 
@@ -30,7 +31,7 @@ export function CustomerViewModal({ sections, channel, courseName, language, onC
               : c.message && c.state === 'approved'
                 ? channel === 'email'
                   ? <div className="rounded-xl bg-card p-3 text-sm shadow-card"><p className="font-semibold">{fill(c.message.subject ?? '')}</p><p className="mt-2 whitespace-pre-wrap text-ink-2">{fill(c.message.parts[0] ?? '')}</p></div>
-                  : <div className="space-y-1">{c.message.parts.map((p, i) => <div key={i} className="max-w-[88%] whitespace-pre-wrap rounded-2xl rounded-tl-sm bg-good-soft px-3 py-2 text-sm text-ink">{fill(p)}</div>)}
+                  : <div className="space-y-1">{c.message.picture && <PictureThumb id={c.message.picture.id} alt={`Picture: ${c.message.picture.name}`} className="max-h-48 w-auto max-w-[88%] rounded-2xl rounded-tl-sm" />}{c.message.parts.map((p, i) => <div key={i} className="max-w-[88%] whitespace-pre-wrap rounded-2xl rounded-tl-sm bg-good-soft px-3 py-2 text-sm text-ink">{fill(p)}</div>)}
                     {c.message.video && <div className="max-w-[88%] rounded-2xl rounded-tl-sm bg-good-soft px-3 py-2 text-xs text-ink-2">Video: {c.message.video.name}</div>}
                     {c.message.carousel && <div className="max-w-[88%] rounded-2xl rounded-tl-sm bg-good-soft px-3 py-2 text-xs text-ink-2">Carousel: {c.message.carousel.name}, {c.message.carousel.cards} cards (swipe)</div>}</div>
                 : <p className="rounded-xl border border-dashed border-line-2 px-3 py-2 text-xs text-muted">{c.message ? `Not sent yet: this message is ${MESSAGE_STATUS_LABEL[c.message.status].toLowerCase()}, not approved.` : 'Nothing is written for this step yet.'}</p>}
