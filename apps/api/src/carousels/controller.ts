@@ -1,7 +1,8 @@
 import type { Context } from 'hono';
 import { z } from 'zod';
-import { asCaller } from '../db';
+import { asCaller, asService } from '../db';
 import { ApiError, fromDb, ok, UUID } from '../http';
+import { checkImageLink } from './token';
 
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 export const IMAGE_SPACE_BYTES = 200 * 1024 * 1024;
@@ -87,6 +88,15 @@ export const carousels = {
     const row = await asCaller(c.get('caller').claims, (tx) => tx.query<{ mime: string; bytes: Buffer }>('select mime, bytes from public.image_preview($1)', [id])).then((x) => x.rows[0] ?? null)
       .catch((e) => { throw fromDb(e, 'read the picture'); });
     if (!row) throw new ApiError(404, 'NOT_FOUND', 'Picture not found');
+    return new Response(new Uint8Array(row.bytes), { headers: { 'content-type': row.mime, 'content-length': String(row.bytes.length), 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff' } });
+  },
+
+  /** GET /media/image/:id/:exp/:sig (public): the picture WhatsApp fetches. Only a genuine, unexpired address, and only a picture an approved carousel uses; anything else is a plain 404. */
+  serveImage: async (c: Context) => {
+    const id = c.req.param('id') ?? '', exp = c.req.param('exp') ?? '', sig = c.req.param('sig') ?? '';
+    if (!checkImageLink(id, exp, sig)) throw new ApiError(404, 'NOT_FOUND', 'This link is not valid');
+    const row = await asService((tx) => tx.query<{ mime: string; bytes: Buffer }>('select mime, bytes from public.image_public_file($1)', [id])).then((x) => x.rows[0] ?? null);
+    if (!row) throw new ApiError(404, 'NOT_FOUND', 'This link is not valid');
     return new Response(new Uint8Array(row.bytes), { headers: { 'content-type': row.mime, 'content-length': String(row.bytes.length), 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff' } });
   },
 

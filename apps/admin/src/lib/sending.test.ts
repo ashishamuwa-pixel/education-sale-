@@ -50,3 +50,39 @@ describe('how a written email is shown on a lead', () => {
     expect(leadEmailStatus({ simulated: false, status: 'cancelled' }).label).toBe('Cancelled');
   });
 });
+
+import { carouselChecklist, carouselOutOfDate, metaWords, pictureShape, type TemplateCarousel } from './sending';
+
+const car = (o: Partial<TemplateCarousel> = {}): TemplateCarousel => ({ id: 'c1', name: 'Our courses', status: 'approved', version: 3, linkedVersion: 3, width: 800, height: 800,
+  cards: [{ text: 'Sample card one', buttons: ['Tell me more', 'Call me'] }, { text: 'Sample card two', buttons: ['Tell me more', 'Call me'] }], ...o });
+
+describe('the carousel template checklist', () => {
+  it('turns the CRM words into Meta variables', () => {
+    expect(metaWords('Hi {first_name}, about {course}. {first_name}!')).toBe('Hi {{1}}, about {{2}}. {{1}}!');
+    expect(metaWords('No variables')).toBe('No variables');
+  });
+  it('names the picture shape in plain words', () => {
+    expect(pictureShape(800, 800)).toBe('square (800 by 800 pixels)');
+    expect(pictureShape(1200, 628)).toMatch(/^wide/); expect(pictureShape(600, 900)).toMatch(/^tall/);
+    expect(pictureShape(null, null)).toBe('the same shape on every card');
+  });
+  it('lists what to create at Meta: words, cards, buttons and the picture shape', () => {
+    const c = carouselChecklist({ intro: 'Hello {first_name}, see {course}', carousel: car() })!;
+    expect(c.intro).toBe('Hello {{1}}, see {{2}}');
+    expect(c.steps.join(' ')).toMatch(/Marketing/); expect(c.steps.join(' ')).toMatch(/Carousel/);
+    expect(c.steps.join(' ')).toContain('2 cards'); expect(c.steps.join(' ')).toContain('square (800 by 800 pixels)');
+    expect(c.steps.join(' ')).toContain('2 quick-reply buttons on every card: "Tell me more" and "Call me"');
+    expect(c.cards).toEqual([{ n: 1, text: 'Sample card one', buttons: ['Tell me more', 'Call me'] }, { n: 2, text: 'Sample card two', buttons: ['Tell me more', 'Call me'] }]);
+  });
+  it('says so when there are no buttons or one button, and has nothing for a plain message', () => {
+    expect(carouselChecklist({ intro: 'x', carousel: car({ cards: [{ text: 'a', buttons: [] }, { text: 'b', buttons: [] }] }) })!.steps.join(' ')).toContain('No buttons on the cards.');
+    expect(carouselChecklist({ intro: 'x', carousel: car({ cards: [{ text: 'a', buttons: ['Yes'] }, { text: 'b', buttons: ['Yes'] }] }) })!.steps.join(' ')).toContain('1 quick-reply button on every card: "Yes".');
+    expect(carouselChecklist({ intro: 'x', carousel: null })).toBeNull();
+  });
+  it('is out of date only for a linked carousel message whose link is no longer valid', () => {
+    expect(carouselOutOfDate({ linkName: 'a', linkValid: false, carousel: car() })).toBe(true);
+    expect(carouselOutOfDate({ linkName: 'a', linkValid: true, carousel: car() })).toBe(false);
+    expect(carouselOutOfDate({ linkName: null, linkValid: null, carousel: car() })).toBe(false);
+    expect(carouselOutOfDate({ linkName: 'a', linkValid: false, carousel: null })).toBe(false);
+  });
+});

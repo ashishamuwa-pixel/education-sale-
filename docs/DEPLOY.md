@@ -67,6 +67,14 @@ Nothing here is needed for the app to work: a video only ever goes out for real 
 5. A Timeline step whose message carries a video is **skipped, with the reason**, whenever the video is not approved (never the message without its video). A video that was retired after the message was queued is not sent either.
 Videos are kept in your database (200 MB in all, 16 MB a file). Only a retired video that no message carries can be removed. Nothing was tested against the real WhatsApp (the sandbox cannot reach Meta).
 
+## Carousels on WhatsApp messages (step 7b part 2)
+Only after plain WhatsApp works for you (same Meta keys, Sending on, your own number on the test list) and the owner has applied migration 1000. A carousel goes out for real only through the same gate, to listed numbers.
+1. On **Content plan > Carousel**, build and approve a carousel (2 to 10 cards); put it on an approved WhatsApp message on the **Messages** screen and approve the message again. Keep the first test small: 2 cards.
+2. Check that `MEDIA_LINK_SECRET` and `PUBLIC_API_URL` are set in Render. WhatsApp fetches every card picture from a signed address of your API that lasts one hour.
+3. On the **Sending** screen, open "What to create at Meta" on that message. At Meta (WhatsApp Manager) create a **Marketing** template of type **Carousel** with exactly those words, cards, buttons and picture shape. Card words are fixed, so no variables on the cards; only the words above the cards use {{1}} (first name) and {{2}} (course). Wait until Meta says Approved.
+4. Type the template name, choose Approved, **Save link**. If you change the carousel later, the link goes out of date: create the new template at Meta and save the link again.
+5. Press **Send a test carousel** to your own number. Check the phone: the words, each card's picture and buttons, and that tapping a button shows up as a reply in the Inbox. Nothing was tested against the real WhatsApp here; tell me what arrives.
+
 ## Settings the server reads
 
 Listed with their meaning in `.env.example`. `render.yaml` sets the ones above. Optional: `SUPABASE_JWT_SECRET` (only if the project signs tokens with the older shared secret; the first real sign-in shows which kind it is,

@@ -9,6 +9,7 @@ import { getEmail } from '../email';
 import { MockEmail } from '../email/mock';
 import { getWhatsApp } from '../whatsapp';
 import { MockWhatsApp } from '../whatsapp/mock';
+import { loadOutgoingCarousel } from '../carousels/send';
 
 /**
  * The admin's controls for real WhatsApp sending. Every rule lives in the database (admin only, audited, numbers never shown in full or written to an audit line).
@@ -106,6 +107,30 @@ export const sending = {
       throw new ApiError(502, 'SEND_FAILED', e instanceof Error ? e.message.slice(0, 200) : 'Could not send the test message');
     }
   },
+  /**
+   * "Send a test carousel": one carousel message, through its linked and Meta-approved template, to a listed test number. Only an admin, only while sending is on, only for a
+   * message whose template is linked for the CURRENT carousel, counted against the daily cap. In mock mode nothing is sent and the screen says so.
+   */
+  testCarousel: async (c: Context) => {
+    const id = Id.safeParse(c.req.param('id'));
+    if (!id.success) throw new ApiError(404, 'NOT_FOUND', 'Message not found');
+    const b = Test.safeParse(await c.req.json().catch(() => ({})));
+    if (!b.success) throw new ApiError(422, 'INVALID', b.error.issues[0]!.message, 'recipientId');
+    const role = await asCaller(c.get('caller').claims, (tx) => tx.query<{ r: string | null }>('select private.my_role() as r')).then((x) => x.rows[0]?.r ?? null).catch((e) => { throw fromDb(e, 'send the test carousel'); });
+    if (role !== 'admin') throw new ApiError(403, 'FORBIDDEN', 'Only an admin can send a test carousel');
+    const provider = getWhatsApp();
+    if (provider instanceof MockWhatsApp) return ok(c, { sent: false, simulated: true, message: 'The server is in mock mode, so nothing was sent. Set WHATSAPP_MODE=live in Render to send for real.' });
+    const t = await asCaller(c.get('caller').claims, (tx) => tx.query<{ t: { phone: string; template: string; lang: string; carousel: string; version: number } }>('select public.sending_test_carousel_target($1, $2) as t', [id.data, b.data.recipientId]))
+      .then((x) => x.rows[0]!.t).catch((e) => { throw fromDb(e, 'send the test carousel'); });
+    try {
+      const carousel = await loadOutgoingCarousel(t.carousel, t.version);
+      const out = await provider.sendText({ idempotencyKey: randomUUID(), leadId: randomUUID(), to: t.phone, body: 'Test carousel', allowed: true, template: { name: t.template, lang: t.lang, params: ['Test', 'your course'] }, carousel });
+      return ok(c, { sent: !out.simulated, simulated: out.simulated, message: out.simulated ? 'Simulated: nothing was sent.' : 'Sent. It should arrive on that phone in a few seconds.' });
+    } catch (e) {
+      throw new ApiError(502, 'SEND_FAILED', e instanceof Error ? e.message.slice(0, 200) : 'Could not send the test carousel');
+    }
+  },
+
   // ── Email: the same rules, with its own switch, cap and test addresses ──
   setEmailEnabled: async (c: Context) => {
     const b = Switch.safeParse(await c.req.json().catch(() => ({})));

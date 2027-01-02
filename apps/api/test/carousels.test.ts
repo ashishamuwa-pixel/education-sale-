@@ -223,13 +223,14 @@ describe('Timeline WhatsApp steps with a carousel', () => {
     await reset();
   });
 
-  it('never really sends a message that carries a carousel yet, even to a listed number with a linked Meta template', async () => {
+  it('does not really send a carousel with a Meta template that was not linked for that carousel, even to a listed number (real carousel sending is in carousel-sending.test.ts)', async () => {
     await reset(); const label = await firstStep(); const id = await make(A(), 'Real carousel'); await approve(id); const t = await waMessage(label);
     await admin.query(`update public.message_templates set carousel_id = $2 where id = $1`, [t, id]);
     await admin.query(`insert into public.whatsapp_template_links (template_id, business_id, provider_name, provider_status, template_version) select id, business_id, 'welcome_carousel_en', 'approved', version from public.message_templates where id = $1`, [t]);
     const mine = await lead(); expect((await call(A(), 'POST', '/sending/recipients', { value: mine.phone, label: 'Owner' })).status).toBeLessThan(300);
     await setBiz(`sending_enabled_at = now()`); await run(mine);
-    expect(await doneStep(mine.id)).toMatchObject({ status: 'done', simulated: true, note: 'Simulated: a WhatsApp message with the carousel "Real carousel" (2 cards) would go out now' });
+    expect(await doneStep(mine.id)).toMatchObject({ status: 'done', simulated: true,
+      note: 'Simulated: a WhatsApp message with the carousel "Real carousel" (2 cards) would go out now (not real: no current approved Meta template is linked for this carousel)' });
     expect((await q<any>(`select count(*)::int as c from public.messages where lead_id = $1`, [mine.id]))[0].c).toBe(0);
     // Without the carousel, the same setup really queues the message (so the gate above is the carousel rule, not a broken setup).
     await admin.query(`update public.message_templates set carousel_id = null where id = $1`, [t]);

@@ -1,8 +1,9 @@
 import { asService } from '../db';
+import { loadOutgoingCarousel } from '../carousels/send';
 import { videoLink } from '../videos/token';
 import type { WhatsAppProvider } from './types';
 
-interface ClaimedMessage { message_id: string; attempts: number; lead_id: string; phone: string; body: string; allowed: boolean; template_name: string | null; template_lang: string | null; template_params: unknown; template_video: string | null }
+interface ClaimedMessage { message_id: string; attempts: number; lead_id: string; phone: string; body: string; allowed: boolean; template_name: string | null; template_lang: string | null; template_params: unknown; template_carousel: string | null; template_carousel_version: number | null; template_video: string | null }
 
 /** Never put a phone number, token or response body in a stored error: keep it short and generic. */
 const safeError = (e: unknown) => (e instanceof Error ? e.message : 'unknown error').replace(/\+?\d[\d\s-]{8,}\d/g, '[number]').replace(/Bearer\s+\S+/gi, 'Bearer [hidden]').slice(0, 200);
@@ -24,8 +25,13 @@ export async function dispatchMessages(provider: WhatsAppProvider, limit = 20): 
         if (!link) throw new Error('Video messages are not set up: MEDIA_LINK_SECRET and PUBLIC_API_URL are missing');
         video = { link };
       }
+      // A message that carries a carousel: still approved, still the version the Meta template was linked for, and the picture addresses need their two settings.
+      // Otherwise it is not sent (it is retried with growing waits and says why), never sent without its cards.
+      const carousel = r.template_carousel && r.allowed ? await loadOutgoingCarousel(r.template_carousel, r.template_carousel_version) : undefined;
+      if (carousel && video) throw new Error('A message carries a video or a carousel, not both');
       const out = await provider.sendText({ idempotencyKey: r.message_id, leadId: r.lead_id, to: r.phone, body: r.body,
         ...(video ? { video } : {}),
+        ...(carousel ? { carousel } : {}),
         ...(r.allowed ? { allowed: true } : {}),   // absent means "not cleared": only the database can clear a message
         ...(r.template_name && r.template_lang ? { template: { name: r.template_name, lang: r.template_lang, params } } : {}) });
       await asService((tx) => tx.query('select public.complete_message($1, $2, $3)', [r.message_id, out.providerRef, out.simulated]));

@@ -3,7 +3,43 @@ export interface TestRecipient { id: string; channel: 'whatsapp' | 'email'; mask
 export interface TemplateLinkRow {
   id: string; name: string; stage: 'new_lead' | 'interested' | 'counselling_booked' | 'admitted'; language: 'en' | 'hi' | 'mr'; course: string | null; version: number;
   linkName: string | null; linkStatus: 'pending' | 'approved' | 'rejected' | null; linkValid: boolean | null;
+  /** The message's own words (what goes before the cards), and, for a message that carries a carousel, what the Meta template has to match. */
+  intro: string | null; carousel: TemplateCarousel | null;
 }
+export interface TemplateCarousel {
+  id: string; name: string; status: 'draft' | 'in_review' | 'approved' | 'retired'; version: number; linkedVersion: number | null;
+  cards: { text: string; buttons: string[] }[]; width: number | null; height: number | null;
+}
+
+/** Meta's variables: {{1}} is the lead's first name, {{2}} the course. The CRM's own {first_name} and {course} become those two. */
+export const metaWords = (text: string): string => text.replace(/\{first_name\}/g, '{{1}}').replace(/\{course\}/g, '{{2}}');
+
+/** The picture shape in plain words, from its size: square, wide or tall. */
+export function pictureShape(w: number | null, h: number | null): string {
+  if (!w || !h) return 'the same shape on every card';
+  const r = w / h; const shape = r > 1.05 ? 'wide' : r < 0.95 ? 'tall' : 'square';
+  return `${shape} (${w} by ${h} pixels)`;
+}
+
+/** Everything the person needs to create the matching carousel template at Meta, by hand, from one approved carousel message. */
+export function carouselChecklist(t: Pick<TemplateLinkRow, 'intro' | 'carousel'>): { steps: string[]; intro: string; cards: { n: number; text: string; buttons: string[] }[] } | null {
+  const c = t.carousel; if (!c) return null;
+  const buttons = c.cards[0]?.buttons ?? [];
+  return {
+    intro: metaWords(t.intro ?? ''),
+    steps: [
+      'At Meta (WhatsApp Manager), make a new message template. Category: Marketing. Type: Carousel.',
+      `Words above the cards: the text shown below. {{1}} is the lead's first name and {{2}} is the course.`,
+      `${c.cards.length} cards, each with one picture header (${pictureShape(c.width, c.height)}) and the card words shown below. Card words are fixed: no variables on the cards.`,
+      buttons.length === 0 ? 'No buttons on the cards.' : `${buttons.length} quick-reply button${buttons.length === 1 ? '' : 's'} on every card: ${buttons.map((b) => `"${b}"`).join(' and ')}.`,
+      'Submit it. When Meta says Approved, type the template name and choose Approved on this row, then save the link.',
+    ],
+    cards: c.cards.map((x, i) => ({ n: i + 1, text: x.text, buttons: x.buttons })),
+  };
+}
+
+/** A carousel message's link is out of date when the carousel changed after the template was linked (or it is not approved now). */
+export const carouselOutOfDate = (t: Pick<TemplateLinkRow, 'linkName' | 'linkValid' | 'carousel'>): boolean => t.carousel !== null && t.linkName !== null && t.linkValid === false;
 export interface SendingData {
   /** WhatsApp: the switch, the daily cap and what went out today. */
   enabled: boolean; enabledAt: string | null; dailyCap: number; sentToday: number;

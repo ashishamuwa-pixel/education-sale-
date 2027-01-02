@@ -4,23 +4,47 @@ import { Mail, MessageCircle, Plus, Power, Send, Trash2 } from 'lucide-react';
 import { FLOW_STAGE_LABEL } from '@crm/shared/flow';
 import { MESSAGE_LANGUAGE_LABEL } from '@crm/shared/messages';
 import { api } from '@/lib/api';
-import { emailSendingState, sendingState, type SendingData, type TemplateLinkRow } from '@/lib/sending';
+import { carouselChecklist, carouselOutOfDate, emailSendingState, sendingState, type SendingData, type TemplateLinkRow } from '@/lib/sending';
 import { Button, Card, cx, ErrorState, Modal, Skeleton } from './ui';
 
 const INPUT = 'h-9 rounded-lg border border-line-2/70 bg-card px-2.5 text-sm text-ink shadow-sm focus:border-brand';
 type Ask = { kind: 'on' } | { kind: 'off' } | { kind: 'email-on' } | { kind: 'email-off' } | { kind: 'remove'; id: string; label: string; channel: 'whatsapp' | 'email' } | null;
 
-function LinkRow({ t, onSave, busy }: { t: TemplateLinkRow; onSave: (id: string, name: string, status: string) => void; busy: boolean }) {
+function LinkRow({ t, onSave, busy, serverLive, sendingOn, people, onTestCarousel }: { t: TemplateLinkRow; onSave: (id: string, name: string, status: string) => void; busy: boolean;
+  serverLive: boolean; sendingOn: boolean; people: { id: string; label: string; masked: string }[]; onTestCarousel: (templateId: string, recipientId: string) => void }) {
+  const [who, setWho] = useState(people[0]?.id ?? ''); const [confirm, setConfirm] = useState(false);
+  useEffect(() => { if (!people.some((p) => p.id === who)) setWho(people[0]?.id ?? ''); }, [people, who]);
   const [name, setName] = useState(t.linkName ?? ''); const [status, setStatus] = useState<string>(t.linkStatus ?? 'pending');
   useEffect(() => { setName(t.linkName ?? ''); setStatus(t.linkStatus ?? 'pending'); }, [t.linkName, t.linkStatus, t.version]);
   const stale = t.linkName !== null && t.linkValid === false;
+  const list = carouselChecklist(t); const outOfDate = carouselOutOfDate(t);
+  const canTest = !!t.carousel && t.linkName !== null && t.linkValid === true && t.linkStatus === 'approved' && sendingOn && serverLive && who !== '';
+  const whyNot = !t.carousel ? '' : !sendingOn ? 'Switch sending on first' : !serverLive ? 'The server is in mock mode, so nothing real can be sent' : t.linkName === null || t.linkValid !== true || t.linkStatus !== 'approved' ? 'Link the approved Meta template for this carousel first' : who === '' ? 'Add a test number first' : '';
   return <li className="grid gap-2 border-t border-line py-3 first:border-t-0 md:grid-cols-[1fr_16rem_9rem_auto] md:items-center">
     <div><p className="text-sm font-medium">{t.name}</p><p className="text-xs text-muted">{FLOW_STAGE_LABEL[t.stage]} · {MESSAGE_LANGUAGE_LABEL[t.language]} · {t.course ?? 'All courses'}</p>
-      {stale && <p className="mt-1 text-xs text-hot">This message was changed after it was linked. Check the words at Meta, then save the link again.</p>}
+      {outOfDate ? <p className="mt-1 text-xs text-hot">The carousel changed after it was linked. Create the matching template at Meta, then save the link again.</p>
+        : stale && <p className="mt-1 text-xs text-hot">This message was changed after it was linked. Check the words at Meta, then save the link again.</p>}
       {t.linkName && !stale && t.linkStatus === 'approved' && <p className="mt-1 text-xs text-good">In use by the Timeline</p>}</div>
     <label className="text-xs text-muted">Template name at Meta<input className={cx(INPUT, 'mt-1 w-full font-mono')} value={name} onChange={(e) => setName(e.target.value)} placeholder="for example thank_you_en" maxLength={100} spellCheck={false} /></label>
     <label className="text-xs text-muted">Meta says<select className={cx(INPUT, 'mt-1 w-full')} value={status} onChange={(e) => setStatus(e.target.value)}><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select></label>
     <Button size="sm" disabled={busy} onClick={() => onSave(t.id, name.trim(), status)}>{name.trim() === '' && t.linkName ? 'Remove link' : 'Save link'}</Button>
+    {list && t.carousel && <div className="rounded-xl bg-sunken p-4 text-sm md:col-span-4">
+      <p className="font-medium">Carousel: {t.carousel.name} · {t.carousel.cards.length} cards {t.carousel.status !== 'approved' && <span className="ml-1 rounded-full bg-hot-soft px-2 py-0.5 text-xs text-hot">Not approved: approve it on the Messages screen before linking</span>}</p>
+      <details className="mt-2"><summary className="cursor-pointer text-xs font-medium text-brand">What to create at Meta</summary>
+        <ol className="mt-2 list-decimal space-y-1 pl-5 text-muted">{list.steps.map((s) => <li key={s}>{s}</li>)}</ol>
+        <p className="mt-3 text-xs text-muted">Words above the cards</p><p className="mt-0.5 whitespace-pre-wrap break-words rounded-lg bg-card px-3 py-2 text-ink">{list.intro}</p>
+        <ul className="mt-3 space-y-2">{list.cards.map((c) => <li key={c.n} className="rounded-lg bg-card px-3 py-2"><p className="text-xs text-muted">Card {c.n}</p><p className="break-words text-ink">{c.text}</p>{c.buttons.length > 0 && <p className="mt-1 text-xs text-muted">Buttons: {c.buttons.join(', ')}</p>}</li>)}</ul>
+      </details>
+      <div className="mt-3 flex flex-wrap items-end gap-3">
+        <label className="text-xs text-muted">Send a test carousel to
+          <select className={cx(INPUT, 'mt-1 block w-48')} value={who} onChange={(e) => setWho(e.target.value)} disabled={people.length === 0}>{people.map((p) => <option key={p.id} value={p.id}>{p.label} ({p.masked})</option>)}</select></label>
+        <Button size="sm" disabled={busy || !canTest} title={whyNot || undefined} onClick={() => setConfirm(true)}><Send size={14} /> Send a test carousel</Button>
+        {whyNot && <p className="pb-2 text-xs text-muted">{whyNot}.</p>}
+      </div>
+      {confirm && <Modal title="Send a test carousel?" onClose={() => setConfirm(false)} footer={<><Button onClick={() => setConfirm(false)}>Cancel</Button><Button variant="primary" disabled={busy} onClick={() => { setConfirm(false); onTestCarousel(t.id, who); }}>Send</Button></>}>
+        <p className="text-sm">This sends one real carousel message, with {t.carousel.cards.length} cards, to the test number you chose. It counts towards today&apos;s limit.</p>
+      </Modal>}
+    </div>}
   </li>;
 }
 
@@ -97,7 +121,7 @@ export function SendingScreen() {
       <h2 className="text-base font-semibold">WhatsApp templates</h2>
       <p className="mt-1 text-sm text-muted">WhatsApp lets a business start a chat only with a template Meta has approved. For each approved message on the Messages screen, create a template at Meta with the same words and link it here. The first variable ({'{{1}}'}) is the lead&apos;s first name and the second ({'{{2}}'}) is the course. Until a message is linked and approved by Meta, its Timeline step stays simulated.</p>
       {data.templates.length === 0 ? <p className="mt-3 rounded-xl bg-sunken px-4 py-3 text-sm text-muted">No approved WhatsApp messages yet. Write and approve them on the Messages screen first.</p>
-        : <ul className="mt-3">{data.templates.map((t) => <LinkRow key={t.id} t={t} busy={busy} onSave={(id, name, status) => void act(() => api(`/sending/templates/${id}`, { method: 'PUT', body: { name, status } }), () => 'Saved.')} />)}</ul>}
+        : <ul className="mt-3">{data.templates.map((t) => <LinkRow key={t.id} t={t} busy={busy} serverLive={data.server.mode === 'live'} sendingOn={data.enabled} people={phones} onTestCarousel={(id, recipientId) => void act(() => api(`/sending/templates/${id}/test`, { method: 'POST', body: { recipientId } }).then((x: any) => { load(); return x; }), (x) => x.message)} onSave={(id, name, status) => void act(() => api(`/sending/templates/${id}`, { method: 'PUT', body: { name, status } }), () => 'Saved.')} />)}</ul>}
     </Card>
 
     <h2 className="pt-4 text-lg font-semibold">Email</h2>

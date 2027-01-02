@@ -306,6 +306,15 @@ describe('what Meta tells us', () => {
     expect((await q<any>(`select opted_out_at, stage from public.leads where id = $1`, [l.id]))[0]).toMatchObject({ stage: 'lost' });
     expect((await q<any>(`select opted_out_at from public.leads where id = $1`, [l.id]))[0].opted_out_at).not.toBeNull();
   });
+  it('reads a tap on a carousel button as the button\'s own words, a normal reply from that lead', async () => {
+    const l = await lead(); await admin.query(`update public.leads set stage = 'ai_calling' where id = $1`, [l.id]);
+    const tap = incoming(`91${l.phone}`, 'x'); const m = tap.entry[0]!.changes[0]!.value.messages![0] as any; m.text = undefined; m.type = 'button'; m.button = { payload: 'c1b0', text: 'Tell me more' };
+    expect((await hook(tap)).body.data).toMatchObject({ received: 1, unmatched: 0, ignored: 0 });
+    expect((await q<any>(`select body, sender, simulated from public.messages where lead_id = $1 and direction = 'in'`, [l.id]))[0]).toMatchObject({ body: 'Tell me more', sender: 'lead', simulated: false });
+    expect((await q<any>(`select stage from public.leads where id = $1`, [l.id]))[0].stage).toBe('qualified');   // "Tell me more" is one of the Yes words, so the tap is treated like typing it
+    const payloadOnly = incoming(`91${l.phone}`, 'x'); const p = payloadOnly.entry[0]!.changes[0]!.value.messages![0] as any; p.text = undefined; p.button = { payload: 'c0b0' };
+    expect((await hook(payloadOnly)).body.data).toMatchObject({ received: 0, ignored: 1 });   // the payload code alone is never shown as a lead's words
+  });
   it('ignores what it cannot match or read, and a call for another number id', async () => {
     expect((await hook(incoming('919000000001', 'Hello'))).body.data).toMatchObject({ unmatched: 1, received: 0 });
     const img = incoming('919000000001', 'x'); (img.entry[0]!.changes[0]!.value.messages![0] as any).text = undefined; (img.entry[0]!.changes[0]!.value.messages![0] as any).type = 'image';
