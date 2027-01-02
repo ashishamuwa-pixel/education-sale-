@@ -80,6 +80,14 @@ Pictures in emails need `MEDIA_LINK_SECRET` and `PUBLIC_API_URL` on the server (
 
 Campaigns (part 1) need nothing to be set up: they are simulated only. Migration 1400 (campaigns) is already applied live.
 
+Campaigns (part 2, real sending to your own test contacts) needs migration 1500, applied only when you say "Apply it live". Your first real test, once Meta WhatsApp and Resend work for plain messages and emails:
+1. Put your own number (and address) on the test list in Outreach > Sending.
+2. For WhatsApp, link the message to its Meta-approved template in Sending. Email needs no link.
+3. Switch sending on for that channel, and set `WHATSAPP_MODE` / `EMAIL_MODE` to `live` in Render.
+4. Make a small campaign from an uploaded list with your own number or address. The review says how many leads are on your test list.
+5. An admin presses Start. Check your phone or inbox; the campaign page shows the "To test contacts" tile.
+Nothing here was tested against real Meta or Resend, and every other lead in the campaign stays simulated.
+
 RCS (part 1) needs nothing to be set up: it is simulated only, and migration 1200 is already applied live. Real RCS sending is not built and needs a provider first.
 
 Only after plain WhatsApp works for you and the owner has applied migration 1100. A picture goes out for real only through the same gate, to listed numbers.

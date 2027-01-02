@@ -56,3 +56,27 @@ describe('words for a campaign', () => {
     expect(statusLine(item({ status: 'done', finishedAt: '2027-01-02T05:00:00Z' }))).toMatch(/^Finished /);
   });
 });
+
+describe('what would really go out', () => {
+  const r = (o: Partial<import('./campaigns').RealOutlook> = {}) => ({ supported: true, testListLeads: 3, switchOn: true, linkOk: true, serverLive: true, ...o });
+  it('says RCS is always simulated and nothing without a test list contact is real', async () => {
+    const { realNote } = await import('./campaigns');
+    expect(realNote(r({ supported: false }), 10, 'rcs').headline).toMatch(/always simulated/);
+    expect(realNote(r({ testListLeads: 0 }), 10, 'whatsapp').headline).toMatch(/None of these leads is on your test list/);
+    expect(realNote(null, 10, 'whatsapp')).toEqual({ headline: '', cautions: [] });
+  });
+  it('says what would really be sent, and each reason it would not', async () => {
+    const { realNote } = await import('./campaigns');
+    expect(realNote(r(), 10, 'whatsapp')).toEqual({ headline: '3 of 10 leads would really be sent, to your own test contacts. The others are only written down as simulated.', cautions: [] });
+    const n = realNote(r({ switchOn: false, serverLive: false, linkOk: false }), 1, 'email');
+    expect(n.headline).toBe('3 of 1 lead are on your test list. The others are only written down as simulated.'); expect(n.cautions).toHaveLength(3);
+    expect(n.cautions[0]).toMatch(/Email sending is switched off/); expect(n.cautions[1]).toMatch(/not in live mode for email/);
+    expect(realNote(r({ linkOk: false }), 10, 'whatsapp').cautions).toEqual(['This message has no current Meta-approved template linked in Sending, so it will be simulated.']);
+  });
+  it('tells what became of the real messages in one line', async () => {
+    const { realLine } = await import('./campaigns');
+    expect(realLine({ queued: 0, sent: 0, delivered: 0, failed: 0, simulated: 0 })).toBe('None yet');
+    expect(realLine({ queued: 2, sent: 1, delivered: 3, failed: 1, simulated: 1 })).toBe('2 waiting to go · 1 sent · 3 delivered · 1 not sent · 1 ended simulated');
+    expect(realLine(undefined)).toBe('');
+  });
+});

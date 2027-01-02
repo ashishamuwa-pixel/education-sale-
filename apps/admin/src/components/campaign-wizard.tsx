@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { FLOW_STAGE_LABEL } from '@crm/shared/flow';
 import { api } from '@/lib/api';
 import {
-  AUDIENCE_LANGUAGES, AUDIENCE_SOURCES, AUDIENCE_STAGES, CAMPAIGN_CHANNELS, MAX_AUDIENCE, audienceFilters, audienceProblem, channelLabel, describeAudience, parseAudienceList, startingAudience,
+  realNote, AUDIENCE_LANGUAGES, AUDIENCE_SOURCES, AUDIENCE_STAGES, CAMPAIGN_CHANNELS, MAX_AUDIENCE, audienceFilters, audienceProblem, channelLabel, describeAudience, parseAudienceList, startingAudience,
   type AudienceForm, type AudiencePreview, type CampaignChannel,
 } from '@/lib/campaigns';
 import { languageLabel } from '@/lib/format';
@@ -92,6 +92,7 @@ export function NewCampaignDialog({ onClose }: { onClose: () => void }) {
 
   const counts = pv && <div aria-live="polite" className="rounded-xl border border-line bg-sunken/60 p-3 text-sm">
     <p className="text-ink"><b className="text-base tabular-nums">{pv.willSend.toLocaleString('en-IN')}</b> {pv.willSend === 1 ? 'lead' : 'leads'} would be messaged{pv.total !== pv.willSend && <span className="text-muted"> (of {pv.total.toLocaleString('en-IN')} found)</span>}.</p>
+    {pv.real && (() => { const n = realNote(pv.real, pv.willSend, channel); return n.headline ? <div className="mt-2 rounded-lg border border-line bg-card px-3 py-2 text-xs text-ink-2"><p><b>Real or simulated:</b> {n.headline}</p>{n.cautions.map((c) => <p key={c} className="mt-1 text-warm">{c}</p>)}</div> : null; })()}
     {pv.upload && <p className="mt-1 text-xs text-muted">{pv.upload.entries.toLocaleString('en-IN')} entries in your list; {pv.upload.unmatched.toLocaleString('en-IN')} matched no lead you have (a list never adds leads).</p>}
     {pv.leftOut.length > 0 && <div className="mt-2"><p className="text-xs font-medium text-muted">Left out</p>
       <ul className="mt-1 space-y-0.5 text-xs text-muted">{pv.leftOut.map((l) => <li key={l.reason} className="flex justify-between gap-3"><span>{l.reason}</span><span className="tabular-nums text-ink">{l.count.toLocaleString('en-IN')}</span></li>)}</ul></div>}
@@ -156,7 +157,7 @@ export function NewCampaignDialog({ onClose }: { onClose: () => void }) {
           <div><dt className="text-xs text-muted">Audience</dt><dd className="text-ink">{kind === 'upload' ? describeAudience('upload', { entries: pv?.upload?.entries ?? 0, unmatched: pv?.upload?.unmatched ?? 0 }) : describeAudience('filters', audienceFilters(aud), courseName)}</dd></div>
         </dl>
         {counts}
-        <p className="rounded-lg bg-sunken px-3 py-2.5 text-xs text-ink-2"><b>Saving does not start it.</b> An admin starts the campaign from its page and chooses the pace. Nothing is really sent: each message is only written down on the lead&apos;s timeline as simulated. Just before each one, the lead is checked again, so someone who opts out or is taken over by a person in the meantime is dropped.</p>
+        <p className="rounded-lg bg-sunken px-3 py-2.5 text-xs text-ink-2"><b>Saving does not start it.</b> An admin starts the campaign from its page and chooses the pace. A message goes out for real only to a lead on your test list, and only when an admin has switched sending on; every other lead is only written down on their timeline as simulated. Just before each one, the lead is checked again, so someone who opts out or is taken over by a person in the meantime is dropped.</p>
         {saveError && <p role="alert" className="text-sm text-hot">{saveError}</p>}
       </div>}
     </>}

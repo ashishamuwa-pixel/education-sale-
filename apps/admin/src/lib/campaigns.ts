@@ -3,7 +3,7 @@ import { LANGUAGES, SOURCES } from '@crm/shared/domain';
 import { parseCsv } from './csv';
 import { fmtDateTime } from './format';
 
-/** Campaigns (simulated): the words and rules the screens share. Nothing here sends anything. */
+/** Campaigns: the words and rules the screens share. Nothing here sends anything; the server does, and only to the owner's test list. */
 export type CampaignChannel = 'whatsapp' | 'email' | 'rcs';
 export const CAMPAIGN_CHANNELS: { id: CampaignChannel; label: string }[] = [
   { id: 'whatsapp', label: FLOW_CHANNEL_LABEL.whatsapp }, { id: 'email', label: FLOW_CHANNEL_LABEL.email }, { id: 'rcs', label: FLOW_CHANNEL_LABEL.rcs },
@@ -16,7 +16,7 @@ export const STATUS_STYLE: Record<CampaignStatus, string> = {
   draft: 'bg-sunken text-muted', scheduled: 'bg-cool-soft text-cool', running: 'bg-brand-soft text-brand', paused: 'bg-warm-soft text-warm', done: 'bg-good-soft text-good', cancelled: 'bg-sunken text-faint',
 };
 export const STATUS_HINT: Record<CampaignStatus, string> = {
-  draft: 'Saved, not started. An admin starts it.', scheduled: 'Started, waiting for its start time.', running: 'Writing down its messages at its pace, inside the calling hours.',
+  draft: 'Saved, not started. An admin starts it.', scheduled: 'Started, waiting for its start time.', running: 'Working through its leads at its pace, inside the calling hours.',
   paused: 'Stopped for now. Nothing goes until it is resumed.', done: 'Every lead has been handled.', cancelled: 'Stopped for good. The leads that were waiting were not messaged.',
 };
 
@@ -92,14 +92,16 @@ export interface CampaignItem {
   startAt: string | null; startedAt: string | null; finishedAt: string | null; createdAt: string; lastSentAt: string | null;
   audienceKind: 'filters' | 'upload'; audience: Record<string, unknown>; isSample: boolean;
   message: { id: string; name: string | null; status: string | null; language: string | null; changed: boolean };
-  counts: { waiting: number; done: number; leftOut: number; cancelled: number; total: number };
+  counts: { waiting: number; done: number; real?: number; leftOut: number; cancelled: number; total: number };
 }
 export interface CampaignList { items: CampaignItem[]; canCreate: boolean; canStart: boolean; scope: 'own' | 'all'; limits: { audience: number; pacePerHour: { min: number; max: number; default: number } } }
-export interface CampaignDetail extends CampaignItem { courseNames?: Record<string, string>; reasons: { status: 'left_out' | 'cancelled'; note: string; count: number }[]; canStart: boolean; canManage: boolean }
-export interface CampaignLead { leadId: string; name: string; phone: string; phoneMasked: boolean; status: 'waiting' | 'done' | 'left_out' | 'cancelled'; note: string | null; doneAt: string | null }
+export interface RealOutlook { supported: boolean; testListLeads: number; switchOn: boolean; linkOk: boolean; serverLive: boolean }
+export interface RealResults { queued: number; sent: number; delivered: number; failed: number; simulated: number }
+export interface CampaignDetail extends CampaignItem { courseNames?: Record<string, string>; realResults?: RealResults; realOutlook?: RealOutlook | null; reasons: { status: 'left_out' | 'cancelled'; note: string; count: number }[]; canStart: boolean; canManage: boolean }
+export interface CampaignLead { leadId: string; name: string; phone: string; phoneMasked: boolean; status: 'waiting' | 'done' | 'left_out' | 'cancelled'; real?: boolean; note: string | null; doneAt: string | null }
 export interface AudiencePreview {
   total: number; willSend: number; leftOut: { reason: string; count: number }[]; upload: { entries: number; unmatched: number } | null;
-  message: { id: string; name: string; language: string; version: number; courseId: string | null };
+  message: { id: string; name: string; language: string; version: number; courseId: string | null }; real?: RealOutlook;
 }
 
 /** The share of a campaign that is finished (simulated, left out or dropped), as a whole percent of the leads it holds. */
@@ -113,4 +115,27 @@ export function statusLine(c: CampaignItem): string {
   if (c.status === 'done' && c.finishedAt) return `Finished ${fmtDateTime(c.finishedAt)}`;
   if (c.status === 'cancelled' && c.finishedAt) return `Cancelled ${fmtDateTime(c.finishedAt)}`;
   return STATUS_HINT[c.status];
+}
+
+/**
+ * What would really go out, in words. A message is real only for a lead on the owner's test list, with sending switched on, the server in live mode and (WhatsApp) a
+ * current Meta-approved template for the message. Everything else is written down as simulated. Counts only.
+ */
+export function realNote(r: RealOutlook | null | undefined, leads: number, channel: string): { headline: string; cautions: string[] } {
+  if (!r) return { headline: '', cautions: [] };
+  if (!r.supported || channel === 'rcs') return { headline: 'RCS messages are always simulated: nothing is really sent.', cautions: [] };
+  if (r.testListLeads === 0) return { headline: `None of these leads is on your test list, so every message will only be written down as simulated.`, cautions: [] };
+  const cautions: string[] = [];
+  if (!r.switchOn) cautions.push(`${channel === 'email' ? 'Email' : 'WhatsApp'} sending is switched off in Sending, so they will be simulated until an admin switches it on.`);
+  if (!r.serverLive) cautions.push(`The server is not in live mode for ${channel === 'email' ? 'email' : 'WhatsApp'}, so nothing can really go out yet.`);
+  if (!r.linkOk) cautions.push('This message has no current Meta-approved template linked in Sending, so it will be simulated.');
+  const ready = cautions.length === 0;
+  return { headline: `${r.testListLeads.toLocaleString('en-IN')} of ${leads.toLocaleString('en-IN')} ${leads === 1 ? 'lead' : 'leads'} ${ready ? 'would really be sent, to your own test contacts' : 'are on your test list'}. The others are only written down as simulated.`, cautions };
+}
+
+/** The one line under the real tile: what became of the messages that were really queued. */
+export function realLine(x: RealResults | undefined): string {
+  if (!x) return '';
+  const parts = [x.queued && `${x.queued} waiting to go`, x.sent && `${x.sent} sent`, x.delivered && `${x.delivered} delivered`, x.failed && `${x.failed} not sent`, x.simulated && `${x.simulated} ended simulated`].filter(Boolean);
+  return parts.length ? parts.join(' · ') : 'None yet';
 }

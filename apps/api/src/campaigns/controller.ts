@@ -1,11 +1,14 @@
 import type { Context } from 'hono';
 import { z } from 'zod';
 import { asCaller, asService } from '../db';
+import { env } from '../env';
 import { ApiError, UUID, fromDb, ok } from '../http';
 
 /**
- * Campaigns, part 1 (simulated only). Reads run under the caller's own rights (a counsellor's counts cover their own leads); every change goes through an audited
- * security-definer function that checks the role again (manager or admin create, pause and cancel; only an admin starts and resumes). Nothing here sends anything.
+ * Campaigns. A campaign message is real only for a lead on the owner's test list, through the same two gates as the Timeline (decided in the database and again by
+ * the worker); every other lead stays simulated. Reads run under the caller's own rights (a counsellor's counts cover their own leads); every change goes through an audited
+ * security-definer function that checks the role again (manager or admin create, pause and cancel; only an admin starts and resumes). This file sends nothing itself:
+ * the worker sends what the database queued.
  */
 const uid = (c: Context) => { const id = c.req.param('id') ?? ''; if (!UUID.test(id)) throw new ApiError(404, 'NOT_FOUND', 'Campaign not found'); return id; };
 
@@ -29,16 +32,33 @@ const parse = <T extends z.ZodTypeAny>(schema: T, body: unknown): z.infer<T> => 
 };
 
 const num = (v: unknown) => Number(v ?? 0);
+
+/** Is the server itself set to really send on this channel? (RCS never is.) The database gate and the admin's switch still decide for each lead. */
+const serverLive = (channel: string) => (channel === 'whatsapp' ? env().WHATSAPP_MODE === 'live' : channel === 'email' ? env().EMAIL_MODE === 'live' : false);
+
+/** What became of the campaign's real messages, in five plain groups. A row the gate turned back into a simulation counts as simulated. */
+export function realOutcome(rows: { status: string; delivery: string | null; simulated: boolean; n: string | number }[]) {
+  const out = { queued: 0, sent: 0, delivered: 0, failed: 0, simulated: 0 };
+  for (const r of rows) {
+    const n = num(r.n);
+    if (r.status === 'failed' || r.status === 'cancelled' || ['failed', 'bounced', 'complained'].includes(r.delivery ?? '')) out.failed += n;
+    else if (r.simulated) out.simulated += n;
+    else if (r.delivery === 'delivered' || r.delivery === 'read') out.delivered += n;
+    else if (r.status === 'sent') out.sent += n;
+    else out.queued += n;
+  }
+  return out;
+}
 interface CampaignHead {
   id: string; name: string; channel: string; status: string; paused_reason: string | null; pace_per_hour: number; start_at: Date | null; started_at: Date | null; finished_at: Date | null;
   created_at: Date; audience_kind: string; audience: Record<string, unknown>; template_id: string; template_version: number; is_sample: boolean;
   msg_name: string | null; msg_status: string | null; msg_version: number | null; msg_language: string | null;
-  waiting: string; done: string; left_out: string; cancelled: string; last_done_at: Date | null;
+  waiting: string; done: string; left_out: string; cancelled: string; real_n: string; last_done_at: Date | null;
 }
 const HEAD = `select c.id, c.name, c.channel, c.status, c.paused_reason, c.pace_per_hour, c.start_at, c.started_at, c.finished_at, c.created_at, c.audience_kind, c.audience,
        c.template_id, c.template_version, c.is_sample, m.name as msg_name, m.status as msg_status, m.version as msg_version, m.language as msg_language,
        count(r.*) filter (where r.status = 'waiting') as waiting, count(r.*) filter (where r.status = 'done') as done,
-       count(r.*) filter (where r.status = 'left_out') as left_out, count(r.*) filter (where r.status = 'cancelled') as cancelled, max(r.done_at) as last_done_at
+       count(r.*) filter (where r.status = 'left_out') as left_out, count(r.*) filter (where r.status = 'cancelled') as cancelled, count(r.*) filter (where r.real) as real_n, max(r.done_at) as last_done_at
   from public.campaigns c join public.message_templates m on m.id = c.template_id left join public.campaign_recipients r on r.campaign_id = c.id`;
 const GROUP = ' group by c.id, m.id';
 
@@ -53,7 +73,7 @@ function shape(h: CampaignHead) {
     startAt: iso(h.start_at), startedAt: iso(h.started_at), finishedAt: iso(h.finished_at), createdAt: iso(h.created_at), lastSentAt: iso(h.last_done_at),
     audienceKind: h.audience_kind, audience: h.audience, isSample: h.is_sample,
     message: { id: h.template_id, name: h.msg_name, status: h.msg_status, language: h.msg_language, changed: h.msg_version !== null && h.msg_version !== h.template_version },
-    counts: { waiting: num(h.waiting), done: num(h.done), leftOut: num(h.left_out), cancelled: num(h.cancelled), total: num(h.waiting) + num(h.done) + num(h.left_out) + num(h.cancelled) },
+    counts: { waiting: num(h.waiting), done: num(h.done), real: num(h.real_n), leftOut: num(h.left_out), cancelled: num(h.cancelled), total: num(h.waiting) + num(h.done) + num(h.left_out) + num(h.cancelled) },
   };
 }
 
@@ -79,16 +99,30 @@ export const campaigns = {
       why: (await tx.query<{ status: string; note: string | null; n: string }>(
         `select status, note, count(*) as n from public.campaign_recipients where campaign_id = $1 and status in ('left_out', 'cancelled', 'done') group by status, note order by count(*) desc, note`, [id])).rows,
       role: (await tx.query<{ r: string | null }>('select private.my_role() as r')).rows[0]?.r ?? null,
+      outcome: (await tx.query<{ status: string; delivery: string | null; simulated: boolean; n: string }>(
+        `select m.status, m.delivery, m.simulated, count(*) as n from public.campaign_recipients r join public.messages m on m.direction = 'out' and m.meta ->> 'campaign_recipient_id' = r.id::text
+          where r.campaign_id = $1 and r.real group by 1, 2, 3
+         union all
+         select e.status, e.delivery, e.simulated, count(*) from public.campaign_recipients r join public.lead_emails e on e.campaign_recipient_id = r.id
+          where r.campaign_id = $1 and r.real group by 1, 2, 3`, [id])).rows,
       courses: (await tx.query<{ id: string; name: string }>(
         `select co.id, co.name from public.courses co join public.campaigns ca on ca.id = $1 where co.id::text in (select jsonb_array_elements_text(case when jsonb_typeof(ca.audience -> 'courses') = 'array' then ca.audience -> 'courses' else '[]'::jsonb end))`, [id])).rows,
     })).catch((e) => { throw fromDb(e, 'read the campaign'); });
     if (!r.head) throw new ApiError(404, 'NOT_FOUND', 'Campaign not found');
+    const canManage = r.role === 'admin' || r.role === 'manager';
+    // For a manager or an admin: how many of the leads still waiting are on the test list (a count only), so the Start dialog can say what would really go.
+    const outlook = canManage && ['draft', 'running', 'paused'].includes(r.head.status)
+      ? (await asCaller(c.get('caller').claims, (tx) => tx.query<{ r: Record<string, unknown> }>('select public.campaign_real_outlook($1::uuid) as r', [id])).catch((e) => { throw fromDb(e, 'read the campaign'); })).rows[0]?.r ?? null
+      : null;
     return ok(c, {
       ...shape(r.head),
+      /** Real messages and emails only: what became of them. Counts only. */
+      realResults: realOutcome(r.outcome),
+      realOutlook: outlook ? { ...outlook, serverLive: serverLive(r.head.channel) } : null,
       /** The names of the courses the audience was filtered by, for the words on the page. */
       courseNames: Object.fromEntries(r.courses.map((x) => [x.id, x.name])),
       reasons: r.why.filter((w) => w.status !== 'done' && w.note).map((w) => ({ status: w.status as 'left_out' | 'cancelled', note: w.note!, count: num(w.n) })),
-      canStart: r.role === 'admin', canManage: r.role === 'admin' || r.role === 'manager',
+      canStart: r.role === 'admin', canManage,
     });
   },
 
@@ -100,8 +134,8 @@ export const campaigns = {
     const page = Math.max(0, Math.min(1000, Number.parseInt(c.req.query('page') ?? '0', 10) || 0));
     const r = await asCaller(c.get('caller').claims, async (tx) => ({
       exists: (await tx.query('select 1 from public.campaigns where id = $1', [id])).rowCount,
-      rows: (await tx.query<{ lead_id: string; status: string; note: string | null; done_at: Date | null; customer_name: string; phone: string; phone_masked: boolean }>(
-        `select r.lead_id, r.status, r.note, r.done_at, ll.customer_name, ll.phone, ll.phone_masked
+      rows: (await tx.query<{ lead_id: string; status: string; real: boolean; note: string | null; done_at: Date | null; customer_name: string; phone: string; phone_masked: boolean }>(
+        `select r.lead_id, r.status, r.real, r.note, r.done_at, ll.customer_name, ll.phone, ll.phone_masked
            from public.campaign_recipients r join public.lead_list ll on ll.id = r.lead_id
           where r.campaign_id = $1 ${status ? 'and r.status = $2' : 'and $2::text is null'} order by r.id limit 51 offset $3`, [id, status || null, page * 50])).rows,
     })).catch((e) => { throw fromDb(e, 'read the campaign leads'); });
@@ -110,7 +144,7 @@ export const campaigns = {
       page, hasMore: r.rows.length > 50,
       items: r.rows.slice(0, 50).map((x) => ({
         leadId: x.lead_id, name: x.customer_name, phone: x.phone, phoneMasked: x.phone_masked,
-        status: x.status, note: x.note, doneAt: x.done_at ? new Date(x.done_at).toISOString() : null,
+        status: x.status, real: x.real, note: x.note, doneAt: x.done_at ? new Date(x.done_at).toISOString() : null,
       })),
     });
   },
@@ -121,7 +155,8 @@ export const campaigns = {
     const r = await asCaller(c.get('caller').claims, (tx) => tx.query<{ r: unknown }>(
       'select public.campaign_preview($1, $2::uuid, $3, $4::jsonb, $5::jsonb) as r',
       [b.channel, b.templateId, b.kind, JSON.stringify(b.filters ?? {}), JSON.stringify(b.values ?? [])])).catch((e) => { throw fromDb(e, 'preview the campaign'); });
-    return ok(c, r.rows[0]!.r);
+    const out = r.rows[0]!.r as { real?: Record<string, unknown> };
+    return ok(c, { ...out, real: { ...(out.real ?? {}), serverLive: serverLive(b.channel) } });
   },
 
   create: async (c: Context) => {
@@ -151,7 +186,7 @@ async function act(c: Context, fn: 'pause_campaign' | 'resume_campaign' | 'cance
   return ok(c, r.rows[0]!.r);
 }
 
-/** The worker's pass: write down the campaign messages that are due (simulated). Counts only. */
+/** The worker's pass: queue the campaign messages that are due (real only for the test list, through the gates; every other one is written down as simulated). Counts only. */
 export async function runCampaigns(limit = 100) {
   const r = await asService((tx) => tx.query<{ r: Record<string, number> | null }>('select public.campaign_tick($1) as r', [limit]));
   return r.rows[0]?.r ?? null;

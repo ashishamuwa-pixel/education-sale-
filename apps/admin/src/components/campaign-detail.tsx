@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { ArrowLeft, Info } from 'lucide-react';
 import { api } from '@/lib/api';
 import {
-  LEAD_STATUS_LABEL, LEAD_STATUS_STYLE, PACE, STATUS_HINT, channelLabel, describeAudience, percentHandled, type CampaignDetail, type CampaignLead,
+  LEAD_STATUS_LABEL, LEAD_STATUS_STYLE, PACE, realLine, realNote, STATUS_HINT, channelLabel, describeAudience, percentHandled, type CampaignDetail, type CampaignLead,
 } from '@/lib/campaigns';
 import { fmtDateTime, istToIso, languageLabel } from '@/lib/format';
 import { CountsBar, StatusPill } from './campaigns-hub';
@@ -13,7 +13,7 @@ import { useMe } from './shell';
 
 const BOX = 'h-10 w-full rounded-lg border border-line-2/70 bg-card px-3 text-sm text-ink shadow-sm';
 const LABEL = 'mb-1 block text-xs font-medium text-muted';
-const FILTERS: { id: string; label: string }[] = [{ id: '', label: 'All' }, { id: 'waiting', label: 'Waiting' }, { id: 'done', label: 'Simulated' }, { id: 'left_out', label: 'Left out' }, { id: 'cancelled', label: 'Dropped' }];
+const FILTERS: { id: string; label: string }[] = [{ id: '', label: 'All' }, { id: 'waiting', label: 'Waiting' }, { id: 'done', label: 'Done' }, { id: 'left_out', label: 'Left out' }, { id: 'cancelled', label: 'Dropped' }];
 type Ask = 'start' | 'resume' | 'cancel' | null;
 
 /** One campaign: what it holds, where it is, the reasons behind the numbers and its leads. Counts and reasons only; a phone number is masked unless the lead is yours. */
@@ -54,7 +54,8 @@ export function CampaignDetailScreen({ id }: { id: string }) {
 
   const canManage = c.canManage; const open = c.status === 'draft' || c.status === 'running' || c.status === 'scheduled' || c.status === 'paused';
   const tiles = [
-    { label: 'Simulated', value: c.counts.done, hint: 'Messages written down as simulated. Nothing was really sent.' },
+    { label: 'Simulated', value: Math.max(0, c.counts.done - (c.counts.real ?? 0)), hint: 'Messages written down as simulated. Nothing was really sent.' },
+    ...((c.counts.real ?? 0) > 0 ? [{ label: 'To test contacts', value: c.counts.real ?? 0, hint: realLine(c.realResults) }] : []),
     { label: 'Waiting', value: c.counts.waiting, hint: 'Still to be written down, at the campaign’s pace and inside the calling hours' },
     { label: 'Left out', value: c.counts.leftOut, hint: 'Not in the audience when it was saved, each with a reason' },
     { label: 'Dropped', value: c.counts.cancelled, hint: 'Checked again just before its turn and stopped: opted out, taken over, moved on or the campaign was cancelled' },
@@ -65,7 +66,7 @@ export function CampaignDetailScreen({ id }: { id: string }) {
     <BackLink />
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h1 className="page-title min-w-0 break-words">{c.name}</h1><StatusPill status={c.status} />
-        <span className="rounded-full bg-sunken px-2.5 py-0.5 text-xs font-medium text-muted">{channelLabel(c.channel)}</span><SimulatedBadge />{c.isSample && <SampleBadge />}</div>
+        <span className="rounded-full bg-sunken px-2.5 py-0.5 text-xs font-medium text-muted">{channelLabel(c.channel)}</span>{(c.counts.real ?? 0) > 0 ? <span className="inline-flex whitespace-nowrap rounded-md border border-brand/40 bg-brand-soft px-1.5 py-0.5 text-[11px] font-medium text-brand">Real to test contacts</span> : <SimulatedBadge />}{c.isSample && <SampleBadge />}</div>
         <p className="mt-1 text-sm text-muted">{STATUS_HINT[c.status]}{c.status === 'scheduled' && c.startAt && ` It starts ${fmtDateTime(c.startAt)}.`}</p></div>
       <div className="flex flex-wrap gap-2">
         {c.status === 'draft' && c.canStart && <Button variant="primary" onClick={() => { setActionError(null); setAsk('start'); }}>Start campaign</Button>}
@@ -89,10 +90,10 @@ export function CampaignDetailScreen({ id }: { id: string }) {
       <div><dt className="text-xs text-muted">Dates</dt><dd className="text-ink">Saved {fmtDateTime(c.createdAt)}{c.startedAt && ` · started ${fmtDateTime(c.startedAt)}`}{c.finishedAt && ` · ${c.status === 'cancelled' ? 'cancelled' : 'finished'} ${fmtDateTime(c.finishedAt)}`}</dd></div>
     </dl></Card>
 
-    <section aria-label="Counts" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <section aria-label="Counts" className={cx('grid grid-cols-2 gap-3', tiles.length > 4 ? 'lg:grid-cols-5' : 'lg:grid-cols-4')}>
       {tiles.map((t) => <Card key={t.label} className="p-4" title={t.hint}><p className="text-xs font-medium text-muted">{t.label}</p><p className="mt-1 text-2xl font-semibold tracking-tight tabular-nums">{t.value.toLocaleString('en-IN')}</p></Card>)}
     </section>
-    <div><CountsBar counts={c.counts} /><p className="mt-1.5 text-xs text-muted">{percentHandled(c.counts)}% handled · {c.counts.total.toLocaleString('en-IN')} leads in this campaign. Nothing was really sent: each simulated message is only a note on the lead&apos;s timeline.</p></div>
+    <div><CountsBar counts={c.counts} /><p className="mt-1.5 text-xs text-muted">{percentHandled(c.counts)}% handled · {c.counts.total.toLocaleString('en-IN')} leads in this campaign. {(c.counts.real ?? 0) > 0 ? `Only ${(c.counts.real ?? 0).toLocaleString('en-IN')} went to your own test contacts (${realLine(c.realResults)}); every other message is only a note on the lead’s timeline.` : 'Nothing was really sent: each simulated message is only a note on the lead’s timeline.'}</p></div>
 
     {c.reasons.length > 0 && <Card className="p-4"><h2 className="text-sm font-semibold">Why some leads were not messaged</h2>
       <ul className="mt-2 divide-y divide-line text-sm">{c.reasons.map((r) => <li key={r.status + r.note} className="flex items-start justify-between gap-4 py-2">
@@ -109,7 +110,7 @@ export function CampaignDetailScreen({ id }: { id: string }) {
         : leads.length === 0 ? <p className="px-4 py-10 text-center text-sm text-muted">No leads to show here.</p>
         : <ul aria-label="Leads in this campaign" className="divide-y divide-line">{leads.map((l) => <li key={l.leadId} className="grid grid-cols-1 gap-1 px-4 py-3 text-sm sm:grid-cols-[minmax(0,1.2fr)_12rem_minmax(0,2fr)] sm:items-center sm:gap-4">
           <div className="min-w-0"><Link href={`/leads/${l.leadId}`} className="truncate font-medium text-ink hover:underline">{l.name}</Link></div>
-          <div className="flex items-center gap-2"><span className={cx('inline-flex whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium', LEAD_STATUS_STYLE[l.status])}>{LEAD_STATUS_LABEL[l.status]}</span>
+          <div className="flex items-center gap-2"><span className={cx('inline-flex whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium', LEAD_STATUS_STYLE[l.status])}>{l.status === 'done' && l.real ? 'To test contact' : LEAD_STATUS_LABEL[l.status]}</span>
             <span className="text-xs tabular-nums text-muted" title={l.phoneMasked ? 'Masked: you are not this lead’s owner' : undefined}>{l.phone}</span></div>
           <p className="min-w-0 text-xs text-muted">{l.note ?? (l.status === 'waiting' ? 'Waiting for its turn' : '')}{l.doneAt && ` · ${fmtDateTime(l.doneAt)}`}</p>
         </li>)}</ul>}
@@ -118,12 +119,20 @@ export function CampaignDetailScreen({ id }: { id: string }) {
 
     {ask === 'start' && <StartDialog c={c} busy={busy} error={actionError} onClose={() => setAsk(null)} onStart={(pace, startAt) => void act('start', { pace, startAt })} />}
     {ask === 'resume' && <Modal title="Resume this campaign?" onClose={() => setAsk(null)} footer={<><Button onClick={() => setAsk(null)} disabled={busy}>Not now</Button><Button variant="primary" disabled={busy} onClick={() => void act('resume')}>Resume</Button></>}>
-      <p>The message is approved again, so the campaign goes on using its <b>newly approved wording</b> for the {c.counts.waiting.toLocaleString('en-IN')} leads still waiting. Nothing is really sent.</p>
+      <p>The message is approved again, so the campaign goes on using its <b>newly approved wording</b> for the {c.counts.waiting.toLocaleString('en-IN')} leads still waiting.</p><RealBox c={c} />
       {actionError && <p role="alert" className="mt-3 text-hot">{actionError}</p>}</Modal>}
     {ask === 'cancel' && <Modal title="Cancel this campaign?" onClose={() => setAsk(null)} footer={<><Button onClick={() => setAsk(null)} disabled={busy}>Keep it</Button><Button variant="danger" disabled={busy} onClick={() => void act('cancel')}>Cancel campaign</Button></>}>
       <p>The {c.counts.waiting.toLocaleString('en-IN')} leads still waiting will not be messaged, and this cannot be undone. What was already written down stays.</p>
       {actionError && <p role="alert" className="mt-3 text-hot">{actionError}</p>}</Modal>}
   </div>;
+}
+
+/** What would really go out if this campaign ran now (counts only), and why not when something is missing. */
+function RealBox({ c }: { c: CampaignDetail }) {
+  const n = realNote(c.realOutlook, c.counts.waiting, c.channel);
+  if (!n.headline) return null;
+  return <div className="mt-3 rounded-lg border border-line bg-sunken/60 px-3 py-2.5 text-xs text-ink-2"><p><b>Real or simulated:</b> {n.headline}</p>{n.cautions.map((x) => <p key={x} className="mt-1 text-warm">{x}</p>)}
+    <p className="mt-1 text-faint">A real message also needs a free spot under the daily limit; a lead that is over it is written down as simulated instead.</p></div>;
 }
 
 function BackLink() {
@@ -141,7 +150,8 @@ function StartDialog({ c, busy, error, onClose, onStart }: { c: CampaignDetail; 
   const hours = paceOk && c.counts.waiting > 0 ? Math.ceil(c.counts.waiting / n) : 0;
   return <Modal title="Start this campaign?" onClose={onClose} footer={<><Button onClick={onClose} disabled={busy}>Not yet</Button>
     <Button variant="primary" disabled={busy || !paceOk || !laterOk} onClick={() => onStart(n, iso)}>Start campaign</Button></>}>
-    <p>It will write down a simulated {channelLabel(c.channel)} message for up to <b>{c.counts.waiting.toLocaleString('en-IN')}</b> {c.counts.waiting === 1 ? 'lead' : 'leads'}, only inside the calling hours. Just before each one, the lead is checked again and dropped if they opted out, a person took over or they moved on. <b>Nothing is really sent.</b></p>
+    <p>It will go through up to <b>{c.counts.waiting.toLocaleString('en-IN')}</b> {c.counts.waiting === 1 ? 'lead' : 'leads'} with this {channelLabel(c.channel)} message, only inside the calling hours. Just before each one, the lead is checked again and dropped if they opted out, a person took over or they moved on.</p>
+    <RealBox c={c} />
     <div className="mt-4 grid grid-cols-1 gap-3">
       <div><label htmlFor="cs-pace" className={LABEL}>How many an hour ({PACE.min} to {PACE.max.toLocaleString('en-IN')})</label>
         <input id="cs-pace" inputMode="numeric" className={BOX} value={pace} onChange={(e) => setPace(e.target.value)} aria-invalid={!paceOk} />
