@@ -132,6 +132,7 @@ export function createApp() {
   app.post('/api/v1/sending/email/test', rateLimit(() => 6, (c) => 'se|' + c.get('caller').userId), sending.emailTest);
   app.use('/api/v1/flow/*', authenticate);
   app.get('/api/v1/flow/timeline', flow.get);
+  app.get('/api/v1/flow/campaign-plan', flow.campaignPlan);
   app.put('/api/v1/flow/timeline', flow.save);
   app.put('/api/v1/flow/enabled', flow.setEnabled);
   app.use('/api/v1/templates', authenticate);

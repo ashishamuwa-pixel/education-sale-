@@ -27,7 +27,7 @@ export const NAV: { group: NavGroup; href: string; label: string; icon: LucideIc
   { group: 'Insights', href: '/reports', label: 'Reports', icon: BarChart3, built: true, blurb: 'What was done and what came of it. Shows work done, never a ranking of people.' },
   { group: 'Outreach', href: '/content', label: 'Content plan', icon: LayoutList, built: true, blurb: 'The words, videos and pictures of every message, by channel: written, reviewed and approved here. Nothing is sent from this screen.',
     children: CONTENT_CHANNELS.map((c) => ({ href: `/content/${c.key}`, label: c.label })) },
-  { group: 'Outreach', href: '/campaigns', label: 'Campaign plan', icon: CalendarRange, built: false, blurb: 'What goes out to which leads and when, with progress for each step of the Timeline.' },
+  { group: 'Outreach', href: '/campaigns', label: 'Campaign plan', icon: CalendarRange, built: true, blurb: 'How the Timeline is going: for each step, how many leads are waiting, done, skipped or held, and why. Read only.' },
   { group: 'Outreach', href: '/timeline', label: 'Timeline', icon: Workflow, built: true, blurb: 'Which message or call goes on which day, for each stage a lead is in. Simulated: nothing real is sent yet.' },
   { group: 'Outreach', href: '/tara', label: 'Tara', icon: Sparkles, built: true, blurb: 'Ask about your leads. Tara sees totals and first names only, and changes something only after you tap Approve.' },
   { group: 'Outreach', href: '/sending', label: 'Sending', icon: Send, built: true, roles: ['admin'], blurb: 'Real WhatsApp messages to your own test numbers only. Everyone else stays simulated.' },

@@ -30,6 +30,18 @@ export interface LeadTodo { id: string; kind: 'call' | 'whatsapp' | 'other'; bod
 export interface MergedLead { id: string; name: string; courseName: string | null; stage: StageId; isSample: boolean; mergedAt: string; mergedByName: string | null }
 export interface MergedInto { intoId: string; intoName: string; mergedAt: string; mergedByName: string | null }
 export interface MergeCandidate { id: string; name: string; courseName: string | null; stage: StageId; ownerName: string | null; phone: string; isSample: boolean; samePhone: boolean; createdAt: string }
+/** One Timeline step and how its leads are getting on (GET /flow/campaign-plan). Counts and the server's own reason text only. */
+export interface CampaignRow {
+  stage: FlowStage; day: number; channel: FlowChannel; label: string; onTimeline: boolean;
+  leads: number; waiting: number; held: number; done: number; skipped: number; cancelled: number; doneSimulated: number; doneReal: number;
+  nextDueAt: string | null;
+  reasons: { status: 'held' | 'skipped' | 'cancelled'; note: string; count: number }[];
+}
+export interface CampaignData {
+  enabled: boolean; enabledAt: string | null; scope: 'all' | 'own'; leadsOnPlan: number; leadsActive: number;
+  totals: { waiting: number; held: number; done: number; skipped: number; cancelled: number; doneReal: number; doneSimulated: number };
+  steps: CampaignRow[];
+}
 export interface FlowLeadStep { id: string; planNo: number; stage: FlowStage; day: number; channel: FlowChannel; label: string; dueAt: string; status: FlowStepStatus; note: string | null; doneAt: string | null; simulated: boolean }
 /** An email the Timeline wrote down for a lead. Simulated: nothing was sent. */
 export interface LeadEmail { id: string; subject: string; body: string; language: 'en' | 'hi' | 'mr'; simulated: boolean; status?: 'simulated' | 'queued' | 'sending' | 'sent' | 'failed' | 'cancelled'; delivery?: 'sent' | 'delivered' | 'bounced' | 'complained' | 'failed' | null; sentAt?: string | null; at: string }

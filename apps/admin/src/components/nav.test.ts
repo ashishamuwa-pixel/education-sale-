@@ -14,7 +14,7 @@ describe('the sidebar', () => {
     expect(outreach.map((n) => n.label)).toEqual(['Content plan', 'Campaign plan', 'Timeline', 'Tara', 'Sending']);
     expect(NAV.some((n) => (n.group as string) === 'Sales automation')).toBe(false);
     expect(outreach.find((n) => n.label === 'Timeline')).toMatchObject({ href: '/timeline', built: true });
-    expect(outreach.find((n) => n.label === 'Campaign plan')).toMatchObject({ href: '/campaigns', built: false });
+    expect(outreach.find((n) => n.label === 'Campaign plan')).toMatchObject({ href: '/campaigns', built: true });
     expect(new Set(NAV.map((n) => n.href)).size).toBe(NAV.length);
   });
 
