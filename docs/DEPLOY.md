@@ -80,7 +80,7 @@ Pictures in emails need `MEDIA_LINK_SECRET` and `PUBLIC_API_URL` on the server (
 
 Campaigns (part 1) need nothing to be set up: they are simulated only. Migration 1400 (campaigns) is already applied live.
 
-Campaigns (part 2, real sending to your own test contacts) needs migration 1500, applied only when you say "Apply it live". Your first real test, once Meta WhatsApp and Resend work for plain messages and emails:
+Campaigns (part 2, real sending to your own test contacts): migration 1500 is already applied live. Your first real test, once Meta WhatsApp and Resend work for plain messages and emails:
 1. Put your own number (and address) on the test list in Outreach > Sending.
 2. For WhatsApp, link the message to its Meta-approved template in Sending. Email needs no link.
 3. Switch sending on for that channel, and set `WHATSAPP_MODE` / `EMAIL_MODE` to `live` in Render.
