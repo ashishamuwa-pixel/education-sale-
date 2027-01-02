@@ -6,7 +6,7 @@ import { STAGES } from '@crm/shared/stages';
 import { api } from '@/lib/api';
 import type { LeadList } from '@/lib/types';
 import type { Theme } from '@/lib/theme';
-import { NAV } from './nav';
+import { VISIBLE_NAV } from './nav';
 import { QUICK_ACTIONS, type QuickAction } from './quick-actions';
 import { useMe } from './shell';
 import { Avatar, Kbd, cx } from './ui';
@@ -53,7 +53,7 @@ export function SearchPalette({ onClose, onAction, theme, onToggleTheme, onSignO
       ...(has('theme') || has(theme === 'dark' ? 'light' : 'dark') ? [{ key: 'theme', label: theme === 'dark' ? 'Switch to the light theme' : 'Switch to the dark theme', icon: theme === 'dark' ? Sun : Moon, run: () => { closeRef.current(); onToggleTheme(); } }] : []),
       ...(has('sign out') ? [{ key: 'signout', label: 'Sign out', icon: LogOut, run: () => { closeRef.current(); onSignOut(); } }] : []),
     ];
-    const pages: Item[] = NAV.filter((n) => !n.roles || n.roles.includes(me.role)).filter((n) => has(n.label)).slice(0, t ? 6 : 20)
+    const pages: Item[] = VISIBLE_NAV.filter((n) => !n.roles || n.roles.includes(me.role)).filter((n) => has(n.label)).slice(0, t ? 6 : 20)
       .map((n) => ({ key: n.href, label: n.label, hint: n.group, icon: n.icon, run: () => go(n.href) }));
     const found: Item[] = t ? [
       ...(leads ?? []).map((l) => ({ key: 'lead-' + l.id, label: l.name, hint: [STAGES.find((s) => s.id === l.stage)?.label, l.course].filter(Boolean).join(' · '), lead: l.name, run: () => go(`/leads/${l.id}`) })),

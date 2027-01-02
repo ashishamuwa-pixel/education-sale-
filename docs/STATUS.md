@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2 January 2027 (step 7a: videos on WhatsApp messages; carousels, step 7b, still to do).
+Last updated: 2 January 2027 (step 7a: videos on WhatsApp messages; the Sales automation screens are now HIDDEN at the owner's request, nothing deleted; carousels, step 7b, on hold).
 
 ## Deployed (first deployment)
 - **Database:** all 22 migrations in `supabase/migrations` are applied, in order, to the Supabase project (eu-west-1, Postgres 17). It holds no leads yet; the only data is the first admin and the business (see "First admin" below).
@@ -445,6 +445,10 @@ Look and feel only: **no backend, database, sign-in or permission change, and ev
 **Command search** (Ctrl K / Cmd K, `search-palette.tsx`): quick actions, a theme switch and Sign out, jump to any screen (role-aware), and live lead results from the same search the Leads screen uses (a counsellor finds only their own and unowned leads). Commands whose name matches come first, so "book" then Enter opens Book a session.
 Checked: typecheck, 16 admin test files (124 tests, 9 new for the helpers), a production build, and a browser pass over all 17 screens in both themes, desktop and phone, as admin and as counsellor, with made-up data (palette, quick actions, bell, account menu, keyboard use, a lead added through the quick menu, counsellor permissions).
 Known: the API test `flow.test.ts` "plans a new lead's steps from now, in the calling hours…" depends on the clock: it fails outside 9 AM to 8 PM India time (the Day 0 step correctly waits for the window), also on the commit before this change. Not changed here. Charts are restyled in phase 2.
+
+## Sales automation is hidden (owner's request, 2 January 2027)
+The owner asked to take out what was built in Sales automation because a change is coming (not yet described). **Nothing was deleted**: the Timeline, Messages, Videos, Tara and Sending screens, the lead page's Flow tab, the server code and the database tables are all still there and keep their tests. Only the way in is closed: `SALES_AUTOMATION_SHOWN = false` in `apps/admin/src/components/nav.ts` removes the five entries from the menu and the search box, hides the Flow tab on a lead, and makes the five addresses show "not found". Setting it to `true` brings them all back. Nothing real was ever switched on (the Timeline, Sending and Email sending were all off), so nothing runs in the background that a person can now no longer turn off; the worker still simulates nothing unless the Timeline switch was turned on earlier, which it was not. Step 7b (carousels) is on hold until the owner describes the change.
+Checked: admin typecheck and 157 tests (1 new), and a browser pass as admin on desktop and phone (no Sales automation in the menu, search shows no page for "Timeline", the lead shows no Flow tab, /timeline shows not found, no errors).
 
 ## Built and tested (education sales automation, step 7a: videos on WhatsApp messages)
 A new **Videos** screen (Sales automation, managers and admins add and review; everyone signed in can watch). A manager or an admin adds an MP4 (name, a course label), it goes draft, in review, approved, retired like a message; someone else must approve what a manager added, an admin may approve their own; renaming sends it back to draft. The video is kept privately in the database (migration `20270101000800_videos.sql`, **applied live and checked: no videos yet, nobody can read the file table directly**), 16 MB a file (WhatsApp's own limit), 200 MB a business, MP4 only (the file is checked, not just its name). On the **Messages** screen a WhatsApp message gets a "Video" picker (putting one on, or taking it off, sends the message back to draft) and a video badge in the list.

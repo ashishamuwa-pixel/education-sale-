@@ -15,7 +15,7 @@ import { NotificationCentre } from './notification-centre';
 import { Popover } from './popover';
 import { QuickActionMenu, type QuickAction } from './quick-actions';
 import { ChangePasswordDialog } from './change-password-dialog';
-import { NAV } from './nav';
+import { NAV, VISIBLE_NAV } from './nav';
 import { SearchPalette } from './search-palette';
 import { applyTheme, readTheme, type Theme } from '@/lib/theme';
 
@@ -34,7 +34,7 @@ const isActive = (path: string, href: string) => (href === '/' ? path === '/' : 
 function Sidebar({ onNavigate, rail }: { onNavigate?: () => void; rail?: boolean }) {
   const path = usePathname();
   const me = useMe();
-  const items = NAV.filter((n) => (!n.roles || n.roles.includes(me.role)));
+  const items = VISIBLE_NAV.filter((n) => (!n.roles || n.roles.includes(me.role)));
   return <nav aria-label="Main" className="flex h-full flex-col">
     <div className={cx('flex h-14 shrink-0 items-center gap-2.5 border-b border-line', rail ? 'justify-center px-0' : 'px-4')}>
       <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-grad-a text-white shadow-sm"><GraduationCap size={18} /></span>

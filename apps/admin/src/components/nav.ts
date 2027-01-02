@@ -1,5 +1,9 @@
 import { BarChart3, CalendarCheck, CalendarClock, GraduationCap, House, Inbox, Kanban, PhoneCall, Plug, MessageSquareText, Sparkles, Send, Video, UserCog, Users, Workflow, Zap, type LucideIcon } from 'lucide-react';
 
+/** The owner asked (2 Jan 2027) for the Sales automation screens to be hidden until a change is decided. Nothing was deleted: the screens, the server code and the database are all still there.
+ *  Set this to true to bring the menu entries, the screens and the lead's Flow tab back. */
+export const SALES_AUTOMATION_SHOWN = false;
+
 export type NavGroup = 'Admissions' | 'Conversations' | 'Academics' | 'Insights' | 'Sales automation' | 'Set-up';
 
 /** The sidebar. Entries are listed in group order; the sidebar draws a heading wherever the group changes. `built` is false for screens that come in later steps: they open a clear "not built yet" page. */
@@ -22,3 +26,6 @@ export const NAV: { group: NavGroup; href: string; label: string; icon: LucideIc
   { group: 'Set-up', href: '/lead-sources', label: 'Lead sources', icon: Plug, built: true, blurb: 'Where leads come from, with each source\'s address and secret.' },
   { group: 'Set-up', href: '/team', label: 'Team', icon: UserCog, built: true, blurb: 'The people who can sign in, and what each may do.', roles: ['admin', 'manager'] },
 ];
+
+/** What the menu, the search box and the phone tabs offer: everything, except Sales automation while it is hidden. */
+export const VISIBLE_NAV = NAV.filter((n) => SALES_AUTOMATION_SHOWN || n.group !== 'Sales automation');

@@ -18,6 +18,7 @@ import { BOOKED_VIA, SessionActions, StateChip, stateOf, useCanAct } from './ses
 import { AssignModal, DeleteLeadModal, EditLeadModal, MergeModal } from './lead-dialogs';
 import { TodosCard } from './todo-parts';
 import { LeadFlow } from './flow-parts';
+import { SALES_AUTOMATION_SHOWN } from './nav';
 import { Transcript } from './transcript';
 import { Avatar, Button, Card, cx, EmptyState, ErrorNote, ErrorState, Modal, SampleBadge, SimulatedBadge, Skeleton, StageChip, TempChip } from './ui';
 
@@ -136,7 +137,7 @@ export function LeadProfileScreen({ id }: { id: string }) {
       </div>
       <Card className="min-w-0 lg:col-span-2">
         <div role="tablist" aria-label="Activity" className="flex gap-1 overflow-x-auto border-b border-line px-3 pt-2">
-          {([['timeline', 'Timeline', timeline.length], ['notes', 'Notes', notes.length], ['calls', 'AI calls', calls.length], ['whatsapp', 'WhatsApp', messages.length], ['flow', 'Flow', flow.steps.length]] as const).map(([k, label, n]) =>
+          {([['timeline', 'Timeline', timeline.length], ['notes', 'Notes', notes.length], ['calls', 'AI calls', calls.length], ['whatsapp', 'WhatsApp', messages.length], ...(SALES_AUTOMATION_SHOWN ? [['flow', 'Flow', flow.steps.length] as const] : [])] as const).map(([k, label, n]) =>
             <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
               className={cx('flex items-center gap-2 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium transition', tab === k ? 'border-brand text-brand' : 'border-transparent text-muted hover:text-ink')}>
               {label}<span className={cx('rounded-full px-2 py-0.5 text-xs', tab === k ? 'bg-brand-soft text-brand' : 'bg-sunken text-muted')}>{n}</span></button>)}

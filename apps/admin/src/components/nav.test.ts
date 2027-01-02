@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NAV } from './nav';
+import { NAV, SALES_AUTOMATION_SHOWN, VISIBLE_NAV } from './nav';
 
 describe('the sidebar', () => {
   it('shows Team only to admins and managers, and every other entry to everyone', () => {
@@ -17,5 +17,12 @@ describe('the sidebar', () => {
     const tara = NAV.find((n) => n.href === '/tara')!;
     expect(tara).toMatchObject({ group: 'Sales automation', label: 'Tara', built: true }); expect(tara.roles).toBeUndefined();
     expect(new Set(NAV.map((n) => n.href)).size).toBe(NAV.length);
+  });
+
+  it('keeps the Sales automation screens out of the menu while they are hidden, and keeps everything else', () => {
+    expect(SALES_AUTOMATION_SHOWN).toBe(false);
+    expect(VISIBLE_NAV.some((n) => n.group === 'Sales automation')).toBe(false);
+    expect(VISIBLE_NAV.map((n) => n.href)).toEqual(expect.arrayContaining(['/', '/pipeline', '/leads', '/follow-ups', '/ai-calls', '/inbox', '/counselling', '/courses', '/reports', '/automations', '/lead-sources', '/team']));
+    expect(NAV.filter((n) => n.group === 'Sales automation').length).toBe(5);   // still defined, only hidden
   });
 });
