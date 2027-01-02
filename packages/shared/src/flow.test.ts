@@ -52,5 +52,5 @@ describe('reading a timeline', () => {
     expect(flowStageOf('counselling_booked')).toBe('counselling_booked'); expect(flowStageOf('admitted')).toBe('admitted');
     expect(flowStageOf('lost')).toBeNull(); expect(flowStageOf('nurture')).toBeNull(); expect(flowStageOf('nonsense')).toBeNull();
   });
-  it('describes a step in a sentence', () => { expect(describeStep(s())).toBe('New lead, Day 1: WhatsApp "Follow-up"'); });
+  it('describes a step in a sentence', () => { expect(describeStep(s())).toBe('Awareness, Day 1: WhatsApp "Follow-up"'); });
 });

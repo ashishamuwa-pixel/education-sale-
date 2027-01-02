@@ -1,6 +1,6 @@
 import { MESSAGE_LANGUAGE_LABEL, MESSAGE_LIMITS, checkMessage, type MessageChannel, type MessageLanguage } from '@crm/shared';
 import type { FlowStage } from '@crm/shared';
-import { FLOW_STAGE_LABEL } from '@crm/shared';
+import { FLOW_STAGE_HINT, FLOW_STAGE_LABEL } from '@crm/shared';
 
 /**
  * AI writing help for the message library. It writes a DRAFT from a short brief typed by a manager or admin; nothing is saved or sent by it, and a person still
@@ -14,7 +14,7 @@ export class WriterError extends Error { constructor(message: string, public kin
 
 const SYSTEM = (r: WriteRequest) => [
   'You write short messages for a commerce coaching institute in India. Reply with JSON only, no other text.',
-  `Write in ${MESSAGE_LANGUAGE_LABEL[r.language]}. The message is a ${r.channel === 'email' ? 'email' : r.channel === 'rcs' ? 'RCS message (a rich text message with an optional picture and tap buttons)' : 'WhatsApp message'} for a lead who is at the stage "${FLOW_STAGE_LABEL[r.stage]}".`,
+  `Write in ${MESSAGE_LANGUAGE_LABEL[r.language]}. The message is a ${r.channel === 'email' ? 'email' : r.channel === 'rcs' ? 'RCS message (a rich text message with an optional picture and tap buttons)' : 'WhatsApp message'} for a lead who is at the stage "${FLOW_STAGE_LABEL[r.stage]}" (${FLOW_STAGE_HINT[r.stage]}).`,
   'The only placeholders you may use are {first_name} and {course}. Do not invent any other.',
   'Never write a fee, price, discount, offer, scholarship, date, time, batch timing, seat count, result, ranking or guarantee. The institute writes those itself. Do not promise anything.',
   'Be warm, respectful and short. No pressure, no capital-letter shouting, no emoji overload.',

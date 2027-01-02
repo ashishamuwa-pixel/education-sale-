@@ -5,7 +5,7 @@
  */
 export const FLOW_STAGES = ['new_lead', 'interested', 'counselling_booked', 'admitted'] as const;
 export type FlowStage = (typeof FLOW_STAGES)[number];
-export const FLOW_STAGE_LABEL: Record<FlowStage, string> = { new_lead: 'New lead', interested: 'Interested', counselling_booked: 'Counselling booked', admitted: 'Admitted' };
+export const FLOW_STAGE_LABEL: Record<FlowStage, string> = { new_lead: 'Awareness', interested: 'Engagement', counselling_booked: 'Qualification', admitted: 'Admitted' };
 export const FLOW_STAGE_HINT: Record<FlowStage, string> = {
   new_lead: 'From the first call until the lead shows interest',
   interested: 'Said yes, or the call found them interested',
