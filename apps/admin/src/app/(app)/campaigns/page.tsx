@@ -1,5 +1,5 @@
-import { CampaignScreen } from '@/components/campaign-screen';
+import { CampaignsHub } from '@/components/campaigns-hub';
 
 export default function CampaignPlanPage() {
-  return <CampaignScreen />;
+  return <CampaignsHub />;
 }

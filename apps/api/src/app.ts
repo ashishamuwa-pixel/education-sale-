@@ -22,6 +22,7 @@ import { flow } from './flow/controller';
 import { templates } from './templates/controller';
 import { videos } from './videos/controller';
 import { carousels } from './carousels/controller';
+import { campaigns } from './campaigns/controller';
 import { tara } from './tara/controller';
 import { team } from './team/controller';
 import { leadsManage } from './leads/manage';
@@ -138,6 +139,17 @@ export function createApp() {
   app.get('/api/v1/flow/campaign-plan', flow.campaignPlan);
   app.put('/api/v1/flow/timeline', flow.save);
   app.put('/api/v1/flow/enabled', flow.setEnabled);
+  app.use('/api/v1/campaigns', authenticate);
+  app.use('/api/v1/campaigns/*', authenticate);
+  app.get('/api/v1/campaigns', campaigns.list);
+  app.post('/api/v1/campaigns', rateLimit(() => 20, (c) => 'cc|' + c.get('caller').userId), campaigns.create);
+  app.post('/api/v1/campaigns/preview', rateLimit(() => 60, (c) => 'cp|' + c.get('caller').userId), campaigns.preview);   // before :id so "preview" is not read as an id
+  app.get('/api/v1/campaigns/:id', campaigns.get);
+  app.get('/api/v1/campaigns/:id/leads', campaigns.leads);
+  app.post('/api/v1/campaigns/:id/start', rateLimit(() => 20, (c) => 'cs|' + c.get('caller').userId), campaigns.start);
+  app.post('/api/v1/campaigns/:id/pause', campaigns.pause);
+  app.post('/api/v1/campaigns/:id/resume', campaigns.resume);
+  app.post('/api/v1/campaigns/:id/cancel', campaigns.cancel);
   app.use('/api/v1/templates', authenticate);
   app.use('/api/v1/templates/*', authenticate);
   app.get('/api/v1/templates', templates.list);

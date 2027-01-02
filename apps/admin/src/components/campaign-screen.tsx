@@ -14,7 +14,7 @@ const BAR: Record<CampaignState, string> = { done: 'bg-good', waiting: 'bg-brand
 const DOT: Record<CampaignState, string> = { done: 'bg-good', waiting: 'bg-brand/40', held: 'bg-warm', skipped: 'bg-line-2', cancelled: 'bg-faint/50' };
 
 /** Outreach, Campaign plan: how the Timeline is going, one row for each step. Read only: nothing is launched, changed or sent from here. */
-export function CampaignScreen() {
+export function CampaignScreen({ embedded = false }: { embedded?: boolean } = {}) {
   const [data, setData] = useState<CampaignData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [f, setF] = useState<CampaignFilters>(NO_FILTERS);
@@ -33,9 +33,9 @@ export function CampaignScreen() {
     ...CAMPAIGN_STATES.filter((s) => s !== 'cancelled').map((s) => ({ label: CAMPAIGN_STATE_LABEL[s], value: t[s], hint: CAMPAIGN_STATE_HINT[s] })),
   ];
 
-  return <div className="mx-auto max-w-[1400px] space-y-4">
+  return <div className={cx('space-y-4', !embedded && 'mx-auto max-w-[1400px]')}>
     <div className="flex flex-wrap items-start justify-between gap-3">
-      <div><h1 className="page-title">Campaign plan</h1>
+      <div>{embedded ? <h2 className="text-base font-semibold tracking-tight">How the Timeline is going</h2> : <h1 className="page-title">Campaign plan</h1>}
         <p className="mt-1 max-w-2xl text-sm text-muted">How the Timeline is going, step by step: how many leads are waiting, done, skipped or held, and why. This screen only reads. Nothing is launched, changed or sent from here.</p></div>
       <Link href="/timeline" className="inline-flex h-9 items-center gap-2 rounded-lg border border-line-2/70 bg-card px-3 text-sm font-medium shadow-sm hover:bg-sunken"><Workflow size={16} aria-hidden /> Open the Timeline</Link>
     </div>

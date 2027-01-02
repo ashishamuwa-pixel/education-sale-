@@ -8,6 +8,7 @@ import { getWhatsApp } from './whatsapp';
 import { dispatchEmails } from './email/dispatcher';
 import { getEmail } from './email';
 import { runFlow } from './flow/controller';
+import { runCampaigns } from './campaigns/controller';
 
 /** One pass: send pending hand-offs, people's queued WhatsApp messages and the Timeline's queued emails, then (mock only) run the simulated engine's steps that are due. */
 export async function workerTick() {
@@ -21,7 +22,9 @@ export async function workerTick() {
   const calls = engine instanceof BolifyEngine ? await engine.dispatchDue() : { submitted: 0, failed: 0 };
   // The automation timeline (simulated in this step). A failure here never holds back the calls or messages above.
   const flow = await runFlow().catch((e) => { console.error(JSON.stringify({ level: 'error', message: 'flow: ' + (e instanceof Error ? e.message : 'unknown') })); return null; });
-  return { ...out, messages, emails, mockSteps, calls, flow };
+  // Campaigns (simulated in part 1). A failure here never holds back anything above.
+  const campaigns = await runCampaigns().catch((e) => { console.error(JSON.stringify({ level: 'error', message: 'campaigns: ' + (e instanceof Error ? e.message : 'unknown') })); return null; });
+  return { ...out, messages, emails, mockSteps, calls, flow, campaigns };
 }
 
 export function startWorker(intervalMs: number) {
