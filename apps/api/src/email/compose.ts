@@ -11,12 +11,16 @@ export interface Composed { subject: string; text: string; html: string; headers
 const wrap = (inner: string) => `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:#1a1a1a">${inner}</div>`;
 const paragraphs = (s: string) => escapeHtml(s).replace(/\r\n?/g, '\n').split('\n').join('<br>');
 
+/** The one picture above the words (when the message carries one): a hosted picture, its name as the alternative text, never wider than the mail window. */
+const picture = (i?: { link: string; alt: string } | null) =>
+  i ? `<img src="${escapeHtml(i.link)}" alt="${escapeHtml(i.alt)}" style="display:block;max-width:100%;height:auto;border:0;margin:0 0 16px">` : '';
+
 /**
  * The text that really goes out for a lead: the approved library email as written, then the business footer (yours, from EMAIL_FOOTER_TEXT) and a signed
  * unsubscribe link. Nothing else is added. Refuses to build an email without the footer or without the means to sign the link, so a real email can never go out
  * without them. The header lets a mail app offer its own one-click unsubscribe (that needs PUBLIC_API_URL, because the mail app posts to the API).
  */
-export function composeLeadEmail(m: { leadId: string; subject: string; body: string }): Composed {
+export function composeLeadEmail(m: { leadId: string; subject: string; body: string; image?: { link: string; alt: string } | null }): Composed {
   const e = env(); const footer = footerOf();
   if (!footer) throw new Error('Email is not fully set up: EMAIL_FOOTER_TEXT is missing');
   const token = unsubscribeToken(m.leadId);
@@ -27,7 +31,7 @@ export function composeLeadEmail(m: { leadId: string; subject: string; body: str
   return {
     subject: oneLine(m.subject),
     text: `${m.body.trim()}\n\n--\n${footer}\nUnsubscribe: ${page}\n`,
-    html: wrap(`<div>${paragraphs(m.body.trim())}</div><hr style="border:none;border-top:1px solid #ddd;margin:24px 0 12px"><div style="font-size:12px;color:#666">${paragraphs(footer)}<br><a href="${escapeHtml(page)}" style="color:#666">Unsubscribe</a></div>`),
+    html: wrap(`${picture(m.image)}<div>${paragraphs(m.body.trim())}</div><hr style="border:none;border-top:1px solid #ddd;margin:24px 0 12px"><div style="font-size:12px;color:#666">${paragraphs(footer)}<br><a href="${escapeHtml(page)}" style="color:#666">Unsubscribe</a></div>`),
     headers,
   };
 }

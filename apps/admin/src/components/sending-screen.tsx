@@ -168,7 +168,7 @@ export function SendingScreen() {
         <label className="text-xs text-muted">Name<input className={cx(INPUT, 'mt-1 block w-44')} value={mailLabel} onChange={(e) => setMailLabel(e.target.value)} placeholder="My email" maxLength={40} /></label>
         <Button type="submit" disabled={busy || !address.trim() || !mailLabel.trim()}><Plus size={16} /> Add address</Button>
       </form>
-      <p className="mt-3 text-xs text-muted">Every real email carries your business footer and an unsubscribe link. The test email carries the footer only. A bounce or a spam complaint stops all further email to that lead; WhatsApp and calls carry on.</p>
+      <p className="mt-3 text-xs text-muted">Every real email carries your business footer and an unsubscribe link. The test email carries the footer only. An email that carries a picture fetches it from your API address, so real emails with a picture also need MEDIA_LINK_SECRET and PUBLIC_API_URL on the server (the same two settings as WhatsApp pictures); without them such an email is not sent. A bounce or a spam complaint stops all further email to that lead; WhatsApp and calls carry on.</p>
     </Card>
 
     {ask?.kind === 'on' && <Modal title="Switch real sending on?" onClose={() => setAsk(null)} footer={<><Button onClick={() => setAsk(null)}>Cancel</Button><Button variant="primary" disabled={busy} onClick={() => void act(() => api('/sending/enabled', { method: 'PUT', body: { on: true } }), () => 'Sending is on, for the test numbers only.')}>Switch on</Button></>}>

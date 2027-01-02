@@ -141,7 +141,7 @@ describe('a picture on an RCS message', () => {
     const del = await call(M(), 'DELETE', `/images/${img}`); expect(del.status).toBe(422); expect(del.body.error.message).toMatch(/A message still carries this picture/);
     // an approved RCS message does not make its picture public: only WhatsApp messages and approved carousels do
     await approve(id);
-    const res = await app.request(path(imageLink(img))); expect(res.status).not.toBe(200);
+    const res = await app.request(path(imageLink(img)!)); expect(res.status).not.toBe(200);
     // a video and a carousel are WhatsApp only
     const wrong = await call(M(), 'PUT', `/templates/${id}/carousel`, { carouselId: randomUUID() }); expect(wrong.status).toBe(422);
     expect((await call(M(), 'PUT', `/templates/${id}/image`, { imageId: null })).status).toBe(200); expect((await item(id)).picture).toBeNull();

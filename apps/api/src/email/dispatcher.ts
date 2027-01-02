@@ -1,8 +1,9 @@
 import { asService } from '../db';
 import { composeLeadEmail } from './compose';
+import { loadEmailPicture } from './picture';
 import type { EmailProvider } from './types';
 
-interface ClaimedEmail { email_id: string; attempts: number; lead_id: string; to_email: string; subject: string; body: string; allowed: boolean }
+interface ClaimedEmail { email_id: string; attempts: number; lead_id: string; to_email: string; subject: string; body: string; allowed: boolean; image_id: string | null }
 
 /** Never put an address, key or response body in a stored error: keep it short and generic. */
 const safeError = (e: unknown) => (e instanceof Error ? e.message : 'unknown error').replace(/[^\s@<>"]+@[^\s@<>"]+/g, '[address]').replace(/Bearer\s+\S+/gi, 'Bearer [hidden]').replace(/\bre_[A-Za-z0-9_]+/g, '[key]').slice(0, 200);
@@ -14,8 +15,9 @@ export async function dispatchEmails(provider: EmailProvider, limit = 20): Promi
   for (const r of rows) {
     try {
       // Only a cleared email is built in full (footer and unsubscribe link). Everything else is answered by the mock as simulated.
+      const image = r.allowed && r.image_id ? await loadEmailPicture(r.image_id) : null;   // refuses (and the email is retried) rather than send the words without their picture
       const out = r.allowed
-        ? await provider.send({ idempotencyKey: r.email_id, to: r.to_email, allowed: true, ...composeLeadEmail({ leadId: r.lead_id, subject: r.subject, body: r.body }) })
+        ? await provider.send({ idempotencyKey: r.email_id, to: r.to_email, allowed: true, ...composeLeadEmail({ leadId: r.lead_id, subject: r.subject, body: r.body, image }) })
         : await provider.send({ idempotencyKey: r.email_id, to: r.to_email, subject: r.subject, text: r.body, html: '', headers: {} });
       await asService((tx) => tx.query('select public.complete_email($1, $2, $3)', [r.email_id, out.providerRef, out.simulated]));
       sent++;

@@ -137,7 +137,7 @@ export function MessageEditor({ item, defaults, data, meId, role, onData, onClos
       <div><label className={LABEL} htmlFor="me-course">Course</label><select id="me-course" className={FIELD} value={courseId} disabled={!canEdit} onChange={(e) => setCourseId(e.target.value)}><option value="">All courses</option>{data.courses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
     </div>
 
-    {!email && <div className="mt-4 rounded-xl border border-line px-4 py-3">
+    <div className="mt-4 rounded-xl border border-line px-4 py-3">
       <label className={LABEL} htmlFor="me-picture">Picture (optional)</label>
       {!item ? <p className="text-sm text-muted">Save the message first, then you can put a picture on it.</p>
         : <>
@@ -149,9 +149,9 @@ export function MessageEditor({ item, defaults, data, meId, role, onData, onClos
             {canEdit && <Button size="sm" onClick={putPicture} disabled={busy || dirty || !!item.video || !!item.carousel || pictureId === (item.picture?.id ?? '')}>{pictureId ? 'Put this picture on the message' : 'Take the picture off'}</Button>}
           </div>
           {(pictureId || item.picture) && <PictureThumb id={pictureId || item.picture!.id} alt="The chosen picture" className="mt-3 max-h-40 w-auto max-w-full rounded-xl" />}
-          <p className="mt-2 text-xs text-muted">{dirty ? 'Save your changes first.' : item.video ? 'This message carries a video. Take the video off to choose a picture.' : item.carousel ? 'This message carries a carousel. Take the carousel off to choose a picture.' : `The picture shows above the words. Add pictures on the Carousel screen (the picture shelf). Putting a picture on sends this message back to draft, and approving the message approves the picture with it. ${rcs ? 'RCS sending is not built yet, so nothing is sent: the picture shows in the preview only.' : 'The template at Meta must have an image header.'}`}</p>
+          <p className="mt-2 text-xs text-muted">{dirty ? 'Save your changes first.' : item.video ? 'This message carries a video. Take the video off to choose a picture.' : item.carousel ? 'This message carries a carousel. Take the carousel off to choose a picture.' : `The picture shows above the words. Add pictures on the Carousel screen (the picture shelf). Putting a picture on sends this message back to draft, and approving the message approves the picture with it. ${rcs ? 'RCS sending is not built yet, so nothing is sent: the picture shows in the preview only.' : email ? 'In an email the picture sits above the words; your footer and the unsubscribe link still end the email. Many mail apps hide pictures until the reader allows them, so the words must make sense without it.' : 'The template at Meta must have an image header.'}`}</p>
         </>}
-    </div>}
+    </div>
 
     {channel === 'whatsapp' && <div className="mt-4 rounded-xl border border-line px-4 py-3">
       <label className={LABEL} htmlFor="me-video">Video (optional)</label>
@@ -232,7 +232,7 @@ export function MessageEditor({ item, defaults, data, meId, role, onData, onClos
       </div>
       <div aria-label="Preview" className="rounded-2xl bg-sunken p-4">
         <p className="mb-2 text-xs font-medium text-muted">Preview for Asha{courseId ? `, ${courseName}` : ''}</p>
-        {email ? <div className="rounded-xl bg-card p-3 text-sm"><p className="font-semibold">{preview(subject) || 'Subject'}</p><p className="mt-2 whitespace-pre-wrap text-ink-2">{preview(parts[0] ?? '') || 'Body'}</p>
+        {email ? <div className="rounded-xl bg-card p-3 text-sm"><p className="font-semibold">{preview(subject) || 'Subject'}</p>{item?.picture && <PictureThumb id={item.picture.id} alt={`Picture: ${item.picture.name}`} className="mt-2 max-h-44 w-auto max-w-full" />}<p className="mt-2 whitespace-pre-wrap text-ink-2">{preview(parts[0] ?? '') || 'Body'}</p>
           <p className="mt-3 border-t border-line pt-2 text-xs text-faint">An unsubscribe link is added to the end of every email automatically. Do not write one yourself.</p></div>
           : rcs ? <div className="max-w-[92%] space-y-1.5">
             <div className="overflow-hidden rounded-2xl rounded-tl-sm bg-card text-sm text-ink shadow-card">

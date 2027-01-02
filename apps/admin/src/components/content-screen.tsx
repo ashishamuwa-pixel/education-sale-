@@ -94,7 +94,7 @@ function ContentBoard({ channel }: { channel: 'whatsapp' | 'email' | 'rcs' }) {
       {canWrite && <Button size="sm" onClick={() => setDialog('ai')}><Sparkles size={14} aria-hidden /> Write with AI</Button>}
     </div>}
     <p className="flex items-start gap-2 px-1 text-xs text-muted"><Info size={14} className="mt-px shrink-0" aria-hidden />
-      {email ? 'Pictures in emails are not supported yet: an email goes out as its words, plus the footer and the unsubscribe link.' : channel === 'rcs' ? 'An RCS message is its words, with an optional picture and up to three tap-reply buttons. RCS sending is not built yet: an approved RCS step is only written down as simulated, and nothing is sent.' : 'A message goes out as its words, with one approved video, one picture or one carousel if you put one on it (open a card, then choose which). A message carries only one of them.'}</p>
+      {email ? 'An email goes out as its words, with one picture above them if you put one on it (open a card, then Picture), then your footer and the unsubscribe link. Many mail apps hide pictures until the reader allows them.' : channel === 'rcs' ? 'An RCS message is its words, with an optional picture and up to three tap-reply buttons. RCS sending is not built yet: an approved RCS step is only written down as simulated, and nothing is sent.' : 'A message goes out as its words, with one approved video, one picture or one carousel if you put one on it (open a card, then choose which). A message carries only one of them.'}</p>
 
     <Card>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-line px-4 py-3">

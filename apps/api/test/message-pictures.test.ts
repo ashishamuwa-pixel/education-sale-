@@ -74,7 +74,7 @@ afterAll(async () => {
 
 
 describe('putting a picture on a message', () => {
-  it('goes to draft, is audited, is for managers and admins, WhatsApp only, and shows on the message list', async () => {
+  it('goes to draft, is audited, is for managers and admins, and shows on the message list', async () => {
     await reset(); const label = await firstStep(); const img = await pic(); const t = await waMessage(label); await approveMessage(t);
     expect((await call(C1(), 'PUT', `/templates/${t}/image`, { imageId: img })).status).toBe(403);
     expect((await app.request(`/api/v1/templates/${t}/image`, { method: 'PUT' })).status).toBe(401);
@@ -91,7 +91,8 @@ describe('putting a picture on a message', () => {
     expect((await call(M(), 'PUT', `/templates/${t}/image`, { imageId: null })).status).toBe(200);
     expect((await q<any>(`select image_id from public.message_templates where id = $1`, [t]))[0].image_id).toBeNull();
     const email = (await q<{ id: string }>(`insert into public.message_templates (business_id, channel, stage, name, language, subject, parts, status, is_sample) values ($1, 'email', 'new_lead', 'E', 'en', 's', '["x"]'::jsonb, 'draft', true) returning id`, [w.businessId]))[0]!.id;
-    expect(JSON.stringify((await call(M(), 'PUT', `/templates/${email}/image`, { imageId: img })).body)).toMatch(/Only a WhatsApp or RCS message/);
+    // an email message may carry a picture too (email pictures, migration 1300); see email-pictures.test.ts
+    expect((await call(M(), 'PUT', `/templates/${email}/image`, { imageId: img })).status).toBe(200);
     await reset();
   });
   it('carries a video, a carousel or a picture, only one, whichever is added second', async () => {

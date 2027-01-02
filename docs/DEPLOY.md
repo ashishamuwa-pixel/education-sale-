@@ -76,6 +76,8 @@ Only after plain WhatsApp works for you (same Meta keys, Sending on, your own nu
 5. Press **Send a test carousel** to your own number. Check the phone: the words, each card's picture and buttons, and that tapping a button shows up as a reply in the Inbox. Nothing was tested against the real WhatsApp here; tell me what arrives.
 
 ## Pictures on WhatsApp messages
+Pictures in emails need `MEDIA_LINK_SECRET` and `PUBLIC_API_URL` on the server (the same two settings as WhatsApp pictures) and migration 1300 applied live by the owner; without the two settings a real email with a picture is not sent. Open the email in your own inbox to check the picture shows (many mail apps hide pictures until you allow them).
+
 RCS (part 1) needs nothing to be set up: it is simulated only, and migration 1200 is already applied live. Real RCS sending is not built and needs a provider first.
 
 Only after plain WhatsApp works for you and the owner has applied migration 1100. A picture goes out for real only through the same gate, to listed numbers.

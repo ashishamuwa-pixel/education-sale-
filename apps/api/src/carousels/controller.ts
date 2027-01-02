@@ -2,7 +2,7 @@ import type { Context } from 'hono';
 import { z } from 'zod';
 import { asCaller, asService } from '../db';
 import { ApiError, fromDb, ok, UUID } from '../http';
-import { checkImageLink } from './token';
+import { checkEmailImageLink, checkImageLink } from './token';
 
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 export const IMAGE_SPACE_BYTES = 200 * 1024 * 1024;
@@ -99,6 +99,15 @@ export const carousels = {
     const row = await asService((tx) => tx.query<{ mime: string; bytes: Buffer }>('select mime, bytes from public.image_public_file($1)', [id])).then((x) => x.rows[0] ?? null);
     if (!row) throw new ApiError(404, 'NOT_FOUND', 'This link is not valid');
     return new Response(new Uint8Array(row.bytes), { headers: { 'content-type': row.mime, 'content-length': String(row.bytes.length), 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff' } });
+  },
+
+  /** GET /media/email-image/:id/:exp/:sig (public): the picture a mail app fetches. Only a genuine, unexpired address, and only a picture an approved email message carries; anything else is a plain 404. */
+  serveEmailImage: async (c: Context) => {
+    const id = c.req.param('id') ?? '', exp = c.req.param('exp') ?? '', sig = c.req.param('sig') ?? '';
+    if (!checkEmailImageLink(id, exp, sig)) throw new ApiError(404, 'NOT_FOUND', 'This link is not valid');
+    const row = await asService((tx) => tx.query<{ mime: string; bytes: Buffer }>('select mime, bytes from public.email_image_public_file($1)', [id])).then((x) => x.rows[0] ?? null);
+    if (!row) throw new ApiError(404, 'NOT_FOUND', 'This link is not valid');
+    return new Response(new Uint8Array(row.bytes), { headers: { 'content-type': row.mime, 'content-length': String(row.bytes.length), 'cache-control': 'private, max-age=3600', 'x-content-type-options': 'nosniff' } });
   },
 
   /** POST /carousels makes one; PUT /carousels/:id replaces its name, course and cards (send the version you read). Checked again in public.save_carousel. */
