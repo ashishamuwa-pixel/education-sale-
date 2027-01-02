@@ -73,7 +73,7 @@ The body is one event, or `{"events": [ ... ]}` with up to 100 events, sent in o
 | `type` | extra fields |
 |---|---|
 | `call.started` | `attempt` (1-10) |
-| `call.completed` | `attempt`, `status`, `outcome` (optional), `duration_sec`, `language` (optional), `transcript` (optional), `summary` (optional), `recording_url` (https, optional) |
+| `call.completed` | `attempt`, `status`, `outcome` (optional), `duration_sec`, `language` (optional), `transcript` (optional), `summary` (optional), `recording_url` (https, optional), `meeting_notes`, `outcome_analysis` (text, optional), `sentiment` (`hot`, `warm`, `cold` or `negative`, optional), `ai_score` (0 to 100, optional) |
 | `message.sent` | `template`, `body`, `message_id`, `offered_slot` (optional ISO time) |
 | `message.received` | `text`, `message_id` |
 | `cycle.started` | none |

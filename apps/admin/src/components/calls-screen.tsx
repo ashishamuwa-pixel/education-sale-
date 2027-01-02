@@ -1,5 +1,4 @@
 'use client';
-import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, ChevronDown, FileUp, PhoneCall, Search, SearchX } from 'lucide-react';
 import { api } from '@/lib/api';
@@ -10,7 +9,7 @@ import { FILTER_SEARCH, FILTER_SELECT, FilterChips } from './filter-ui';
 import { ImportCallsModal } from './call-import';
 import { CallRequests } from './call-requests';
 import { useMe } from './shell';
-import { Transcript } from './transcript';
+import { CallDetail } from './call-detail';
 import { Button, Card, cx, EmptyState, ErrorState, SampleBadge, SimulatedBadge, Skeleton, TempChip } from './ui';
 
 const SELECT = FILTER_SELECT;
@@ -115,17 +114,7 @@ export function CallsScreen() {
                   <ChevronDown size={18} className={cx('text-faint transition', isOpen && 'rotate-180')} aria-hidden />
                   <span className="col-span-2 flex flex-wrap items-center gap-2 md:hidden">{statusChip(c.status)}<TempChip temperature={c.temperature} /><span className="text-xs text-muted">{c.startedAt ? fmtDateTime(c.startedAt) : ''}{c.durationSec ? ` · ${fmtDuration(c.durationSec)}` : ''}</span></span>
                 </button>
-                {isOpen && <div className="space-y-3 border-t border-line/70 bg-page/50 px-4 py-4">
-                  <div className="flex flex-wrap items-center gap-2">{c.simulated && <SimulatedBadge />}{c.outcome && <span className="text-sm text-muted">Outcome: <span className="font-medium text-ink">{OUTCOME_LABEL[c.outcome] ?? c.outcome}</span></span>}
-                    <Link href={`/leads/${c.leadId}`} className="ml-auto text-sm font-medium text-brand hover:underline">Open lead</Link></div>
-                  {c.summary && <p className="whitespace-pre-line text-sm">{c.summary}</p>}
-                  {c.recordingUrl?.startsWith('https://') && <div className="space-y-1.5">
-                    <p className="text-xs font-medium text-muted">Recording</p>
-                    <audio controls preload="none" src={c.recordingUrl} className="w-full max-w-xl" aria-label={`Recording of call ${c.attempt} with ${c.leadName}`} />
-                    <a href={c.recordingUrl} target="_blank" rel="noopener noreferrer" className="text-xs font-medium text-brand hover:underline">Open the recording in a new tab</a>
-                  </div>}
-                  {c.transcript ? <Transcript text={c.transcript} /> : <p className="text-sm text-muted">{c.status === 'answered' ? 'No transcript was kept for this call.' : 'Nobody answered, so there is no transcript.'}</p>}
-                </div>}
+                {isOpen && <CallDetail c={c} />}
               </li>;
             })}
           </ul>

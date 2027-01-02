@@ -67,6 +67,11 @@ export const engineEvent = z.discriminatedUnion('type', [
     transcript: z.string().max(50_000).optional(),
     summary: z.string().max(2000).optional(),
     recording_url: z.string().url().startsWith('https://').max(500).optional(),
+    /** Bolify's own log of the call: notes, the outcome analysis, its sentiment word and AI score. */
+    meeting_notes: z.string().max(20_000).optional(),
+    outcome_analysis: z.string().max(20_000).optional(),
+    sentiment: z.enum(['hot', 'warm', 'cold', 'negative']).optional(),
+    ai_score: z.number().int().min(0).max(100).optional(),
   }),
   base.extend({
     type: z.literal('message.sent'),

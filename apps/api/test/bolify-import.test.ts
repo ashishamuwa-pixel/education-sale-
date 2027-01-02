@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { closePool } from '../src/db';
-import { convertRow, parseDuration, readSummary, readTranscript, sentimentOutcome, MAX_ROWS_PER_REQUEST } from '../src/calls/bolify-import';
+import { convertRow, parseDuration, readBlock, readSentiment, readSummary, readTranscript, sentimentOutcome, MAX_ROWS_PER_REQUEST } from '../src/calls/bolify-import';
 import { admin, api, makeWorld, nextPhone, post, q, type World } from './support/helpers';
 
 // Everything here is made-up sample data. Nothing touches the network and no call is placed: the call requests are rows written by the test.
@@ -29,6 +29,13 @@ describe('reading one row of the Bolify export', () => {
     const s = readSummary('Call Outcome Analysis:\n\n1. Final Result: interested', 'Meeting Notes:\n\n1. Summary: asked about fees')!;
     expect(s).toBe('Bolify outcome:\n1. Final Result: interested\n\nBolify meeting notes:\n1. Summary: asked about fees');
     expect(readSummary('x'.repeat(3000), undefined)!.length).toBe(2000); expect(readSummary('', '  ')).toBeUndefined();
+  });
+
+  it('keeps the meeting notes and the outcome analysis apart, with their headings taken off, and Bolify\'s own sentiment word', () => {
+    expect(readBlock('Meeting Notes:\n\n1. Summary: asked', /^\s*Meeting Notes:?/i)).toBe('1. Summary: asked');
+    expect(readBlock('  ', /^x/)).toBeUndefined(); expect(readBlock('y'.repeat(30_000), /^x/)!.length).toBe(20_000);
+    expect(readSentiment(' Hot ')).toBe('hot'); expect(readSentiment('NEGATIVE')).toBe('negative'); expect(readSentiment('great')).toBeUndefined(); expect(readSentiment(undefined)).toBeUndefined();
+    expect(convertRow(row({ meeting_notes: 'Meeting Notes: a', outcome: 'Call Outcome Analysis: b', call_sentiment: 'COLD' }))).toMatchObject({ meetingNotes: 'a', outcomeAnalysis: 'b', sentiment: 'cold' });
   });
 
   it('counts Completed as answered and Failed as failed, and never as not answered', () => {
@@ -86,6 +93,32 @@ describe('importing the export', () => {
     expect(c.transcript).toBe('AI: Hello\nStudent: Yes, I want to join'); expect(c.summary).toContain('ready to join'); expect(c.summary).toContain('Wants the CA course.');
     expect((await q(`select status from public.call_attempts where lead_id = $1`, [l.id]))[0].status).toBe('completed');
     expect((await q(`select stage from public.leads where id = $1`, [l.id]))[0].stage).toBe('qualified');
+  });
+
+  it('keeps the notes, the analysis and the sentiment as their own fields and shows them on the AI Calls screen', async () => {
+    const l = await add(); await request(l.id, T0);
+    await send(w.people.manager!.id, [file(l.phone, 1, { call_sentiment: 'WARM' })]);
+    const [c] = await q(`select meeting_notes, outcome_analysis, sentiment, ai_score, recording_url from public.ai_calls where lead_id = $1`, [l.id]);
+    expect(c).toMatchObject({ meeting_notes: '1. Summary:\nWants the CA course.', outcome_analysis: '1. Final Result: ready to join', sentiment: 'warm', ai_score: null, recording_url: null });
+    const list = (await (await api(w.people.manager!.id, 'GET', '/calls?days=0&pageSize=100')).json()).data.items.find((i: { leadId: string }) => i.leadId === l.id);
+    expect(list).toMatchObject({ meetingNotes: '1. Summary:\nWants the CA course.', outcomeAnalysis: '1. Final Result: ready to join', sentiment: 'warm', aiScore: null, recordingUrl: null });
+  });
+
+  it('leaves what a call already holds when a later import has no such text', async () => {
+    const l = await add(); await request(l.id, T0);
+    await send(w.people.manager!.id, [file(l.phone, 1)]);
+    await send(w.people.manager!.id, [file(l.phone, 1, { meeting_notes: '', outcome: '', call_sentiment: '' })]);
+    const [c] = await q(`select meeting_notes, outcome_analysis, sentiment from public.ai_calls where lead_id = $1`, [l.id]);
+    expect(c).toMatchObject({ meeting_notes: '1. Summary:\nWants the CA course.', sentiment: 'hot' });
+  });
+
+  it('refuses a score outside 0 to 100 or a sentiment word Bolify does not use', async () => {
+    const l = await add(); await request(l.id, T0);
+    const { engineEvent } = await import('@crm/shared');
+    const base = { type: 'call.completed', event_id: 'x1', lead_id: l.id, occurred_at: T0.toISOString(), simulated: false, attempt: 1, status: 'answered', duration_sec: 5 };
+    expect(engineEvent.safeParse({ ...base, ai_score: 27, sentiment: 'cold' }).success).toBe(true);
+    expect(engineEvent.safeParse({ ...base, ai_score: 101 }).success).toBe(false); expect(engineEvent.safeParse({ ...base, ai_score: -1 }).success).toBe(false);
+    expect(engineEvent.safeParse({ ...base, sentiment: 'great' }).success).toBe(false);
   });
 
   it('imports the same file twice without repeating anything', async () => {

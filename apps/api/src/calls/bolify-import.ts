@@ -76,6 +76,18 @@ export function readTranscript(raw: string | undefined): string | undefined {
   return lines.length ? lines.join('\n').slice(0, 50_000) : undefined;
 }
 
+/** Bolify's own sentiment word, or nothing when the file holds something else. */
+export function readSentiment(v: string | undefined): 'hot' | 'warm' | 'cold' | 'negative' | undefined {
+  const s = (v ?? '').trim().toLowerCase();
+  return s === 'hot' || s === 'warm' || s === 'cold' || s === 'negative' ? s : undefined;
+}
+
+/** One block of Bolify's text with its own heading taken off ("Meeting Notes: ..."), line breaks tidied, cut to what a call may hold. */
+export function readBlock(t: string | undefined, heading: RegExp): string | undefined {
+  const s = (t ?? '').replace(heading, '').replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim();
+  return s ? s.slice(0, 20_000) : undefined;
+}
+
 /** Bolify's outcome analysis first, then its meeting notes, with their headings tidied and the whole cut to what a call may hold. */
 export function readSummary(outcome: string | undefined, notes: string | undefined): string | undefined {
   const tidy = (t: string | undefined, heading: RegExp) => (t ?? '').replace(heading, '').replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim();
@@ -88,7 +100,7 @@ export function readSummary(outcome: string | undefined, notes: string | undefin
 
 export type Converted =
   | { skip: SkipReason }
-  | { phone: string; at: Date; eventId: string; status: 'answered' | 'failed'; duration: number; outcome: CallOutcome | undefined; transcript?: string; summary?: string };
+  | { phone: string; at: Date; eventId: string; status: 'answered' | 'failed'; duration: number; outcome: CallOutcome | undefined; transcript?: string; summary?: string; meetingNotes?: string; outcomeAnalysis?: string; sentiment?: 'hot' | 'warm' | 'cold' | 'negative' };
 
 export function convertRow(raw: unknown): Converted {
   const p = rowSchema.safeParse(raw);
@@ -105,6 +117,7 @@ export function convertRow(raw: unknown): Converted {
   return {
     phone, at, eventId, status: 'answered', duration: parseDuration(r.call_duration_in_sec), outcome: sentimentOutcome(r.call_sentiment),
     transcript: readTranscript(r.call_transcribe), summary: readSummary(r.outcome, r.meeting_notes),
+    meetingNotes: readBlock(r.meeting_notes, /^\s*Meeting Notes:?/i), outcomeAnalysis: readBlock(r.outcome, /^\s*Call Outcome Analysis:?/i), sentiment: readSentiment(r.call_sentiment),
   };
 }
 
@@ -129,6 +142,7 @@ export async function importRows(rows: unknown[], ingest: (e: EngineEvent) => Pr
     const ev = engineEvent.safeParse({
       type: 'call.completed', event_id: c.eventId, lead_id: a.a_lead_id, occurred_at: ended.toISOString(), simulated: false, attempt: a.a_attempt,
       status: c.status, duration_sec: c.duration, ...(outcome ? { outcome } : {}), ...(c.transcript ? { transcript: c.transcript } : {}), ...(c.summary ? { summary: c.summary } : {}),
+      ...(c.meetingNotes ? { meeting_notes: c.meetingNotes } : {}), ...(c.outcomeAnalysis ? { outcome_analysis: c.outcomeAnalysis } : {}), ...(c.sentiment ? { sentiment: c.sentiment } : {}),
     });
     if (!ev.success) { skip(index, 'invalid'); continue; }
     const res = await ingest(ev.data);

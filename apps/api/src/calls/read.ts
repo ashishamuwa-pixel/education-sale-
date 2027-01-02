@@ -53,7 +53,7 @@ export const callsRead = {
     const out = await asCaller(c.get('caller').claims, async (tx) => {
       const rows = await tx.query(
         `select ac.id, ac.lead_id, ac.attempt, ac.status, ac.outcome, ac.temperature, ac.language, ac.started_at, ac.ended_at, ac.duration_sec, ac.summary, ac.transcript, ac.recording_url,
-                ac.simulated, ll.customer_name, ll.stage, ll.is_sample, c.name as course_name, count(*) over() as total
+                ac.meeting_notes, ac.outcome_analysis, ac.sentiment, ac.ai_score, ac.simulated, ll.customer_name, ll.stage, ll.is_sample, c.name as course_name, count(*) over() as total
          ${base} order by coalesce(ac.started_at, ac.created_at) desc, ac.id limit $${args.length + 1} offset $${args.length + 2}`,
         [...args, f.pageSize, (f.page - 1) * f.pageSize]);
       const sum = await tx.query(
@@ -68,7 +68,8 @@ export const callsRead = {
       items: out.rows.map((r) => ({
         id: r.id, leadId: r.lead_id, leadName: r.customer_name, leadStage: r.stage, leadIsSample: r.is_sample, courseName: r.course_name, attempt: r.attempt,
         status: r.status, outcome: r.outcome, temperature: r.temperature, language: r.language, startedAt: r.started_at, endedAt: r.ended_at,
-        durationSec: r.duration_sec, summary: r.summary, transcript: r.transcript, recordingUrl: r.recording_url, simulated: r.simulated,
+        durationSec: r.duration_sec, summary: r.summary, transcript: r.transcript, recordingUrl: r.recording_url,
+        meetingNotes: r.meeting_notes, outcomeAnalysis: r.outcome_analysis, sentiment: r.sentiment, aiScore: r.ai_score, simulated: r.simulated,
       })),
       total: Number(out.rows[0]?.total ?? 0), page: f.page, pageSize: f.pageSize,
       summary: { calls: out.sum.calls, answered: out.sum.answered, avgDurationSec: out.sum.avg_duration_sec, hot: out.sum.hot, leads: out.sum.leads, simulated: out.sum.simulated },

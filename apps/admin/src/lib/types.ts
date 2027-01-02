@@ -60,7 +60,9 @@ export interface PipelineColumn { stage: StageId; total: number; cards: Lead[] }
 export interface PipelineData { columns: PipelineColumn[]; cardsPerColumn: number }
 export interface CallRow { id: string; leadId: string; leadName: string; leadStage: StageId; leadIsSample: boolean; courseName: string | null; attempt: number;
   status: 'answered' | 'not_answered' | 'failed' | 'in_progress'; outcome: string | null; temperature: Temperature | null; language: string | null; startedAt: string | null;
-  endedAt: string | null; durationSec: number | null; summary: string | null; transcript: string | null; recordingUrl: string | null; simulated: boolean }
+  endedAt: string | null; durationSec: number | null; summary: string | null; transcript: string | null; recordingUrl: string | null;
+  /** Bolify's own log of the call. Empty when the call did not come with it. */
+  meetingNotes: string | null; outcomeAnalysis: string | null; sentiment: 'hot' | 'warm' | 'cold' | 'negative' | null; aiScore: number | null; simulated: boolean }
 export interface CallsList { items: CallRow[]; total: number; page: number; pageSize: number;
   summary: { calls: number; answered: number; avgDurationSec: number; hot: number; leads: number; simulated: number };
   /** How AI calling is set up on the server: the mode and, for Bolify, which settings are missing (names only). */
