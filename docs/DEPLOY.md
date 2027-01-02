@@ -78,7 +78,7 @@ Only after plain WhatsApp works for you (same Meta keys, Sending on, your own nu
 ## Pictures on WhatsApp messages
 Pictures in emails need `MEDIA_LINK_SECRET` and `PUBLIC_API_URL` on the server (the same two settings as WhatsApp pictures) (migration 1300 is already applied live); without the two settings a real email with a picture is not sent. Open the email in your own inbox to check the picture shows (many mail apps hide pictures until you allow them).
 
-Campaigns (part 1) need nothing to be set up: they are simulated only. Migration 1400 (campaigns) is written and tested but **not applied to the live database yet**; it is applied only when you say "Apply it live". Until then the Campaigns tab will show an error on the live site.
+Campaigns (part 1) need nothing to be set up: they are simulated only. Migration 1400 (campaigns) is already applied live.
 
 RCS (part 1) needs nothing to be set up: it is simulated only, and migration 1200 is already applied live. Real RCS sending is not built and needs a provider first.
 
