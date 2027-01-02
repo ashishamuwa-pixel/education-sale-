@@ -1,13 +1,14 @@
 'use client';
 import { useMemo, useRef, useState } from 'react';
-import { Check, Sparkles } from 'lucide-react';
-import { FLOW_STAGES, FLOW_STAGE_LABEL, type FlowStage } from '@crm/shared/flow';
+import { Check, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
+import { FLOW_STAGES, FLOW_STAGE_HINT, FLOW_STAGE_LABEL, type FlowStage } from '@crm/shared/flow';
 import { MESSAGE_LANGUAGES, MESSAGE_LANGUAGE_LABEL, MESSAGE_LIMITS, MESSAGE_STATUS_HELP, MESSAGE_STATUS_LABEL, checkButtons, checkMessage, checkMove, messageWarnings, movesFrom, renderMessage, type MessageChannel, type MessageLanguage, type MessageStatus } from '@crm/shared/messages';
 import { api } from '@/lib/api';
 import { cleanParts } from '@/lib/messages';
 import { ago } from '@/lib/format';
 import type { AiDraft, MessageItem, MessagesData } from '@/lib/types';
 import { PictureThumb } from './carousel-parts';
+import { MessageCarouselTile, MessageVideo } from './media-preview';
 import { Button, Card, cx, Modal, SampleBadge } from './ui';
 
 const FIELD = 'h-10 w-full rounded-xl border border-line bg-card px-3 text-sm text-ink outline-none focus:border-brand disabled:bg-sunken disabled:text-muted';
@@ -24,10 +25,12 @@ export interface EditorProps {
   defaults: { channel: MessageChannel; stage: FlowStage; language: MessageLanguage; /** A name to start with, for a message written from an empty Timeline step. */ name?: string };
   data: MessagesData; meId: string; role: 'admin' | 'manager' | 'counsellor';
   onData: (d: MessagesData, selectId?: string) => void; onClose: () => void;
+  /** Show the editor as a large popup (words on the left, what the customer sees on the right) instead of a panel. `nav` adds previous and next. */
+  popup?: boolean; nav?: { onPrev?: () => void; onNext?: () => void };
 }
 
 /** The editor for one message: the words, a phone or email preview, the review buttons, and (when the server has a key) a helper that writes a first draft. */
-export function MessageEditor({ item, defaults, data, meId, role, onData, onClose }: EditorProps) {
+export function MessageEditor({ item, defaults, data, meId, role, onData, onClose, popup, nav }: EditorProps) {
   const channel = item?.channel ?? defaults.channel;
   const email = channel === 'email'; const rcs = channel === 'rcs'; const single = email || rcs;   // an email and an RCS message have one body; a WhatsApp message has up to three parts
   const [stage, setStage] = useState<FlowStage>(item?.stage ?? defaults.stage);
@@ -119,16 +122,18 @@ export function MessageEditor({ item, defaults, data, meId, role, onData, onClos
   const preview = (t: string) => renderMessage(t, { firstName: 'Asha', course: courseName });
   const moves = item ? movesFrom(status).map((to) => ({ to, why: canEdit ? checkMove(status, to, role, item.updatedBy === meId) : 'Only a manager or an admin can change a message' })) : [];
 
-  return <Card className="min-w-0 p-5">
+  const headerEl = (<>
     <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h2 className="text-lg font-semibold">{item ? item.name : 'New message'}</h2>{item && <StatusChip status={status} />}{item?.isSample && <SampleBadge label="Sample wording" />}</div>
         {item && <p className="mt-1 text-xs text-muted">{MESSAGE_STATUS_HELP[status]} Last edited {ago(item.updatedAt)}{item.updatedByName ? ` by ${item.updatedByName}` : ''}{status === 'approved' && item.approvedByName ? `. Approved by ${item.approvedByName}` : ''}.</p>}</div>
       <Button size="sm" onClick={onClose}>Close</Button>
     </div>
-
+  </>);
+  const noticesEl = (<>
     {item?.isSample && <p className="mb-4 rounded-xl bg-warm-soft px-4 py-3 text-sm text-warm">This is sample wording made for testing. Rewrite it in your own words before you approve it.</p>}
     {canEdit && status !== 'draft' && item && <p className="mb-4 rounded-xl bg-sunken px-4 py-3 text-sm text-ink-2">Saving a change sends this message back to draft, and it must be approved again.</p>}
-
+  </>);
+  const gridEl = (<>
     <div className="grid gap-3 sm:grid-cols-2">
       <div><label className={LABEL} htmlFor="me-stage">Stage</label><select id="me-stage" className={FIELD} value={stage} disabled={!canEdit} onChange={(e) => setStage(e.target.value as FlowStage)}>{FLOW_STAGES.map((s) => <option key={s} value={s}>{FLOW_STAGE_LABEL[s]}</option>)}</select></div>
       <div><label className={LABEL} htmlFor="me-name">Name (matches a Timeline step)</label><input id="me-name" list="me-names" className={FIELD} value={name} maxLength={MESSAGE_LIMITS.nameMax} disabled={!canEdit} onChange={(e) => setName(e.target.value)} placeholder="for example Follow-up" />
@@ -136,7 +141,8 @@ export function MessageEditor({ item, defaults, data, meId, role, onData, onClos
       <div><label className={LABEL} htmlFor="me-lang">Language</label><select id="me-lang" className={FIELD} value={language} disabled={!canEdit} onChange={(e) => setLanguage(e.target.value as MessageLanguage)}>{MESSAGE_LANGUAGES.map((l) => <option key={l} value={l}>{MESSAGE_LANGUAGE_LABEL[l]}</option>)}</select></div>
       <div><label className={LABEL} htmlFor="me-course">Course</label><select id="me-course" className={FIELD} value={courseId} disabled={!canEdit} onChange={(e) => setCourseId(e.target.value)}><option value="">All courses</option>{data.courses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
     </div>
-
+  </>);
+  const mediaEl = (<>
     <div className="mt-4 rounded-xl border border-line px-4 py-3">
       <label className={LABEL} htmlFor="me-picture">Picture (optional)</label>
       {!item ? <p className="text-sm text-muted">Save the message first, then you can put a picture on it.</p>
@@ -201,7 +207,8 @@ export function MessageEditor({ item, defaults, data, meId, role, onData, onClos
           <p className="mt-2 text-xs text-muted">{dirty ? 'Save your changes first.' : 'A button is a short reply the lead can tap, up to 25 characters, plain words. Changing the buttons sends this message back to draft, and it must be approved again. RCS sending is not built yet: nothing is sent.'}</p>
         </>}
     </div>}
-
+  </>);
+  const aiEl = (<>
     {canEdit && <details className="mt-4 rounded-xl border border-line px-4 py-3" open={!!aiNote}>
       <summary className="flex cursor-pointer items-center gap-2 text-sm font-medium"><Sparkles size={16} aria-hidden className="text-brand" /> Ask AI for a first draft</summary>
       {data.aiAvailable ? <div className="mt-3 space-y-2">
@@ -212,8 +219,8 @@ export function MessageEditor({ item, defaults, data, meId, role, onData, onClos
       </div> : <p className="mt-3 text-sm text-muted">AI writing help is off. It is switched on by adding a writing key on the server, and it is never needed: you can write every message yourself.</p>}
     </details>}
     {aiNote && <p role="status" className="mt-3 rounded-xl bg-warm-soft px-4 py-3 text-sm text-warm">{aiNote}</p>}
-
-    <div className="mt-4 grid gap-5 xl:grid-cols-[minmax(0,1fr)_16rem]">
+  </>);
+  const wordsEl = (
       <div className="space-y-3">
         {email && <div><label className={LABEL} htmlFor="me-subject">Subject</label><input id="me-subject" className={FIELD} value={subject} maxLength={MESSAGE_LIMITS.subjectMax} disabled={!canEdit} onFocus={() => { focused.current = { kind: 'subject' }; }} onChange={(e) => setSubject(e.target.value)} /></div>}
         {(single ? [parts[0] ?? ''] : parts).map((p, i) => <div key={i}>
@@ -230,6 +237,8 @@ export function MessageEditor({ item, defaults, data, meId, role, onData, onClos
         {warnings.length > 0 && <ul className="space-y-1 rounded-xl bg-warm-soft px-4 py-3 text-sm text-warm" aria-label="Things to check">{warnings.map((w) => <li key={w}>{w}</li>)}</ul>}
         {canEdit && dirty && name.trim() !== '' && problem && <p role="alert" className="text-sm text-hot">{problem.message}</p>}
       </div>
+  );
+  const previewEl = (
       <div aria-label="Preview" className="rounded-2xl bg-sunken p-4">
         <p className="mb-2 text-xs font-medium text-muted">Preview for Asha{courseId ? `, ${courseName}` : ''}</p>
         {email ? <div className="rounded-xl bg-card p-3 text-sm"><p className="font-semibold">{preview(subject) || 'Subject'}</p>{item?.picture && <PictureThumb id={item.picture.id} alt={`Picture: ${item.picture.name}`} className="mt-2 max-h-44 w-auto max-w-full" />}<p className="mt-2 whitespace-pre-wrap text-ink-2">{preview(parts[0] ?? '') || 'Body'}</p>
@@ -242,9 +251,11 @@ export function MessageEditor({ item, defaults, data, meId, role, onData, onClos
             <p className="pt-1 text-[11px] text-faint">A rough picture of an RCS message. Nothing is sent.</p></div>
           : <div className="space-y-1.5">{parts.map((p, i) => <div key={i} className="max-w-[90%] rounded-2xl rounded-tl-sm bg-good-soft px-3 py-2 text-sm text-ink">{preview(p) || <span className="text-faint">Part {i + 1}</span>}</div>)}</div>}
       </div>
-    </div>
-
+  );
+  const errEl = (<>
     {error && <p role="alert" className="mt-4 rounded-xl bg-hot-soft px-4 py-3 text-sm text-hot">{error}</p>}
+  </>);
+  const actionsEl = (<>
     {canEdit ? <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-line pt-4">
       <Button variant="primary" onClick={put} disabled={busy || !dirty || !!problem}><Check size={16} /> {item ? 'Save changes' : 'Save as draft'}</Button>
       {moves.map(({ to, why }) => <Button key={to} variant={to === 'approved' ? 'primary' : 'secondary'} disabled={busy || dirty || !!why} title={dirty ? 'Save your changes first' : why ?? undefined}
@@ -252,11 +263,77 @@ export function MessageEditor({ item, defaults, data, meId, role, onData, onClos
       {item && moves.some((m) => m.to === 'approved' && m.why) && <span className="text-xs text-muted">{moves.find((m) => m.to === 'approved')!.why}</span>}
     </div> : <p className="mt-5 border-t border-line pt-4 text-sm text-muted">Only a manager or an admin can change messages.</p>}
 
+  </>);
+  const actionsPopupEl = (<>
+    {canEdit ? <div className="flex flex-wrap items-center gap-2">
+      <Button variant="primary" onClick={put} disabled={busy || !dirty || !!problem}><Check size={16} /> {item ? 'Save changes' : 'Save as draft'}</Button>
+      {moves.map(({ to, why }) => <Button key={to} variant={to === 'approved' ? 'primary' : 'secondary'} disabled={busy || dirty || !!why} title={dirty ? 'Save your changes first' : why ?? undefined}
+        onClick={() => (to === 'approved' || to === 'retired' ? setAsk(to) : move(to))}>{MOVE_LABEL[to]}</Button>)}
+      {item && moves.some((m) => m.to === 'approved' && m.why) && <span className="text-xs text-muted">{moves.find((m) => m.to === 'approved')!.why}</span>}
+    </div> : <p className="text-sm text-muted">Only a manager or an admin can change messages.</p>}
+
+  </>);
+  const askEl = (<>
     {ask && <Modal title={ask === 'approved' ? 'Approve this message?' : 'Retire this message?'} onClose={() => setAsk(null)} footer={<>
       <Button onClick={() => setAsk(null)} disabled={busy}>Go back</Button><Button variant="primary" onClick={() => move(ask)} disabled={busy}>{busy ? 'Working…' : ask === 'approved' ? 'Approve' : 'Retire'}</Button></>}>
       {ask === 'approved'
         ? <p>You are saying these words are correct and allowed to go to leads, including any fee, date or offer they mention. Nothing is sent in this step. Later, only approved messages can be used.</p>
         : <p>It will never be used again, but it stays in the library for the record. You can bring it back as a draft.</p>}
     </Modal>}
+  </>);
+
+  if (popup) {
+    const kindLabel = channel === 'whatsapp' ? 'WhatsApp' : channel === 'email' ? 'Email' : 'RCS';
+    const hasEdits = item ? dirty : parts.some((p) => p.trim()) || subject.trim() !== '';
+    const navBlocked = hasEdits ? 'Save your changes first' : undefined;
+    const arrow = 'rounded-lg p-1.5 text-muted hover:bg-sunken hover:text-ink disabled:opacity-40 disabled:hover:bg-transparent';
+    return <>
+      <Modal size="xl" title={item ? item.name : 'New message'} onClose={() => { if (!ask) onClose(); }}
+        subtitle={<>{FLOW_STAGE_LABEL[stage]} · {kindLabel} · {MESSAGE_STATUS_LABEL[status]}{item?.isSample && <span className="ml-2 align-middle"><SampleBadge label="Sample wording" /></span>}</>}
+        actions={nav && <>
+          <button type="button" className={arrow} aria-label="Previous message" title={navBlocked ?? 'Previous message'} disabled={!nav.onPrev || !!navBlocked} onClick={nav.onPrev}><ChevronLeft size={18} /></button>
+          <button type="button" className={arrow} aria-label="Next message" title={navBlocked ?? 'Next message'} disabled={!nav.onNext || !!navBlocked} onClick={nav.onNext}><ChevronRight size={18} /></button></>}
+        footer={<div className="flex w-full flex-wrap items-center justify-between gap-3">
+          <p className="min-w-0 text-sm text-muted"><span className="font-medium text-ink">{MESSAGE_STATUS_LABEL[status]}</span>{item ? ` · last edited ${ago(item.updatedAt)}${item.updatedByName ? ` by ${item.updatedByName}` : ''}` : ' · not saved yet'}</p>
+          {actionsPopupEl}</div>}>
+        <div className="grid gap-6 text-ink lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          <div className="min-w-0 space-y-4">
+            <p className="text-sm text-muted">{FLOW_STAGE_HINT[stage]}.{item ? '' : ' Write the words, then save as a draft.'}</p>
+            {noticesEl}{aiEl}
+            {wordsEl}
+            {gridEl}
+            {mediaEl}
+            {errEl}
+          </div>
+          <aside aria-label="What the customer sees" className="min-w-0 lg:sticky lg:top-0 lg:self-start">
+            <h3 className="mb-2 text-sm font-semibold">What the customer sees</h3>
+            <div className="space-y-3 rounded-2xl bg-sunken p-4">
+              {channel === 'whatsapp' && <>
+                {item?.video && <MessageVideo id={item.video.id} name={item.video.name} status={item.video.status} />}
+                {item?.picture && <PictureThumb id={item.picture.id} alt={`Picture: ${item.picture.name}`} className="max-h-56 w-full rounded-xl" />}
+                {item?.carousel && <MessageCarouselTile name={item.carousel.name} cards={item.carousel.cards} />}</>}
+              {previewEl}
+            </div>
+          </aside>
+        </div>
+      </Modal>
+      {askEl}
+    </>;
+  }
+
+  return <Card className="min-w-0 p-5">
+    {headerEl}
+    {noticesEl}
+    {gridEl}
+    {mediaEl}
+    {aiEl}
+    <div className="mt-4 grid gap-5 xl:grid-cols-[minmax(0,1fr)_16rem]">
+      {wordsEl}
+      {previewEl}
+    </div>
+    {errEl}
+    {actionsEl}
+    {askEl}
   </Card>;
+
 }

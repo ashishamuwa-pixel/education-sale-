@@ -59,6 +59,10 @@ function ContentBoard({ channel }: { channel: 'whatsapp' | 'email' | 'rcs' }) {
   const canWrite = data.canEdit && data.aiAvailable;
   const editing = target !== null && (target.kind === 'new' || openItem !== null);
   const shownSections = sections.map((s) => ({ ...s, shown: s.cards.filter((c) => inFilter(c, filter)) })).filter((s) => s.shown.length);
+  const shownCards = shownSections.flatMap((x) => x.shown);
+  const at = shownCards.findIndex((c) => c.key === selectedKey);
+  const prevCard = at > 0 ? shownCards[at - 1] : undefined;
+  const nextCard = at >= 0 && at < shownCards.length - 1 ? shownCards[at + 1] : undefined;
 
   return <div className="mx-auto max-w-[1400px] space-y-4">
     <div className="flex flex-wrap items-start justify-between gap-3">
@@ -108,20 +112,20 @@ function ContentBoard({ channel }: { channel: 'whatsapp' | 'email' | 'rcs' }) {
         </div>
       </div>
 
-      <div className={cx('grid items-start gap-4 p-4', editing && 'lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]')}>
-        <div className={cx('min-w-0 space-y-6', editing && 'hidden lg:block')}>
+      <div className="grid items-start gap-4 p-4">
+        <div className="min-w-0 space-y-6">
           {counts.total === 0 ? <EmptyState icon={<Plus size={22} />} title={`The Timeline has no ${noun} steps yet`}>Add a step on the <Link href="/timeline" className="underline">Timeline</Link> and its card appears here, ready to write.</EmptyState>
             : shownSections.length === 0 ? <EmptyState title="Nothing matches this filter"><Button size="sm" onClick={() => setFilter('all')}>Show all {counts.total}</Button></EmptyState>
             : shownSections.map((s) => <section key={s.id} aria-label={s.title}>
               <header className="mb-2 flex flex-wrap items-baseline gap-x-3"><h2 className="text-base font-semibold">{s.title}</h2><span className="text-xs text-muted">{s.note}</span></header>
-              <div className={cx('grid gap-3', editing ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2' : 'grid-cols-[repeat(auto-fill,minmax(14rem,1fr))]')}>
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-3">
                 {s.shown.map((c) => <CardView key={c.key} c={c} selected={selectedKey === c.key} onOpen={() => openCard(c)} canEdit={data.canEdit} />)}
               </div>
             </section>)}
         </div>
-        {editing && <div className="min-w-0"><MessageEditor key={target!.kind === 'new' ? `new-${target!.card.key}-${language}` : openItem!.id + ':' + openItem!.version} item={openItem}
+        {editing && <MessageEditor popup nav={{ onPrev: prevCard ? () => openCard(prevCard) : undefined, onNext: nextCard ? () => openCard(nextCard) : undefined }} key={target!.kind === 'new' ? `new-${target!.card.key}-${language}` : openItem!.id + ':' + openItem!.version} item={openItem}
           defaults={target!.kind === 'new' ? { channel: channel as MessageChannel, stage: target!.card.stage, language, name: target!.card.label } : { channel: channel as MessageChannel, stage: openItem!.stage, language }}
-          data={data} meId={me.id} role={me.role} onData={(d, id) => { setData(d); if (id) setTarget({ kind: 'edit', id }); }} onClose={() => setTarget(null)} /></div>}
+          data={data} meId={me.id} role={me.role} onData={(d, id) => { setData(d); if (id) setTarget({ kind: 'edit', id }); }} onClose={() => setTarget(null)} />}
       </div>
     </Card>
 

@@ -76,7 +76,7 @@ export function ErrorState({ message, onRetry, title = 'This could not load', ch
 }
 
 /** A plain dialog: closes on Escape and on the backdrop, keeps focus inside while open, and gives focus back. */
-export function Modal({ title, children, onClose, footer, wide }: { title: string; children: ReactNode; onClose: () => void; footer: ReactNode; wide?: boolean }) {
+export function Modal({ title, subtitle, children, onClose, footer, wide, size, actions }: { title: string; /** A line under the title. */ subtitle?: ReactNode; children: ReactNode; onClose: () => void; footer: ReactNode; wide?: boolean; /** 'xl': a large two-column window. */ size?: 'xl'; /** Shown beside the close button (for example previous and next). */ actions?: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   // Callers pass a fresh onClose on every render; keep the latest in a ref so the
   // effect below runs once. Otherwise focus jumped back to the first box on every keystroke.
@@ -101,9 +101,9 @@ export function Modal({ title, children, onClose, footer, wide }: { title: strin
   // Drawn at the top of the page, not inside the screen: some screens sit in a box that is taller than the window (or moves), and a dialog inside it was centred on
   // the whole page and could fall below the visible part, out of reach of its buttons.
   const dialog = <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--overlay)] p-4 backdrop-blur-[2px]" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-    <div ref={ref} role="dialog" aria-modal="true" aria-label={title} className={cx('flex max-h-[calc(100dvh-2rem)] w-full flex-col rounded-2xl border border-line bg-card p-6 shadow-pop', wide ? 'max-w-2xl' : 'max-w-md')}>
-      <div className="mb-3 flex shrink-0 items-start justify-between gap-4"><h2 className="text-[17px] font-semibold tracking-tight">{title}</h2>
-        <button onClick={onClose} aria-label="Close" className="rounded-lg p-1 text-muted hover:bg-sunken hover:text-ink"><X size={18} /></button></div>
+    <div ref={ref} role="dialog" aria-modal="true" aria-label={title} className={cx('flex max-h-[calc(100dvh-2rem)] w-full flex-col rounded-2xl border border-line bg-card p-6 shadow-pop', size === 'xl' ? 'h-[calc(100dvh-2rem)] max-w-6xl' : wide ? 'max-w-2xl' : 'max-w-md')}>
+      <div className="mb-3 flex shrink-0 items-start justify-between gap-4"><div className="min-w-0"><h2 className="text-[17px] font-semibold tracking-tight">{title}</h2>{subtitle && <div className="mt-1 text-sm font-normal text-muted">{subtitle}</div>}</div>
+        <div className="flex shrink-0 items-center gap-1">{actions}<button onClick={onClose} aria-label="Close" className="rounded-lg p-1 text-muted hover:bg-sunken hover:text-ink"><X size={18} /></button></div></div>
       <div className="min-h-0 flex-1 overflow-y-auto text-sm text-muted">{children}</div>
       <div className="mt-6 flex shrink-0 justify-end gap-2">{footer}</div>
     </div>
