@@ -67,6 +67,10 @@ export function CallsScreen() {
         <Tile label="Hot" value={String(s.hot)} note="Calls scored Hot" />
       </> : Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-24" />)}
     </div>
+    {data?.engine && me.role !== 'counsellor' && (data.engine.mode === 'mock' || (data.engine.mode === 'bolify' && !data.engine.ready)) && <p role="status" className="mb-4 rounded-xl border border-warm/40 bg-warm-soft px-4 py-2.5 text-sm text-ink">
+      {data.engine.mode === 'mock'
+        ? <><strong>AI calling is in simulated mode on the server.</strong> A new lead gets a pretend call and no real call goes out. An admin sets <code>ENGINE_MODE</code> to <code>bolify</code> in Render (Environment) to place real calls.</>
+        : <><strong>AI calling is on, but Bolify is not fully set up.</strong> Calls wait until these are set in Render: {data.engine.missing.join(', ')}.</>}</p>}
     {allSimulated && <p className="mb-4 rounded-xl border border-dashed border-faint/60 bg-card px-4 py-2.5 text-sm text-muted">Every call here was made by the <strong>simulated engine</strong>. No real call was placed and no real person was reached.</p>}
 
     <Card className="overflow-hidden">

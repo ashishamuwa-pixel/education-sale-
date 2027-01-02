@@ -1,6 +1,7 @@
 import type { Context } from 'hono';
 import { getEngine } from '../engine';
 import { handleBolifyCallback } from '../engine/bolify/callback';
+import { callLog } from '../engine/calllog';
 import { handleBolifyToolReport } from '../engine/bolify/tool';
 import { handleEmailWebhook } from '../email/webhook';
 import { handleWhatsAppWebhook, verifyWhatsAppChallenge } from '../whatsapp/webhook';
@@ -36,6 +37,7 @@ export const emailWebhook = async (c: Context) => {
 export const bolifyWebhook = async (c: Context) => {
   const rawBody = await c.req.text();
   const reply = await handleBolifyCallback({ headers: c.req.raw.headers, rawBody });
+  callLog(reply.status === 200 ? 'info' : 'warn', 'call.webhook', { source: 'bolify-callback', http: reply.status, applied: false, note: reply.status === 200 ? 'received, not applied (format not confirmed)' : 'refused' });
   return c.json(reply.body, reply.status);
 };
 

@@ -2,6 +2,8 @@ import type { Context } from 'hono';
 import { z } from 'zod';
 import { CALL_OUTCOMES, CALL_STATUSES, TEMPERATURES } from '@crm/shared';
 import { asCaller } from '../db';
+import { env } from '../env';
+import { bolifyConfig, isConfigured, missingSettings } from '../engine/bolify/client';
 import { ApiError, fromDb, ok } from '../http';
 
 const query = z.object({
@@ -21,6 +23,12 @@ const attemptQuery = z.object({
   page: z.coerce.number().int().min(1).max(10_000).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(10),
 });
+/** How AI calling is set up on this server: the mode, and for Bolify which settings are missing (names only). */
+export function engineStatus() {
+  const mode = env().ENGINE_MODE;
+  const cfg = bolifyConfig();
+  return { mode, ready: mode === 'bolify' ? isConfigured(cfg) : mode !== 'mock', missing: mode === 'bolify' ? missingSettings(cfg) : [] };
+}
 const likeEscape = (s: string) => s.replace(/[\\%_]/g, (m) => '\\' + m);
 
 /**
@@ -64,6 +72,7 @@ export const callsRead = {
       })),
       total: Number(out.rows[0]?.total ?? 0), page: f.page, pageSize: f.pageSize,
       summary: { calls: out.sum.calls, answered: out.sum.answered, avgDurationSec: out.sum.avg_duration_sec, hot: out.sum.hot, leads: out.sum.leads, simulated: out.sum.simulated },
+      engine: engineStatus(),
     });
   },
 

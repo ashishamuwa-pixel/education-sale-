@@ -41,11 +41,14 @@ services:
         value: https://education-sale-admin-ai-crm9.vercel.app
       - key: API_ALLOWED_ORIGINS
         value: https://education-sale-admin-ai-crm9.vercel.app
-      # Nothing real is called or sent until you say so.
+      # The three modes are NOT pinned here. A fixed value in this file is put back on every blueprint sync (every push that changes this file),
+      # which silently switched real AI calling (ENGINE_MODE=bolify) back to the simulated engine. "sync: false" means: you set the value once in
+      # Render (Environment) and a sync never touches it. Start with mock; nothing real is called or sent until you say so.
+      #   ENGINE_MODE    mock | bolify (real AI calls through Bolify)     WHATSAPP_MODE / EMAIL_MODE    mock | live
       - key: ENGINE_MODE
-        value: mock
+        sync: false
       - key: WHATSAPP_MODE
-        value: mock
+        sync: false
       # Meta WhatsApp Cloud API. Fill these in Render (Environment), never in this file or in chat. Real sending also needs the admin's Sending switch and a test number.
       - key: WHATSAPP_API_TOKEN
         sync: false
@@ -56,7 +59,7 @@ services:
       - key: WHATSAPP_VERIFY_TOKEN
         sync: false
       - key: EMAIL_MODE
-        value: mock
+        sync: false
       # Resend. Fill these in Render (Environment), never in this file or in chat. Real email also needs the admin's Email sending switch and a test address.
       - key: EMAIL_API_KEY
         sync: false

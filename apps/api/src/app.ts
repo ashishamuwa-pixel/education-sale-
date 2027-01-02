@@ -56,7 +56,8 @@ export function createApp() {
   // Every request is small, except a video upload (16 MB) or a picture upload (5 MB), which are checked after the person has signed in.
   app.use('*', (c, next) => (c.req.method === 'POST' && ['/api/v1/videos', '/api/v1/images'].includes(new URL(c.req.url).pathname) ? next() : small(c, next)));
 
-  app.get('/api/v1/health', (c) => c.json({ success: true, data: { ok: true } }));
+  // The engine mode is shown on purpose: a server left on "mock" places no real AI call, and this is the quickest way to see it. No key or setting value is ever shown.
+  app.get('/api/v1/health', (c) => c.json({ success: true, data: { ok: true, engine: env().ENGINE_MODE } }));
 
   // Public: lead capture. Limited per source and caller address.
   app.post('/api/v1/capture/:sourceId',

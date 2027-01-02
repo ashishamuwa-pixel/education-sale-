@@ -2,9 +2,10 @@ import { nextWindowStart, type Handoff, type HandoffReceipt } from '@crm/shared'
 import { asService } from '../../db';
 import { handleCanonicalWebhook } from '../results';
 import type { AutomationEngine, WebhookReply, WebhookRequest } from '../types';
-import { bolifyConfig, isConfigured, leadProblem, type FetchFn } from './client';
+import { bolifyConfig, isConfigured, leadProblem, missingSettings, type FetchFn } from './client';
 import { handleBolifyCallback } from './callback';
 import { dispatchCalls } from './dispatcher';
+import { callLog, warnNotConfigured } from '../calllog';
 
 export interface Clock { now(): Date }
 
@@ -22,7 +23,7 @@ export class BolifyEngine implements AutomationEngine {
   async captureLead(h: Handoff): Promise<HandoffReceipt> {
     const cfg = bolifyConfig();
     // Not set up: refuse, so the hand-off waits and is retried with growing waits. Nothing is lost and nothing is sent.
-    if (!isConfigured(cfg)) throw new Error('Bolify is not set up (key or dialer is missing)');
+    if (!isConfigured(cfg)) { warnNotConfigured(missingSettings(cfg)); throw new Error('Bolify is not set up (key or dialer is missing)'); }
     const ref = { engineRef: `bolify-${h.lead.id}` };
 
     // A person took over, or automation was stopped: cancel what is waiting.
@@ -36,7 +37,13 @@ export class BolifyEngine implements AutomationEngine {
     const problem = leadProblem({ name: h.lead.name, phone: h.lead.phone, email: h.lead.email });
     const now = (this.deps.clock ?? { now: () => new Date() }).now();
     const at = nextWindowStart(new Date(now.getTime() + h.policy.firstCallDelayMinutes * 60_000), h.policy.callWindow);
-    await asService((tx) => tx.query('select public.queue_call_attempt($1, $2, $3)', [h.lead.id, at.toISOString(), problem]));
+    const queued = await asService((tx) => tx.query<{ id: string | null }>('select public.queue_call_attempt($1, $2, $3) as id', [h.lead.id, at.toISOString(), problem]));
+    const attemptId = queued.rows[0]?.id ?? null;
+    const wanted = now.getTime() + h.policy.firstCallDelayMinutes * 60_000;
+    callLog(problem ? 'warn' : 'info', problem ? 'call.refused' : attemptId ? 'call.scheduled' : 'call.duplicate_ignored', {
+      correlationId: attemptId, leadId: h.lead.id, createdAt: now.toISOString(), scheduledAt: at.toISOString(), delayMinutes: h.policy.firstCallDelayMinutes,
+      deferredByWindow: at.getTime() > wanted, category: problem ? 'invalid_lead' : undefined,
+    });
     return ref;
   }
 

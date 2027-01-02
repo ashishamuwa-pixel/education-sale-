@@ -114,7 +114,15 @@ requests with lead, phone (masked unless you own the lead), attempt, status, tim
 5. To stop: set `ENGINE_MODE` back. Calls still queued stay in the table and are not sent while the mode is not `bolify`; cancel them with
    `select public.cancel_call_attempts(lead_id, 'Switched off')` if you do not want them sent when it is switched on again.
 
-Not confirmed by any real run: that Bolify accepts this exact request from our server, the reply's shape, and the callback. Live calling is not claimed to work.
+Not confirmed by any real run: the reply's full shape and the callback. (On 31 Dec 2026 Bolify accepted this request from our server for 11 of 12 test leads, HTTP 200, and one answered a "webhook tool" report; the other one got an HTTP 500.)
+
+## If no call goes out (check in this order)
+1. **Is the server in the right mode?** Open `https://<your-api>/api/v1/health`: `"engine":"bolify"` must be shown. `"engine":"mock"` means the server places NO real call: a new lead gets a pretend call about 2 minutes later (shown as Simulated, and the AI Calls screen says "AI calling is in simulated mode on the server"). Set `ENGINE_MODE` to `bolify` in Render (Environment) and save; Render restarts the service.
+   The blueprint (`render.yaml`) no longer pins `ENGINE_MODE`, `WHATSAPP_MODE` or `EMAIL_MODE`: a fixed value there was put back on every blueprint sync and silently switched real calling off (seen 2 Jan 2027).
+2. **Are the settings there?** With `ENGINE_MODE=bolify` the AI Calls screen (admins and managers) says which of `BOLIFY_API_KEY` and `BOLIFY_DIALER_ID` is missing, and the server log has `call.blocked_not_configured` naming them (never their values).
+3. **Is the server awake?** On Render's free plan the service sleeps after about 15 minutes without a visit, and the worker only runs while it is awake. A lead arriving wakes it, so the first call still goes out; later retries and next-morning calls do not. Use the Starter plan before real leads.
+4. **Read the log.** Every call attempt has one id (`correlationId`, the `call_attempts` id) through these lines, all JSON with `"component":"calls"`: `calls.startup` (mode and worker), `call.scheduled` (lead created, due time, whether the calling window moved it), `call.refused`, `call.duplicate_ignored`, `call.sending`, `call.submitted` (HTTP status, whether Bolify's reply had a call id, and the NAMES of the fields in the reply), `call.failed` (category: `not_configured`, `invalid_lead`, `auth`, `rate_limited`, `provider_unavailable`, `provider_error`, `timeout`, `rejected`), `call.webhook` (Bolify's report or callback received and what happened). No key, phone number, name or reply text is ever logged.
+5. **Results:** only an ANSWERED call reports back (Bolify's in-call webhook tool, or Import from Bolify). An unanswered call sends nothing, so its request stays "Submitted" and no retry is planned for it; Bolify's own callback (`/hooks/bolify`) is accepted and logged but not applied because its format has not been given.
 
 ## Importing Bolify's call-log export
 Until Bolify can send results by itself, a manager or admin opens **AI Calls, Import from Bolify** and chooses the file from Bolify's **Call Logs, Export CSV**.

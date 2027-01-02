@@ -62,7 +62,9 @@ export interface CallRow { id: string; leadId: string; leadName: string; leadSta
   status: 'answered' | 'not_answered' | 'failed' | 'in_progress'; outcome: string | null; temperature: Temperature | null; language: string | null; startedAt: string | null;
   endedAt: string | null; durationSec: number | null; summary: string | null; transcript: string | null; recordingUrl: string | null; simulated: boolean }
 export interface CallsList { items: CallRow[]; total: number; page: number; pageSize: number;
-  summary: { calls: number; answered: number; avgDurationSec: number; hot: number; leads: number; simulated: number } }
+  summary: { calls: number; answered: number; avgDurationSec: number; hot: number; leads: number; simulated: number };
+  /** How AI calling is set up on the server: the mode and, for Bolify, which settings are missing (names only). */
+  engine?: { mode: 'mock' | 'live' | 'pull' | 'bolify'; ready: boolean; missing: string[] } }
 
 export type InboxTab = 'all' | 'unread' | 'needs_reply' | 'with_person';
 export interface InboxItem {
