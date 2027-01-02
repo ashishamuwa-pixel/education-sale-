@@ -199,6 +199,8 @@ export interface MessageItem {
   approvedByName: string | null; approvedAt: string | null; warnings: string[];
   /** The video this WhatsApp message carries, if any. */
   video: { id: string; name: string | null; status: LibraryStatus } | null;
+  /** The carousel this WhatsApp message carries, if any (never together with a video). */
+  carousel: { id: string; name: string | null; status: LibraryStatus; cards: number } | null;
 }
 export interface PlanStep { stage: FlowStage; day: number; channel: MessageChannel; label: string }
 export interface MessagesData {
@@ -208,6 +210,7 @@ export interface MessagesData {
   /** Every WhatsApp and email step of the Timeline with its day: the Content plan shows one card for each. */
   plan: PlanStep[];
   courses: { id: string; name: string; code: string }[]; videos: { id: string; name: string; status: LibraryStatus }[];
+  carousels: { id: string; name: string; status: LibraryStatus }[];
   canEdit: boolean; aiAvailable: boolean; limits: { nameMax: number; whatsappParts: number; partMax: number; subjectMax: number; bodyMax: number };
 }
 /** Videos for WhatsApp messages (step 7a). The file itself never comes with the list. */
@@ -220,5 +223,18 @@ export interface VideoItem {
 export interface VideosData {
   items: VideoItem[]; courses: { id: string; name: string; code: string }[]; canEdit: boolean;
   limits: { maxFileBytes: number; spaceBytes: number; usedBytes: number };
+}
+/** Pictures and carousels for WhatsApp messages (step 7b). A picture's file never comes with the list: it is fetched on its own, signed in. */
+export interface PictureItem { id: string; name: string; fileName: string; mime: 'image/jpeg' | 'image/png'; width: number; height: number; sizeBytes: number; isSample: boolean; createdAt: string; usedBy: number }
+export interface CarouselCardItem { imageId: string; text: string; buttons: string[] }
+export interface CarouselItem {
+  id: string; name: string; courseId: string | null; courseName: string | null; status: LibraryStatus; version: number; isSample: boolean;
+  createdByName: string | null; updatedBy: string | null; updatedByName: string | null; updatedAt: string; approvedByName: string | null; approvedAt: string | null;
+  /** How many library messages carry this carousel. */
+  usedBy: number; cards: CarouselCardItem[];
+}
+export interface CarouselsData {
+  items: CarouselItem[]; images: PictureItem[]; courses: { id: string; name: string; code: string }[]; canEdit: boolean;
+  limits: { minCards: number; maxCards: number; textMax: number; buttonMax: number; maxButtons: number; nameMax: number; maxFileBytes: number; spaceBytes: number; usedBytes: number };
 }
 export interface AiDraft { subject: string | null; parts: string[]; warnings: string[]; draftOnly: true }

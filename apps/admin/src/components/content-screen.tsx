@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { CalendarDays, Film, Info, MoreHorizontal, Plus, Smartphone, Sparkles, Workflow } from 'lucide-react';
+import { CalendarDays, Film, Info, LayoutList, MoreHorizontal, Plus, Smartphone, Sparkles, Workflow } from 'lucide-react';
 import { FLOW_STAGE_LABEL } from '@crm/shared/flow';
 import { MESSAGE_LANGUAGES, MESSAGE_LANGUAGE_LABEL, MESSAGE_STATUS_LABEL, type MessageChannel, type MessageLanguage } from '@crm/shared/messages';
 import { api } from '@/lib/api';
@@ -15,6 +15,7 @@ import { CONTENT_CHANNELS, type ContentChannel } from './nav';
 import { Popover } from './popover';
 import { useMe } from './shell';
 import { Button, Card, cx, EmptyState, ErrorState, Skeleton } from './ui';
+import { CarouselScreen } from './carousel-screen';
 import { VideosScreen } from './videos-screen';
 
 const LABEL = 'mb-1 block text-xs font-medium text-muted';
@@ -22,15 +23,15 @@ const LABEL = 'mb-1 block text-xs font-medium text-muted';
 /** Outreach, Content plan: one screen for each channel. WhatsApp and Email are the card boards; Videos is the video library; RCS and Carousel say plainly that they are not built. */
 export function ContentScreen({ channel }: { channel: ContentChannel }) {
   if (channel === 'videos') return <VideosScreen />;
+  if (channel === 'carousel') return <CarouselScreen />;
   if (channel === 'whatsapp' || channel === 'email') return <ContentBoard key={channel} channel={channel} />;
-  return <NotBuiltChannel channel={channel} />;
+  return <NotBuiltChannel channel={channel as 'rcs'} />;
 }
 
-const SOON: Record<'rcs' | 'carousel', { why: string; need: string }> = {
+const SOON: Record<'rcs', { why: string; need: string }> = {
   rcs: { why: 'RCS is a richer kind of text message with pictures and buttons.', need: 'The CRM has no RCS sender and no RCS message type yet, and nothing here can be approved or sent through it.' },
-  carousel: { why: 'A carousel is one WhatsApp message with 2 to 10 swipeable cards, each with a picture, a title and a button.', need: 'The CRM has no picture storage and no carousel templates yet. Each carousel also needs a template that Meta has approved.' },
 };
-function NotBuiltChannel({ channel }: { channel: 'rcs' | 'carousel' }) {
+function NotBuiltChannel({ channel }: { channel: 'rcs' }) {
   const meta = CONTENT_CHANNELS.find((c) => c.key === channel)!;
   return <div className="mx-auto max-w-[1400px] space-y-4">
     <div><h1 className="page-title">{meta.title}</h1><p className="mt-1 max-w-2xl text-sm text-muted">Part of the Content plan, next to WhatsApp, Email and Videos.</p></div>
@@ -153,6 +154,7 @@ function CardView({ c, selected, onOpen, canEdit }: { c: BoardCard; selected: bo
       {c.state === 'empty' ? <span className="rounded-full bg-sunken px-2.5 py-0.5 text-xs font-medium text-muted">Empty</span> : <StatusChip status={c.state} />}
     </span>
     {m?.video && <span className="flex items-center gap-2 rounded-lg bg-sunken px-2.5 py-2 text-xs text-ink-2"><Film size={14} className="shrink-0 text-muted" aria-hidden /><span className="truncate">Video: {m.video.name}</span>{m.video.status !== 'approved' && <span className="shrink-0 text-warm">{MESSAGE_STATUS_LABEL[m.video.status].toLowerCase()}</span>}</span>}
+    {m?.carousel && <span className="flex items-center gap-2 rounded-lg bg-sunken px-2.5 py-2 text-xs text-ink-2"><LayoutList size={14} className="shrink-0 text-muted" aria-hidden /><span className="truncate">Carousel: {m.carousel.name}, {m.carousel.cards} cards</span>{m.carousel.status !== 'approved' && <span className="shrink-0 text-warm">{MESSAGE_STATUS_LABEL[m.carousel.status].toLowerCase()}</span>}</span>}
     <b className="text-sm">{c.label}</b>
     {m ? <>
       {c.channel === 'email' && m.subject && <span className="text-xs font-medium text-ink-2">{m.subject}</span>}

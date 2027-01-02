@@ -25,11 +25,14 @@ export function CustomerViewModal({ sections, channel, courseName, language, onC
           <div className="space-y-3">
             {s.cards.map((c) => <div key={c.key}>
               <p className="mb-1 text-[11px] font-medium text-faint">{dayLabel(c.day!)} · {c.label}</p>
-              {c.message && c.state === 'approved'
+              {c.message && c.state === 'approved' && ((c.message.video && c.message.video.status !== 'approved') || (c.message.carousel && c.message.carousel.status !== 'approved'))
+                ? <p className="rounded-xl border border-dashed border-line-2 px-3 py-2 text-xs text-muted">Skipped: this message carries a {c.message.video && c.message.video.status !== 'approved' ? 'video' : 'carousel'} that is not approved yet.</p>
+              : c.message && c.state === 'approved'
                 ? channel === 'email'
                   ? <div className="rounded-xl bg-card p-3 text-sm shadow-card"><p className="font-semibold">{fill(c.message.subject ?? '')}</p><p className="mt-2 whitespace-pre-wrap text-ink-2">{fill(c.message.parts[0] ?? '')}</p></div>
                   : <div className="space-y-1">{c.message.parts.map((p, i) => <div key={i} className="max-w-[88%] whitespace-pre-wrap rounded-2xl rounded-tl-sm bg-good-soft px-3 py-2 text-sm text-ink">{fill(p)}</div>)}
-                    {c.message.video && <div className="max-w-[88%] rounded-2xl rounded-tl-sm bg-good-soft px-3 py-2 text-xs text-ink-2">Video: {c.message.video.name}</div>}</div>
+                    {c.message.video && <div className="max-w-[88%] rounded-2xl rounded-tl-sm bg-good-soft px-3 py-2 text-xs text-ink-2">Video: {c.message.video.name}</div>}
+                    {c.message.carousel && <div className="max-w-[88%] rounded-2xl rounded-tl-sm bg-good-soft px-3 py-2 text-xs text-ink-2">Carousel: {c.message.carousel.name}, {c.message.carousel.cards} cards (swipe)</div>}</div>
                 : <p className="rounded-xl border border-dashed border-line-2 px-3 py-2 text-xs text-muted">{c.message ? `Not sent yet: this message is ${MESSAGE_STATUS_LABEL[c.message.status].toLowerCase()}, not approved.` : 'Nothing is written for this step yet.'}</p>}
             </div>)}
           </div>
