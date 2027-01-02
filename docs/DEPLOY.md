@@ -76,7 +76,7 @@ Only after plain WhatsApp works for you (same Meta keys, Sending on, your own nu
 5. Press **Send a test carousel** to your own number. Check the phone: the words, each card's picture and buttons, and that tapping a button shows up as a reply in the Inbox. Nothing was tested against the real WhatsApp here; tell me what arrives.
 
 ## Pictures on WhatsApp messages
-RCS (part 1) needs nothing to be set up: it is simulated only, and migration 1200 is applied live only when the owner says so. Real RCS sending is not built and needs a provider first.
+RCS (part 1) needs nothing to be set up: it is simulated only, and migration 1200 is already applied live. Real RCS sending is not built and needs a provider first.
 
 Only after plain WhatsApp works for you and the owner has applied migration 1100. A picture goes out for real only through the same gate, to listed numbers.
 1. Add the picture on **Content plan > Carousel** (the picture shelf; JPEG or PNG, 5 MB or less). On the **Messages** screen open a WhatsApp message, choose **Picture**, put it on, then approve the message again (approving the message approves its picture).
