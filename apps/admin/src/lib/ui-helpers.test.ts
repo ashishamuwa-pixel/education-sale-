@@ -40,6 +40,10 @@ describe('crumbsFor', () => {
     expect(crumbsFor('/leads/abc-123', nav)).toEqual(['Admissions', 'Leads']);
     expect(crumbsFor('/ai-calls', nav)).toEqual(['Conversations', 'AI Calls']);
   });
+  it('adds the sub-entry of a screen that has them', () => {
+    const n = [{ group: 'Outreach', href: '/content', label: 'Content plan', children: [{ href: '/content/whatsapp', label: 'WhatsApp' }, { href: '/content/email', label: 'Email' }] }];
+    expect(crumbsFor('/content/email', n)).toEqual(['Outreach', 'Content plan', 'Email']); expect(crumbsFor('/content', n)).toEqual(['Outreach', 'Content plan']);
+  });
   it('falls back to the product name for an unknown path', () => {
     expect(crumbsFor('/nowhere', nav)).toEqual(['JK Shah Classes']);
   });

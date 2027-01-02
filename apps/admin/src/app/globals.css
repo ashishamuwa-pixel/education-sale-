@@ -18,6 +18,8 @@
   --card-shadow: 0 1px 2px rgb(15 19 32 / 0.04), 0 1px 1px rgb(15 19 32 / 0.02);
   --pop-shadow: 0 12px 32px -8px rgb(15 19 32 / 0.18), 0 2px 6px rgb(15 19 32 / 0.06);
   --overlay: rgb(15 19 32 / 0.4);
+  /* The navy sidebar (same in both themes): its own surface, text, hover, active and divider colours. */
+  --side: #111a36; --side-ink: #eef1fb; --side-muted: #aab4d2; --side-hover: rgb(255 255 255 / 0.07); --side-active: rgb(255 255 255 / 0.13); --side-line: rgb(255 255 255 / 0.1); --side-accent: #9aa7ff;
   color-scheme: light;
 }
 :root[data-theme='dark'] {
@@ -32,6 +34,7 @@
   --card-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
   --pop-shadow: 0 16px 40px -8px rgb(0 0 0 / 0.65), 0 0 0 1px rgb(255 255 255 / 0.04);
   --overlay: rgb(0 0 0 / 0.6);
+  --side: #0b1226; --side-ink: #eef1fb; --side-muted: #a3aecd; --side-hover: rgb(255 255 255 / 0.06); --side-active: rgb(255 255 255 / 0.12); --side-line: rgb(255 255 255 / 0.09); --side-accent: #9aa7ff;
   color-scheme: dark;
 }
 
@@ -60,6 +63,13 @@
   --color-cool-soft: var(--cool-soft);
   --color-good: var(--good);
   --color-good-soft: var(--good-soft);
+  --color-side: var(--side);
+  --color-side-ink: var(--side-ink);
+  --color-side-muted: var(--side-muted);
+  --color-side-hover: var(--side-hover);
+  --color-side-active: var(--side-active);
+  --color-side-line: var(--side-line);
+  --color-side-accent: var(--side-accent);
   --color-grad-a: var(--grad-a);
   --color-grad-b: var(--grad-b);
   --shadow-card: var(--card-shadow);

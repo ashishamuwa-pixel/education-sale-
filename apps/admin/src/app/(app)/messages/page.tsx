@@ -1,8 +1,6 @@
-import { notFound } from 'next/navigation';
-import { MessagesScreen } from '@/components/messages-screen';
-import { SALES_AUTOMATION_SHOWN } from '@/components/nav';
+import { redirect } from 'next/navigation';
 
-export default function MessagesPage() {
-  if (!SALES_AUTOMATION_SHOWN) notFound();   // hidden for now, see nav.ts
-  return <MessagesScreen />;
+/** This screen moved into Outreach, Content plan. */
+export default function Moved() {
+  redirect('/content/whatsapp');
 }

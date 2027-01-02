@@ -12,8 +12,10 @@ export function avatarTone(name: string): (typeof AVATAR_TONES)[number] {
 /** What the notification bell shows: nothing for none, the number up to 9, then "9+". */
 export const badgeCount = (n: number): string => (n <= 0 ? '' : n > 9 ? '9+' : String(n));
 
-/** The group and screen shown in the top bar, for example ["Admissions", "Leads"]. Unknown paths give only the product name. */
-export function crumbsFor(path: string, nav: { group: string; href: string; label: string }[]): string[] {
+/** The group and screen shown in the top bar, for example ["Admissions", "Leads"]; a sub-entry adds a third part, ["Outreach", "Content plan", "Email"]. Unknown paths give only the product name. */
+export function crumbsFor(path: string, nav: { group: string; href: string; label: string; children?: { href: string; label: string }[] }[]): string[] {
   const hit = [...nav].sort((a, b) => b.href.length - a.href.length).find((n) => (n.href === '/' ? path === '/' : path === n.href || path.startsWith(n.href + '/')));
-  return hit ? [hit.group, hit.label] : ['JK Shah Classes'];
+  if (!hit) return ['JK Shah Classes'];
+  const child = hit.children?.find((c) => path === c.href || path.startsWith(c.href + '/'));
+  return child ? [hit.group, hit.label, child.label] : [hit.group, hit.label];
 }

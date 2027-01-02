@@ -30,6 +30,9 @@ async function read(c: Context) {
        order by t.updated_at desc, t.id limit 500`)).rows,
     steps: (await tx.query<{ stage: FlowStage; channel: MessageChannel; label: string }>(
       `select distinct on (stage, channel, lower(label)) stage, channel, label from public.flow_timeline where channel in ('whatsapp', 'email') order by stage, channel, lower(label), label`)).rows,
+    // Every step of the Timeline that uses WhatsApp or email, with its day: the Content plan shows one card for each.
+    plan: (await tx.query<{ stage: FlowStage; day: number; channel: MessageChannel; label: string }>(
+      `select stage, day, channel, label from public.flow_timeline where channel in ('whatsapp', 'email') order by day, stage, channel, lower(label), label`)).rows,
     courses: (await tx.query<{ id: string; name: string; code: string }>(`select id, name, code from public.courses where active order by sort_order, name`)).rows,
     videos: (await tx.query<{ id: string; name: string; status: string }>(`select id, name, status from public.media_videos where status <> 'retired' order by name, id`)).rows,
     role: (await tx.query<{ r: string | null }>('select private.my_role() as r')).rows[0]?.r ?? null,
@@ -39,7 +42,7 @@ async function read(c: Context) {
     const missing = r.steps.filter((s) => !approved.has(`${s.stage}|${s.channel}|${s.label.toLowerCase()}|${language}`));
     return { language, steps: r.steps.length, covered: r.steps.length - missing.length, missing };
   });
-  return { items: r.items.map(shape), coverage, steps: r.steps, courses: r.courses, videos: r.videos, canEdit: r.role === 'admin' || r.role === 'manager', aiAvailable: writerAvailable(), limits: MESSAGE_LIMITS };
+  return { items: r.items.map(shape), coverage, steps: r.steps, plan: r.plan, courses: r.courses, videos: r.videos, canEdit: r.role === 'admin' || r.role === 'manager', aiAvailable: writerAvailable(), limits: MESSAGE_LIMITS };
 }
 
 const Body = z.object({

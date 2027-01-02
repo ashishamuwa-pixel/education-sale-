@@ -7,7 +7,7 @@ export type Block = { kind: 'p'; pieces: Piece[] } | { kind: 'list'; items: Piec
 
 const PAGES: Record<string, string> = {
   leads: '/leads', pipeline: '/pipeline', 'follow-ups': '/follow-ups', inbox: '/inbox', counselling: '/counselling', timeline: '/timeline',
-  messages: '/messages', reports: '/reports', courses: '/courses', automations: '/automations',
+  messages: '/content/whatsapp', reports: '/reports', courses: '/courses', automations: '/automations',
 };
 const LEAD = /^lead-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
 

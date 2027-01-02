@@ -20,7 +20,7 @@ const MOVE_LABEL: Record<MessageStatus, string> = { draft: 'Send back to draft',
 
 export interface EditorProps {
   item: MessageItem | null;                                 // null: a new message
-  defaults: { channel: MessageChannel; stage: FlowStage; language: MessageLanguage };
+  defaults: { channel: MessageChannel; stage: FlowStage; language: MessageLanguage; /** A name to start with, for a message written from an empty Timeline step. */ name?: string };
   data: MessagesData; meId: string; role: 'admin' | 'manager' | 'counsellor';
   onData: (d: MessagesData, selectId?: string) => void; onClose: () => void;
 }
@@ -30,7 +30,7 @@ export function MessageEditor({ item, defaults, data, meId, role, onData, onClos
   const channel = item?.channel ?? defaults.channel;
   const email = channel === 'email';
   const [stage, setStage] = useState<FlowStage>(item?.stage ?? defaults.stage);
-  const [name, setName] = useState(item?.name ?? '');
+  const [name, setName] = useState(item?.name ?? defaults.name ?? '');
   const [language, setLanguage] = useState<MessageLanguage>(item?.language ?? defaults.language);
   const [courseId, setCourseId] = useState<string>(item?.courseId ?? '');
   const [subject, setSubject] = useState(item?.subject ?? '');

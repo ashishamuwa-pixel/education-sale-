@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
-import { GraduationCap, KeyRound, LogOut, Menu, MoreHorizontal, Moon, PanelLeft, Search, ShieldAlert, Sun, X } from 'lucide-react';
+import { ChevronDown, GraduationCap, KeyRound, LogOut, Menu, MoreHorizontal, Moon, PanelLeft, Search, ShieldAlert, Sun, X } from 'lucide-react';
 import { crumbsFor } from '@/lib/ui-helpers';
 import { api, ApiFailure, toSignIn } from '@/lib/api';
 import { auth } from '@/lib/auth';
@@ -15,7 +15,7 @@ import { NotificationCentre } from './notification-centre';
 import { Popover } from './popover';
 import { QuickActionMenu, type QuickAction } from './quick-actions';
 import { ChangePasswordDialog } from './change-password-dialog';
-import { NAV, VISIBLE_NAV } from './nav';
+import { NAV } from './nav';
 import { SearchPalette } from './search-palette';
 import { applyTheme, readTheme, type Theme } from '@/lib/theme';
 
@@ -34,25 +34,33 @@ const isActive = (path: string, href: string) => (href === '/' ? path === '/' : 
 function Sidebar({ onNavigate, rail }: { onNavigate?: () => void; rail?: boolean }) {
   const path = usePathname();
   const me = useMe();
-  const items = VISIBLE_NAV.filter((n) => (!n.roles || n.roles.includes(me.role)));
-  return <nav aria-label="Main" className="flex h-full flex-col">
-    <div className={cx('flex h-14 shrink-0 items-center gap-2.5 border-b border-line', rail ? 'justify-center px-0' : 'px-4')}>
+  const items = NAV.filter((n) => (!n.roles || n.roles.includes(me.role)));
+  return <nav aria-label="Main" className="flex h-full flex-col text-side-ink">
+    <div className={cx('flex h-14 shrink-0 items-center gap-2.5 border-b border-side-line', rail ? 'justify-center px-0' : 'px-4')}>
       <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-grad-a text-white shadow-sm"><GraduationCap size={18} /></span>
-      {!rail && <div className="min-w-0 leading-tight"><p className="truncate text-sm font-semibold tracking-tight">JK Shah Classes</p><p className="text-[11px] text-muted">Admissions CRM</p></div>}
+      {!rail && <div className="min-w-0 leading-tight"><p className="truncate text-sm font-semibold tracking-tight">JK Shah Classes</p><p className="text-[11px] text-side-muted">Admissions CRM</p></div>}
     </div>
     <div className={cx('flex-1 overflow-y-auto pb-4 pt-2', rail ? 'px-2' : 'px-2.5')}>
-      {items.map(({ group, href, label, icon: Icon, built }, i) => {
+      {items.map(({ group, href, label, icon: Icon, built, children }, i) => {
         const first = items[i - 1]?.group !== group;
+        const active = isActive(path, href);
+        const open = !rail && !!children && active;
         return <div key={href} role="group" aria-label={group}>
-          {first && (rail ? (i > 0 && <div className="mx-2 my-2 border-t border-line" />) : <p className={cx('eyebrow px-2.5 pb-1', i === 0 ? 'pt-2' : 'pt-4')}>{group}</p>)}
-          <Link href={href} onClick={onNavigate} aria-current={isActive(path, href) ? 'page' : undefined} aria-label={rail ? label : undefined} title={rail ? label : undefined}
+          {first && (rail ? (i > 0 && <div className="mx-2 my-2 border-t border-side-line" />) : <p className={cx('eyebrow px-2.5 pb-1 !text-side-muted', i === 0 ? 'pt-2' : 'pt-4')}>{group}</p>)}
+          <Link href={children ? children[0]!.href : href} onClick={onNavigate} aria-current={active && !children ? 'page' : undefined} aria-expanded={children && !rail ? open : undefined} aria-label={rail ? label : undefined} title={rail ? label : undefined}
             className={cx('group relative mb-px flex items-center gap-2.5 rounded-lg text-[13px] font-medium transition', rail ? 'h-9 justify-center px-0' : 'h-8 px-2.5',
-              isActive(path, href) ? 'bg-sunken text-ink' : 'text-muted hover:bg-sunken/70 hover:text-ink')}>
-            {isActive(path, href) && !rail && <span aria-hidden className="absolute -left-2.5 top-1.5 h-5 w-0.5 rounded-r bg-brand" />}
-            <Icon size={16} aria-hidden className={cx('shrink-0', isActive(path, href) ? 'text-brand' : 'text-faint group-hover:text-ink-2')} />
+              active ? 'bg-side-active text-side-ink' : 'text-side-muted hover:bg-side-hover hover:text-side-ink')}>
+            {active && !rail && <span aria-hidden className="absolute -left-2.5 top-1.5 h-5 w-0.5 rounded-r bg-side-accent" />}
+            <Icon size={16} aria-hidden className={cx('shrink-0', active ? 'text-side-accent' : 'text-side-muted group-hover:text-side-ink')} />
             {!rail && <><span className="flex-1 truncate">{label}</span>
-            {!built && <span className="rounded-md bg-sunken px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-faint">Soon</span>}</>}
+            {!built && <span className="rounded-md bg-side-hover px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-side-muted">Soon</span>}
+            {children && <ChevronDown size={14} aria-hidden className={cx('shrink-0 text-side-muted transition', open && 'rotate-180')} />}</>}
           </Link>
+          {open && <ul className="mb-1 ml-[1.15rem] mt-px space-y-px border-l border-side-line pl-2.5" aria-label={label}>
+            {children!.map((c) => { const on = path === c.href || path.startsWith(c.href + '/');
+              return <li key={c.href}><Link href={c.href} onClick={onNavigate} aria-current={on ? 'page' : undefined}
+                className={cx('flex h-7 items-center rounded-md px-2.5 text-[13px] transition', on ? 'bg-side-active font-semibold text-side-ink' : 'text-side-muted hover:bg-side-hover hover:text-side-ink')}>{c.label}</Link></li>; })}
+          </ul>}
         </div>; })}
     </div>
   </nav>;
@@ -105,7 +113,7 @@ export function Shell({ children }: { children: ReactNode }) {
   if (error) return <div className="mx-auto mt-24 max-w-md p-4"><Card><ErrorState title="The app could not load" message={error} onRetry={load}><Button variant="ghost" onClick={signOut}>Sign out</Button></ErrorState></Card></div>;
   // While "who am I" loads: the frame of the real page (sidebar, top bar, a few blocks), so nothing jumps when it arrives.
   if (!me) return <div className="flex min-h-screen" role="status" aria-label="Loading">
-    <div className="hidden w-16 shrink-0 border-r border-line bg-card md:block xl:w-60"><div className="space-y-3 p-4">{Array.from({ length: 9 }, (_, i) => <Skeleton key={i} className="h-8 w-full" />)}</div></div>
+    <div className="hidden w-16 shrink-0 border-r border-side-line bg-side md:block xl:w-60"><div className="space-y-3 p-4">{Array.from({ length: 9 }, (_, i) => <div key={i} className="h-8 w-full animate-pulse rounded-lg bg-side-hover" />)}</div></div>
     <div className="flex-1"><div className="h-14 border-b border-line bg-card" /><div className="space-y-4 p-4 sm:p-6"><Skeleton className="h-8 w-48" /><div className="grid grid-cols-2 gap-3 lg:grid-cols-6">{Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-28" />)}</div><Skeleton className="h-64 w-full" /></div></div>
   </div>;
 
@@ -117,13 +125,13 @@ export function Shell({ children }: { children: ReactNode }) {
     <div className="flex min-h-screen">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-lg focus:bg-card focus:px-3 focus:py-2">Skip to content</a>
       {/* Tablet: icon rail. Wide screens: the full sidebar, which can be collapsed to the rail. */}
-      <aside className={cx('sticky top-0 hidden h-screen shrink-0 border-r border-line bg-card md:block', rail ? 'w-16' : 'w-16 xl:w-60')}>
+      <aside className={cx('sticky top-0 hidden h-screen shrink-0 border-r border-side-line bg-side md:block', rail ? 'w-16' : 'w-16 xl:w-60')}>
         <div className={cx('h-full', !rail && 'xl:hidden')}><Sidebar rail /></div>
         {!rail && <div className="hidden h-full xl:block"><Sidebar /></div>}
       </aside>
       {open && <div className="fixed inset-0 z-40 md:hidden" role="presentation">
         <div className="absolute inset-0 bg-[var(--overlay)]" onClick={() => setOpen(false)} />
-        <aside className="absolute inset-y-0 left-0 w-72 bg-card shadow-pop"><button onClick={() => setOpen(false)} aria-label="Close menu" className="absolute right-3 top-3 rounded-lg p-2 text-muted hover:bg-sunken"><X size={20} /></button><Sidebar onNavigate={() => setOpen(false)} /></aside>
+        <aside className="absolute inset-y-0 left-0 w-72 bg-side shadow-pop"><button onClick={() => setOpen(false)} aria-label="Close menu" className="absolute right-3 top-3 rounded-lg p-2 text-side-muted hover:bg-side-hover"><X size={20} /></button><Sidebar onNavigate={() => setOpen(false)} /></aside>
       </div>}
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex h-14 items-center gap-1.5 border-b border-line bg-card/85 px-3 backdrop-blur-md sm:gap-2 sm:px-6">

@@ -188,10 +188,13 @@ export interface MessageItem {
   /** The video this WhatsApp message carries, if any. */
   video: { id: string; name: string | null; status: LibraryStatus } | null;
 }
+export interface PlanStep { stage: FlowStage; day: number; channel: MessageChannel; label: string }
 export interface MessagesData {
   items: MessageItem[];
   coverage: { language: MessageLanguage; steps: number; covered: number; missing: { stage: FlowStage; channel: MessageChannel; label: string }[] }[];
   steps: { stage: FlowStage; channel: MessageChannel; label: string }[];
+  /** Every WhatsApp and email step of the Timeline with its day: the Content plan shows one card for each. */
+  plan: PlanStep[];
   courses: { id: string; name: string; code: string }[]; videos: { id: string; name: string; status: LibraryStatus }[];
   canEdit: boolean; aiAvailable: boolean; limits: { nameMax: number; whatsappParts: number; partMax: number; subjectMax: number; bodyMax: number };
 }

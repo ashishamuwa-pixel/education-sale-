@@ -1,8 +1,6 @@
-import { notFound } from 'next/navigation';
-import { VideosScreen } from '@/components/videos-screen';
-import { SALES_AUTOMATION_SHOWN } from '@/components/nav';
+import { redirect } from 'next/navigation';
 
-export default function VideosPage() {
-  if (!SALES_AUTOMATION_SHOWN) notFound();   // hidden for now, see nav.ts
-  return <VideosScreen />;
+/** This screen moved into Outreach, Content plan. */
+export default function Moved() {
+  redirect('/content/videos');
 }

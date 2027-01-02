@@ -122,6 +122,16 @@ describe('moving a message through review', () => {
   });
 });
 
+describe('the timeline plan, for the Content plan cards', () => {
+  it('gives every WhatsApp and email step of the timeline with its day, and nothing from the phone calls', async () => {
+    const d = (await call(C1(), 'GET', '/templates')).body.data;
+    expect(d.plan.length).toBeGreaterThan(0);
+    for (const p of d.plan) { expect(['whatsapp', 'email']).toContain(p.channel); expect(Number.isInteger(p.day)).toBe(true); expect(typeof p.label).toBe('string'); expect(typeof p.stage).toBe('string'); }
+    const days = d.plan.map((p: any) => p.day); expect(days).toEqual([...days].sort((x: number, y: number) => x - y));
+    const labels = new Set(d.plan.map((p: any) => `${p.stage}|${p.channel}|${p.label.toLowerCase()}`)); expect(labels.size).toBe(d.steps.length);
+  });
+});
+
 describe('coverage of the timeline', () => {
   it('counts a step as covered only by an approved message of that stage, channel, name and language', async () => {
     const before = (await call(A(), 'GET', '/templates')).body.data;
