@@ -1,5 +1,5 @@
 'use client';
-import { MessageCircle, Mail, PhoneCall, Workflow } from 'lucide-react';
+import { MessageCircle, Mail, PhoneCall, Smartphone, Workflow } from 'lucide-react';
 import { FLOW_CHANNEL_LABEL, FLOW_STAGE_LABEL, type FlowChannel, type FlowStage, type FlowStepStatus } from '@crm/shared/flow';
 import { fmtDateTime } from '@/lib/format';
 import { stepStatusLabel } from '@/lib/flow';
@@ -7,8 +7,8 @@ import { leadEmailStatus } from '@/lib/sending';
 import type { FlowLeadStep, LeadEmail } from '@/lib/types';
 import { cx, EmptyState } from './ui';
 
-export const CHANNEL_ICON: Record<FlowChannel, typeof MessageCircle> = { whatsapp: MessageCircle, ai_call: PhoneCall, email: Mail };
-const CHANNEL_STYLE: Record<FlowChannel, string> = { whatsapp: 'bg-good-soft text-good', ai_call: 'bg-brand-soft text-brand', email: 'bg-violet-soft text-violet' };
+export const CHANNEL_ICON: Record<FlowChannel, typeof MessageCircle> = { whatsapp: MessageCircle, ai_call: PhoneCall, email: Mail, rcs: Smartphone };
+const CHANNEL_STYLE: Record<FlowChannel, string> = { whatsapp: 'bg-good-soft text-good', ai_call: 'bg-brand-soft text-brand', email: 'bg-violet-soft text-violet', rcs: 'bg-warm-soft text-warm' };
 
 /** One step as a small chip: the channel's icon, its name, and what it is. */
 export function StepChip({ channel, label, day, muted, onRemove }: { channel: FlowChannel; label: string; day?: number; muted?: boolean; onRemove?: () => void }) {

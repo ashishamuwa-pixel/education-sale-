@@ -1,6 +1,6 @@
 import type { Context } from 'hono';
 import { z } from 'zod';
-import { FLOW_STAGES, MESSAGE_CHANNELS, MESSAGE_LANGUAGES, MESSAGE_LIMITS, checkMessage, messageWarnings, type FlowStage, type MessageChannel, type MessageDraft, type MessageLanguage, type MessageStatus } from '@crm/shared';
+import { FLOW_STAGES, MESSAGE_CHANNELS, checkButtons, MESSAGE_LANGUAGES, MESSAGE_LIMITS, checkMessage, messageWarnings, type FlowStage, type MessageChannel, type MessageDraft, type MessageLanguage, type MessageStatus } from '@crm/shared';
 import { asCaller } from '../db';
 import { ApiError, fromDb, ok, UUID } from '../http';
 import { WriterError, getWriter, usable, writerAvailable } from './writer';
@@ -10,7 +10,7 @@ interface Row {
   status: MessageStatus; version: number; is_sample: boolean; created_by_name: string | null; updated_by: string | null; updated_by_name: string | null; updated_at: Date;
   approved_by_name: string | null; approved_at: Date | null; video_id: string | null; video_name: string | null; video_status: string | null;
   carousel_id: string | null; carousel_name: string | null; carousel_status: string | null; carousel_cards: number | null;
-  image_id: string | null; image_name: string | null; image_width: number | null; image_height: number | null;
+  image_id: string | null; image_name: string | null; image_width: number | null; image_height: number | null; buttons: string[];
 }
 
 const shape = (r: Row) => ({
@@ -19,6 +19,7 @@ const shape = (r: Row) => ({
   updatedAt: new Date(r.updated_at).toISOString(), approvedByName: r.approved_by_name, approvedAt: r.approved_at ? new Date(r.approved_at).toISOString() : null,
   warnings: messageWarnings({ subject: r.subject, parts: r.parts }),
   video: r.video_id ? { id: r.video_id, name: r.video_name, status: r.video_status } : null,
+  buttons: r.buttons ?? [],
   picture: r.image_id ? { id: r.image_id, name: r.image_name, width: r.image_width, height: r.image_height } : null,
   carousel: r.carousel_id ? { id: r.carousel_id, name: r.carousel_name, status: r.carousel_status, cards: r.carousel_cards ?? 0 } : null,
 });
@@ -30,15 +31,15 @@ async function read(c: Context) {
       `select t.id, t.channel, t.stage, t.name, t.language, t.course_id, co.name as course_name, t.subject, t.parts, t.status, t.version, t.is_sample, t.updated_by, t.updated_at, t.approved_at,
               cb.full_name as created_by_name, ub.full_name as updated_by_name, ab.full_name as approved_by_name, t.video_id, vv.name as video_name, vv.status as video_status,
               t.carousel_id, kk.name as carousel_name, kk.status as carousel_status, (select count(*)::int from public.media_carousel_cards cc where cc.carousel_id = kk.id) as carousel_cards,
-              t.image_id, ii.name as image_name, ii.width as image_width, ii.height as image_height
+              t.image_id, ii.name as image_name, ii.width as image_width, ii.height as image_height, t.buttons
        from public.message_templates t left join public.courses co on co.id = t.course_id left join public.media_videos vv on vv.id = t.video_id left join public.media_carousels kk on kk.id = t.carousel_id left join public.media_images ii on ii.id = t.image_id
        left join public.profiles cb on cb.id = t.created_by left join public.profiles ub on ub.id = t.updated_by left join public.profiles ab on ab.id = t.approved_by
        order by t.updated_at desc, t.id limit 500`)).rows,
     steps: (await tx.query<{ stage: FlowStage; channel: MessageChannel; label: string }>(
-      `select distinct on (stage, channel, lower(label)) stage, channel, label from public.flow_timeline where channel in ('whatsapp', 'email') order by stage, channel, lower(label), label`)).rows,
-    // Every step of the Timeline that uses WhatsApp or email, with its day: the Content plan shows one card for each.
+      `select distinct on (stage, channel, lower(label)) stage, channel, label from public.flow_timeline where channel in ('whatsapp', 'email', 'rcs') order by stage, channel, lower(label), label`)).rows,
+    // Every step of the Timeline that uses WhatsApp, email or RCS, with its day: the Content plan shows one card for each.
     plan: (await tx.query<{ stage: FlowStage; day: number; channel: MessageChannel; label: string }>(
-      `select stage, day, channel, label from public.flow_timeline where channel in ('whatsapp', 'email') order by day, stage, channel, lower(label), label`)).rows,
+      `select stage, day, channel, label from public.flow_timeline where channel in ('whatsapp', 'email', 'rcs') order by day, stage, channel, lower(label), label`)).rows,
     courses: (await tx.query<{ id: string; name: string; code: string }>(`select id, name, code from public.courses where active order by sort_order, name`)).rows,
     videos: (await tx.query<{ id: string; name: string; status: string }>(`select id, name, status from public.media_videos where status <> 'retired' order by name, id`)).rows,
     pictures: (await tx.query<{ id: string; name: string; width: number; height: number }>(`select id, name, width, height from public.media_images order by name, id`)).rows,
@@ -54,11 +55,12 @@ async function read(c: Context) {
 }
 
 const Body = z.object({
-  channel: z.enum(MESSAGE_CHANNELS, { message: 'Choose WhatsApp or email' }), stage: z.enum(FLOW_STAGES, { message: 'Choose one of the four stages' }),
+  channel: z.enum(MESSAGE_CHANNELS, { message: 'Choose WhatsApp, email or RCS' }), stage: z.enum(FLOW_STAGES, { message: 'Choose one of the four stages' }),
   name: z.string({ message: 'Give it a name' }), language: z.enum(MESSAGE_LANGUAGES, { message: 'Choose English, Hindi or Marathi' }),
   courseId: z.string().regex(UUID, 'Choose a course from the list, or all courses').nullish(), subject: z.string().nullish(), parts: z.array(z.string(), { message: 'Send the words as a list of texts' }),
   version: z.number().int().positive().optional(),
 });
+const Buttons = z.object({ buttons: z.array(z.string()) });
 const Move = z.object({ to: z.enum(['draft', 'in_review', 'approved', 'retired'], { message: 'Choose draft, in review, approved or retired' }) });
 const Ask = z.object({
   channel: z.enum(MESSAGE_CHANNELS), stage: z.enum(FLOW_STAGES), name: z.string().trim().min(1).max(MESSAGE_LIMITS.nameMax), language: z.enum(MESSAGE_LANGUAGES),
@@ -102,6 +104,18 @@ export const templates = {
     const b = Move.safeParse(await c.req.json().catch(() => ({})));
     if (!b.success) throw new ApiError(422, 'INVALID', b.error.issues[0]!.message, 'to');
     await asCaller(c.get('caller').claims, (tx) => tx.query('select public.set_message_status($1, $2)', [id, b.data.to])).catch((e) => { throw fromDb(e, 'change the message'); });
+    return ok(c, await read(c));
+  },
+
+  /** PUT /templates/:id/buttons: set the tap-reply buttons of an RCS message (an empty list takes them off). The message goes back to draft. */
+  saveButtons: async (c: Context) => {
+    const id = c.req.param('id') ?? '';
+    if (!UUID.test(id)) throw new ApiError(404, 'NOT_FOUND', 'Message not found');
+    const b = Buttons.safeParse(await c.req.json().catch(() => ({})));
+    if (!b.success) throw new ApiError(422, 'INVALID', 'Send the buttons as a list of texts', 'buttons');
+    const bad = checkButtons(b.data.buttons);
+    if (bad) throw new ApiError(422, 'INVALID', bad.message, bad.field);
+    await asCaller(c.get('caller').claims, (tx) => tx.query('select public.save_message_buttons($1, $2::jsonb)', [id, JSON.stringify(b.data.buttons.map((x) => x.trim()))])).catch((e) => { throw fromDb(e, 'change the message'); });
     return ok(c, await read(c));
   },
 

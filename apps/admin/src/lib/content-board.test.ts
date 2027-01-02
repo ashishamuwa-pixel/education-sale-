@@ -3,7 +3,7 @@ import { boardCounts, buildBoard, dayLabel, emptySteps, inFilter, messageFor, of
 import type { MessageItem, PlanStep } from './types';
 
 const msg = (o: Partial<MessageItem> = {}): MessageItem => ({ id: 'm1', channel: 'whatsapp', stage: 'new_lead', name: 'Welcome', language: 'en', courseId: null, courseName: null, subject: null, parts: ['Hi {first_name}'], status: 'draft',
-  version: 1, isSample: false, createdByName: null, updatedBy: null, updatedByName: null, updatedAt: '2027-01-01T00:00:00Z', approvedByName: null, approvedAt: null, warnings: [], video: null, picture: null, carousel: null, ...o });
+  version: 1, isSample: false, createdByName: null, updatedBy: null, updatedByName: null, updatedAt: '2027-01-01T00:00:00Z', approvedByName: null, approvedAt: null, warnings: [], video: null, buttons: [], picture: null, carousel: null, ...o });
 const plan: PlanStep[] = [
   { stage: 'new_lead', day: 0, channel: 'whatsapp', label: 'Welcome' }, { stage: 'new_lead', day: 3, channel: 'whatsapp', label: 'Follow-up' }, { stage: 'new_lead', day: 1, channel: 'email', label: 'Hello email' },
   { stage: 'interested', day: 1, channel: 'whatsapp', label: 'Next steps' },

@@ -91,7 +91,7 @@ describe('putting a picture on a message', () => {
     expect((await call(M(), 'PUT', `/templates/${t}/image`, { imageId: null })).status).toBe(200);
     expect((await q<any>(`select image_id from public.message_templates where id = $1`, [t]))[0].image_id).toBeNull();
     const email = (await q<{ id: string }>(`insert into public.message_templates (business_id, channel, stage, name, language, subject, parts, status, is_sample) values ($1, 'email', 'new_lead', 'E', 'en', 's', '["x"]'::jsonb, 'draft', true) returning id`, [w.businessId]))[0]!.id;
-    expect(JSON.stringify((await call(M(), 'PUT', `/templates/${email}/image`, { imageId: img })).body)).toMatch(/Only a WhatsApp message/);
+    expect(JSON.stringify((await call(M(), 'PUT', `/templates/${email}/image`, { imageId: img })).body)).toMatch(/Only a WhatsApp or RCS message/);
     await reset();
   });
   it('carries a video, a carousel or a picture, only one, whichever is added second', async () => {

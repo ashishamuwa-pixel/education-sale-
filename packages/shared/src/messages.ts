@@ -5,7 +5,7 @@ import { FLOW_STAGES, type FlowStage } from './flow';
  * The database (public.save_message_template and public.set_message_status) is the real check; this is the same check written once for the API and
  * the screen, so a mistake is explained before anything is saved. A test keeps the two in step.
  */
-export const MESSAGE_CHANNELS = ['whatsapp', 'email'] as const;
+export const MESSAGE_CHANNELS = ['whatsapp', 'email', 'rcs'] as const;
 export type MessageChannel = (typeof MESSAGE_CHANNELS)[number];
 export const MESSAGE_LANGUAGES = ['en', 'hi', 'mr'] as const;
 export type MessageLanguage = (typeof MESSAGE_LANGUAGES)[number];
@@ -21,7 +21,8 @@ export const MESSAGE_STATUS_HELP: Record<MessageStatus, string> = {
 };
 /** The only words that change from lead to lead. There is deliberately no fee, date or offer placeholder: those are written by a person. */
 export const PLACEHOLDERS = ['first_name', 'course'] as const;
-export const MESSAGE_LIMITS = { nameMax: 40, whatsappParts: 3, partMax: 500, subjectMax: 120, bodyMax: 4000 } as const;
+export const MESSAGE_LIMITS = { nameMax: 40, whatsappParts: 3, partMax: 500, subjectMax: 120, bodyMax: 4000, rcsBodyMax: 1000, rcsButtons: 3, rcsButtonMax: 25 } as const;
+export const CHANNEL_LABEL: Record<MessageChannel, string> = { whatsapp: 'WhatsApp', email: 'Email', rcs: 'RCS' };
 
 export interface MessageDraft { channel: MessageChannel; stage: FlowStage; name: string; language: MessageLanguage; courseId: string | null; subject: string | null; parts: string[] }
 
@@ -32,31 +33,53 @@ const CONTROL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/;
 /** The first thing wrong with a message, in plain words, with the field it belongs to; null when it is fine. */
 export function checkMessage(m: Partial<MessageDraft> | null | undefined): { field: string; message: string } | null {
   if (!m || typeof m !== 'object') return { field: 'message', message: 'Send the message as an object' };
-  if (!MESSAGE_CHANNELS.includes(m.channel as MessageChannel)) return { field: 'channel', message: 'Choose WhatsApp or email' };
+  if (!MESSAGE_CHANNELS.includes(m.channel as MessageChannel)) return { field: 'channel', message: 'Choose WhatsApp, email or RCS' };
   if (!FLOW_STAGES.includes(m.stage as FlowStage)) return { field: 'stage', message: 'Choose one of the four stages' };
   const name = typeof m.name === 'string' ? m.name.trim() : '';
   if (name.length < 1 || name.length > MESSAGE_LIMITS.nameMax || CONTROL.test(name) || /[\r\n\t]/.test(name)) return { field: 'name', message: `Give it a name of 1 to ${MESSAGE_LIMITS.nameMax} characters, like Follow-up` };
   if (!MESSAGE_LANGUAGES.includes(m.language as MessageLanguage)) return { field: 'language', message: 'Choose English, Hindi or Marathi' };
   if (m.courseId != null && (typeof m.courseId !== 'string' || m.courseId === '')) return { field: 'courseId', message: 'Choose a course from the list, or all courses' };
   if (!Array.isArray(m.parts) || m.parts.some((p) => typeof p !== 'string')) return { field: 'parts', message: 'Send the words as a list of texts' };
-  const email = m.channel === 'email';
+  const email = m.channel === 'email'; const rcs = m.channel === 'rcs';
   if (email) {
     const subject = typeof m.subject === 'string' ? m.subject.trim() : '';
     if (subject.length < 1 || subject.length > MESSAGE_LIMITS.subjectMax || /[\r\n\t]/.test(subject) || CONTROL.test(subject)) return { field: 'subject', message: `An email needs a subject of 1 to ${MESSAGE_LIMITS.subjectMax} characters on one line` };
     const bad = words(subject, 'subject'); if (bad) return bad;
     if (m.parts.length !== 1) return { field: 'parts', message: 'An email has one body' };
+  } else if (rcs) {
+    if (m.subject != null && m.subject !== '') return { field: 'subject', message: 'An RCS message has no subject' };
+    if (m.parts.length !== 1) return { field: 'parts', message: 'An RCS message has one body' };
   } else {
     if (m.subject != null && m.subject !== '') return { field: 'subject', message: 'A WhatsApp message has no subject' };
     if (m.parts.length < 1 || m.parts.length > MESSAGE_LIMITS.whatsappParts) return { field: 'parts', message: `A WhatsApp message has 1 to ${MESSAGE_LIMITS.whatsappParts} parts` };
   }
-  const limit = email ? MESSAGE_LIMITS.bodyMax : MESSAGE_LIMITS.partMax;
+  const limit = email ? MESSAGE_LIMITS.bodyMax : rcs ? MESSAGE_LIMITS.rcsBodyMax : MESSAGE_LIMITS.partMax;
   for (let i = 0; i < m.parts.length; i++) {
     const p = m.parts[i]!.trim(); const f = `parts.${i}`;
-    if (p.length < 1) return { field: f, message: email ? 'The email body is empty' : `Part ${i + 1} is empty` };
-    if (p.length > limit) return { field: f, message: email ? `The body can be at most ${limit} characters` : `Part ${i + 1} can be at most ${limit} characters` };
+    if (p.length < 1) return { field: f, message: email ? 'The email body is empty' : rcs ? 'The RCS message is empty' : `Part ${i + 1} is empty` };
+    if (p.length > limit) return { field: f, message: email || rcs ? `The body can be at most ${limit} characters` : `Part ${i + 1} can be at most ${limit} characters` };
     if (CONTROL.test(p)) return { field: f, message: 'Remove the hidden characters' };
-    if (!email && /[\r\n\t]/.test(p)) return { field: f, message: `Part ${i + 1} must be one line: WhatsApp does not allow line breaks inside a part` };
+    if (!email && !rcs && /[\r\n\t]/.test(p)) return { field: f, message: `Part ${i + 1} must be one line: WhatsApp does not allow line breaks inside a part` };
     const bad = words(p, f); if (bad) return bad;
+  }
+  return null;
+}
+
+/** The tap-reply buttons of an RCS message: up to three short labels, each different, plain words only. Null when fine. */
+export function checkButtons(buttons: unknown): { field: string; message: string } | null {
+  if (!Array.isArray(buttons) || buttons.some((b) => typeof b !== 'string')) return { field: 'buttons', message: 'Send the buttons as a list of texts' };
+  if (buttons.length > MESSAGE_LIMITS.rcsButtons) return { field: 'buttons', message: `An RCS message has at most ${MESSAGE_LIMITS.rcsButtons} buttons` };
+  const seen = new Set<string>();
+  for (let i = 0; i < buttons.length; i++) {
+    const b = (buttons[i] as string).trim(); const f = `buttons.${i}`;
+    if (b.length < 1) return { field: f, message: `Button ${i + 1} is empty` };
+    if (b.length > MESSAGE_LIMITS.rcsButtonMax) return { field: f, message: `Button ${i + 1} can be at most ${MESSAGE_LIMITS.rcsButtonMax} characters` };
+    if (CONTROL.test(b) || /[\r\n\t]/.test(b)) return { field: f, message: `Button ${i + 1} must be one line of plain words` };
+    if (/[{}]/.test(b)) return { field: f, message: 'A button is plain words: it cannot hold {curly brackets}' };
+    if (/https?:\/\//i.test(b)) return { field: f, message: 'A tap-reply button is words only, not a link' };
+    const key = b.toLowerCase();
+    if (seen.has(key)) return { field: f, message: `Two buttons say the same thing: ${b}` };
+    seen.add(key);
   }
   return null;
 }

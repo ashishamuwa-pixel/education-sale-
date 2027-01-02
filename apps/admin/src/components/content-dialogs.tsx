@@ -18,8 +18,8 @@ export function CustomerViewModal({ sections, channel, courseName, language, onC
   const fill = (t: string) => renderMessage(t, { firstName: 'Asha', course: courseName });
   const shown = sections.map((s) => ({ ...s, cards: s.cards.filter((c) => c.day !== null) })).filter((s) => s.cards.length);
   return <Modal title="Customer view" onClose={onClose} footer={<Button variant="primary" onClick={onClose}>Close</Button>}>
-    <p className="mb-3 text-sm text-muted">What a lead would read on {channel === 'email' ? 'email' : 'WhatsApp'}, in {MESSAGE_LANGUAGE_LABEL[language]}, for a lead called Asha{courseName !== 'your course' ? ` asking about ${courseName}` : ''}. Only approved messages would go out. Nothing is sent from here.</p>
-    {shown.length === 0 ? <p className="rounded-xl bg-sunken px-4 py-6 text-center text-sm text-muted">The Timeline has no {channel === 'email' ? 'email' : 'WhatsApp'} steps yet.</p>
+    <p className="mb-3 text-sm text-muted">What a lead would read on {channel === 'email' ? 'email' : channel === 'rcs' ? 'RCS' : 'WhatsApp'}, in {MESSAGE_LANGUAGE_LABEL[language]}, for a lead called Asha{courseName !== 'your course' ? ` asking about ${courseName}` : ''}. Only approved messages would go out. Nothing is sent from here.</p>
+    {shown.length === 0 ? <p className="rounded-xl bg-sunken px-4 py-6 text-center text-sm text-muted">The Timeline has no {channel === 'email' ? 'email' : channel === 'rcs' ? 'RCS' : 'WhatsApp'} steps yet.</p>
       : <div className="max-h-[60vh] space-y-5 overflow-y-auto rounded-2xl bg-sunken p-3 sm:p-4">
         {shown.map((s) => <section key={s.id} aria-label={s.title}>
           <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">{s.title}</h3>
@@ -32,6 +32,7 @@ export function CustomerViewModal({ sections, channel, courseName, language, onC
                 ? channel === 'email'
                   ? <div className="rounded-xl bg-card p-3 text-sm shadow-card"><p className="font-semibold">{fill(c.message.subject ?? '')}</p><p className="mt-2 whitespace-pre-wrap text-ink-2">{fill(c.message.parts[0] ?? '')}</p></div>
                   : <div className="space-y-1">{c.message.picture && <PictureThumb id={c.message.picture.id} alt={`Picture: ${c.message.picture.name}`} className="max-h-48 w-auto max-w-[88%] rounded-2xl rounded-tl-sm" />}{c.message.parts.map((p, i) => <div key={i} className="max-w-[88%] whitespace-pre-wrap rounded-2xl rounded-tl-sm bg-good-soft px-3 py-2 text-sm text-ink">{fill(p)}</div>)}
+                    {c.message.buttons.length > 0 && <div className="flex flex-wrap gap-1.5" aria-label="Buttons">{c.message.buttons.map((b) => <span key={b} className="rounded-full border border-line bg-card px-3 py-1 text-xs text-brand">{b}</span>)}</div>}
                     {c.message.video && <div className="max-w-[88%] rounded-2xl rounded-tl-sm bg-good-soft px-3 py-2 text-xs text-ink-2">Video: {c.message.video.name}</div>}
                     {c.message.carousel && <div className="max-w-[88%] rounded-2xl rounded-tl-sm bg-good-soft px-3 py-2 text-xs text-ink-2">Carousel: {c.message.carousel.name}, {c.message.carousel.cards} cards (swipe)</div>}</div>
                 : <p className="rounded-xl border border-dashed border-line-2 px-3 py-2 text-xs text-muted">{c.message ? `Not sent yet: this message is ${MESSAGE_STATUS_LABEL[c.message.status].toLowerCase()}, not approved.` : 'Nothing is written for this step yet.'}</p>}
@@ -73,7 +74,7 @@ export function WriteWithAiModal({ data, channel, language: startLanguage, cours
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [draft, setDraft] = useState<{ subject: string; parts: string[]; warnings: string[] } | null>(null);
-  const email = channel === 'email';
+  const email = channel === 'email'; const single = email || channel === 'rcs';
   const steps = useMemo(() => {
     // Steps with no message at all in the chosen language (the board may be showing another language).
     const have = new Set(data.items.filter((m) => m.channel === channel && m.language === language).map((m) => `${m.stage}|${m.name.trim().toLowerCase()}`));
@@ -93,7 +94,7 @@ export function WriteWithAiModal({ data, channel, language: startLanguage, cours
   const save = async () => {
     if (!chosen || !draft) return; setBusy(true); setError(null);
     try {
-      const body = { channel, stage: chosen.stage, name: chosen.label, language, courseId: courseId === 'all' ? null : courseId, subject: email ? draft.subject.trim() : null, parts: email ? [draft.parts[0] ?? ''] : draft.parts.map((p) => p.trim()).filter(Boolean) };
+      const body = { channel, stage: chosen.stage, name: chosen.label, language, courseId: courseId === 'all' ? null : courseId, subject: email ? draft.subject.trim() : null, parts: single ? [draft.parts[0] ?? ''] : draft.parts.map((p) => p.trim()).filter(Boolean) };
       const r = await api<MessagesData & { id: string }>('/templates', { method: 'POST', body });
       onSaved(r, r.id);
     } catch (e) { setError(e instanceof Error ? e.message : 'Could not save the message'); setBusy(false); }
@@ -108,7 +109,7 @@ export function WriteWithAiModal({ data, channel, language: startLanguage, cours
       : draft ? <div className="space-y-3">
         <p role="status" className="rounded-xl bg-warm-soft px-4 py-3 text-sm text-warm">Written by AI for “{chosen?.label}”. Read every word before you save: it can get things wrong, and it does not know your fees, dates or offers. Nothing is saved or sent yet.</p>
         {email && <div><label className={LABEL} htmlFor="wa-subject">Subject</label><input id="wa-subject" className={cx(FIELD, 'h-9 py-0')} value={draft.subject} onChange={(e) => setDraft({ ...draft, subject: e.target.value })} /></div>}
-        {(email ? [draft.parts[0] ?? ''] : draft.parts).map((p, i) => <div key={i}><label className={LABEL} htmlFor={`wa-part-${i}`}>{email ? 'Body' : `Part ${i + 1}`}</label>
+        {(single ? [draft.parts[0] ?? ''] : draft.parts).map((p, i) => <div key={i}><label className={LABEL} htmlFor={`wa-part-${i}`}>{single ? 'Body' : `Part ${i + 1}`}</label>
           <textarea id={`wa-part-${i}`} rows={email ? 7 : 3} className={FIELD} value={p} onChange={(e) => setDraft({ ...draft, parts: draft.parts.map((x, j) => (j === i ? e.target.value : x)) })} /></div>)}
         {draft.warnings.length > 0 && <ul className="space-y-1 rounded-xl bg-warm-soft px-4 py-3 text-sm text-warm">{draft.warnings.map((w) => <li key={w}>{w}</li>)}</ul>}
         {error && <p role="alert" className="rounded-xl bg-hot-soft px-4 py-3 text-sm text-hot">{error}</p>}

@@ -14,7 +14,7 @@ describe('the timeline grid', () => {
     expect(cell(list, 'new_lead', 1).map((x) => x.label)).toEqual(['A', 'B', 'Call', 'Mail']);
     expect(cell(list, 'interested', 1)).toEqual([]);
   });
-  it('counts steps by channel', () => { expect(countByChannel([s(), s({ day: 2 }), s({ channel: 'email' })])).toEqual({ whatsapp: 2, ai_call: 0, email: 1 }); });
+  it('counts steps by channel', () => { expect(countByChannel([s(), s({ day: 2 }), s({ channel: 'email' })])).toEqual({ whatsapp: 2, ai_call: 0, email: 1, rcs: 0 }); expect(countByChannel([s({ channel: 'rcs' })]).rcs).toBe(1); });
   it('knows when an edit changed nothing, and removes one step by its key', () => {
     expect(sameSteps([s(), s({ day: 3 })], [s({ day: 3 }), s({ label: ' follow-up ' })])).toBe(true);
     expect(sameSteps([s()], [s(), s({ day: 3 })])).toBe(false);

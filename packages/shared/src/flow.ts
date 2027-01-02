@@ -12,9 +12,9 @@ export const FLOW_STAGE_HINT: Record<FlowStage, string> = {
   counselling_booked: 'A counselling session is booked',
   admitted: 'Sales messages stop after the welcome',
 };
-export const FLOW_CHANNELS = ['whatsapp', 'ai_call', 'email'] as const;
+export const FLOW_CHANNELS = ['whatsapp', 'ai_call', 'email', 'rcs'] as const;
 export type FlowChannel = (typeof FLOW_CHANNELS)[number];
-export const FLOW_CHANNEL_LABEL: Record<FlowChannel, string> = { whatsapp: 'WhatsApp', ai_call: 'AI call', email: 'Email' };
+export const FLOW_CHANNEL_LABEL: Record<FlowChannel, string> = { whatsapp: 'WhatsApp', ai_call: 'AI call', email: 'Email', rcs: 'RCS' };
 export const FLOW_LIMITS = { maxSteps: 80, maxDay: 60, labelMax: 40 } as const;
 
 export interface FlowStep { stage: FlowStage; day: number; channel: FlowChannel; label: string }
@@ -49,7 +49,7 @@ export function checkFlowSteps(steps: unknown): { field: string; message: string
     const f = (name: string) => `steps.${i}.${name}`;
     if (!s || typeof s !== 'object' || Array.isArray(s)) return { field: `steps.${i}`, message: 'Each step needs a stage, a day, a channel and a name' };
     if (!FLOW_STAGES.includes(s.stage as FlowStage)) return { field: f('stage'), message: 'Choose one of the four stages' };
-    if (!FLOW_CHANNELS.includes(s.channel as FlowChannel)) return { field: f('channel'), message: 'Choose WhatsApp, AI call or email' };
+    if (!FLOW_CHANNELS.includes(s.channel as FlowChannel)) return { field: f('channel'), message: 'Choose WhatsApp, AI call, email or RCS' };
     if (typeof s.day !== 'number' || !Number.isInteger(s.day) || s.day < 0 || s.day > FLOW_LIMITS.maxDay) return { field: f('day'), message: `The day must be a whole number from 0 to ${FLOW_LIMITS.maxDay}` };
     const label = typeof s.label === 'string' ? s.label.trim() : '';
     // eslint-disable-next-line no-control-regex

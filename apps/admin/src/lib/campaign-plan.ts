@@ -41,7 +41,7 @@ export function groupByStage(rows: CampaignRow[]): CampaignGroup[] {
 export const stepTitle = (r: CampaignRow) => `${r.day === 0 ? 'Right away' : `Day ${r.day}`} · ${FLOW_CHANNEL_LABEL[r.channel]} · ${r.label}`;
 
 /** Where to fix a step whose message is missing: the Content plan for its channel. A call step has no message to write. */
-export const contentHref = (r: CampaignRow): string | null => (r.channel === 'whatsapp' ? '/content/whatsapp' : r.channel === 'email' ? '/content/email' : null);
+export const contentHref = (r: CampaignRow): string | null => (r.channel === 'whatsapp' ? '/content/whatsapp' : r.channel === 'email' ? '/content/email' : r.channel === 'rcs' ? '/content/rcs' : null);
 
 /** The one honest sentence about what "done" means right now. */
 export function doneNote(totals: { done: number; doneReal: number; doneSimulated: number }): string {

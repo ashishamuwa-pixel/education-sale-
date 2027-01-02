@@ -14,13 +14,15 @@ export class WriterError extends Error { constructor(message: string, public kin
 
 const SYSTEM = (r: WriteRequest) => [
   'You write short messages for a commerce coaching institute in India. Reply with JSON only, no other text.',
-  `Write in ${MESSAGE_LANGUAGE_LABEL[r.language]}. The message is a ${r.channel === 'email' ? 'email' : 'WhatsApp message'} for a lead who is at the stage "${FLOW_STAGE_LABEL[r.stage]}".`,
+  `Write in ${MESSAGE_LANGUAGE_LABEL[r.language]}. The message is a ${r.channel === 'email' ? 'email' : r.channel === 'rcs' ? 'RCS message (a rich text message with an optional picture and tap buttons)' : 'WhatsApp message'} for a lead who is at the stage "${FLOW_STAGE_LABEL[r.stage]}".`,
   'The only placeholders you may use are {first_name} and {course}. Do not invent any other.',
   'Never write a fee, price, discount, offer, scholarship, date, time, batch timing, seat count, result, ranking or guarantee. The institute writes those itself. Do not promise anything.',
   'Be warm, respectful and short. No pressure, no capital-letter shouting, no emoji overload.',
   r.channel === 'email'
     ? 'Return {"subject": string up to 80 characters, "parts": [one body string up to 1200 characters]}. Do not add an unsubscribe line; it is added automatically.'
-    : 'Return {"subject": null, "parts": [1 to 3 strings]}. Each part is one line (no line breaks) of at most 300 characters.',
+    : r.channel === 'rcs'
+      ? 'Return {"subject": null, "parts": [one body string up to 600 characters]}. Do not write buttons.'
+      : 'Return {"subject": null, "parts": [1 to 3 strings]}. Each part is one line (no line breaks) of at most 300 characters.',
 ].join('\n');
 
 /** Pulls the JSON object out of the reply and keeps only the fields a message has. */
@@ -71,7 +73,7 @@ export { AnthropicWriter };
 
 /** The draft as the library would accept it, or why not. The helper is asked for short text, but its answer is checked like anything typed by a person. */
 export function usable(r: WriteRequest, d: Draft) {
-  const parts = r.channel === 'email' ? d.parts.slice(0, 1) : d.parts.slice(0, MESSAGE_LIMITS.whatsappParts);
+  const parts = r.channel === 'email' || r.channel === 'rcs' ? d.parts.slice(0, 1) : d.parts.slice(0, MESSAGE_LIMITS.whatsappParts);
   const draft = { channel: r.channel, stage: r.stage, name: r.name, language: r.language, courseId: null, subject: r.channel === 'email' ? (d.subject ?? '') : null, parts };
   return checkMessage(draft) ? null : { subject: draft.subject, parts };
 }

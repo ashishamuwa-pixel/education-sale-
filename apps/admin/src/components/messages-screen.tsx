@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Film, MessageCircle, Mail, Plus } from 'lucide-react';
 import { FLOW_STAGES, FLOW_STAGE_LABEL, type FlowStage } from '@crm/shared/flow';
-import { MESSAGE_LANGUAGES, MESSAGE_LANGUAGE_LABEL, MESSAGE_STATUSES, MESSAGE_STATUS_LABEL, type MessageChannel, type MessageLanguage } from '@crm/shared/messages';
+import { MESSAGE_LANGUAGES, MESSAGE_LANGUAGE_LABEL, MESSAGE_STATUSES, MESSAGE_STATUS_LABEL, CHANNEL_LABEL, type MessageChannel, type MessageLanguage } from '@crm/shared/messages';
 import { api } from '@/lib/api';
 import { ago } from '@/lib/format';
 import { countByStatus, filterMessages, snippet, type MessageFilter } from '@/lib/messages';
@@ -51,7 +51,7 @@ export function MessagesScreen() {
         <div className="flex items-baseline justify-between"><p className="text-sm font-semibold">{MESSAGE_LANGUAGE_LABEL[c.language]}</p><p className="text-sm tabular-nums text-muted">{c.covered} of {c.steps} steps</p></div>
         <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-sunken" role="img" aria-label={`${c.covered} of ${c.steps} Timeline steps have an approved ${MESSAGE_LANGUAGE_LABEL[c.language]} message`}><div className="h-full rounded-full bg-good" style={{ width: `${c.steps ? (c.covered / c.steps) * 100 : 0}%` }} /></div>
         {c.missing.length > 0 ? <details className="mt-2 text-xs text-muted"><summary className="cursor-pointer">{c.missing.length} without an approved message</summary>
-          <ul className="mt-1 space-y-0.5">{c.missing.map((m) => <li key={`${m.stage}${m.channel}${m.label}`}>{FLOW_STAGE_LABEL[m.stage]}: {m.channel === 'email' ? 'Email' : 'WhatsApp'} "{m.label}"</li>)}</ul></details>
+          <ul className="mt-1 space-y-0.5">{c.missing.map((m) => <li key={`${m.stage}${m.channel}${m.label}`}>{FLOW_STAGE_LABEL[m.stage]}: {CHANNEL_LABEL[m.channel]} "{m.label}"</li>)}</ul></details>
           : <p className="mt-2 text-xs text-good">Every step has an approved message.</p>}
       </Card>)}
     </div>

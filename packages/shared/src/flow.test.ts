@@ -16,6 +16,9 @@ describe('checking a timeline', () => {
   it('says what is wrong with a step, and which one', () => {
     expect(checkFlowSteps([s({ stage: 'lost' as never })])).toEqual({ field: 'steps.0.stage', message: 'Choose one of the four stages' });
     expect(checkFlowSteps([s(), s({ channel: 'sms' as never, day: 2 })])?.field).toBe('steps.1.channel');
+    expect(checkFlowSteps([s(), s({ channel: 'sms' as never, day: 2 })])?.message).toBe('Choose WhatsApp, AI call, email or RCS');
+    expect(checkFlowSteps([s(), s({ channel: 'rcs', day: 2, label: 'Rcs hello' })])).toBeNull();
+    expect(describeStep(s({ channel: 'rcs' }))).toContain('RCS');
     for (const day of [-1, 61, 1.5, '3' as never, NaN]) expect(checkFlowSteps([s({ day })])?.field).toBe('steps.0.day');
     expect(checkFlowSteps([s({ day: 0 })])).toBeNull(); expect(checkFlowSteps([s({ day: 60 })])).toBeNull();
     for (const label of ['', '   ', 'x'.repeat(41), 'bad\nname', 7 as never]) expect(checkFlowSteps([s({ label })])?.field).toBe('steps.0.label');

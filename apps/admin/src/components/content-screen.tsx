@@ -20,31 +20,19 @@ import { VideosScreen } from './videos-screen';
 
 const LABEL = 'mb-1 block text-xs font-medium text-muted';
 
-/** Outreach, Content plan: one screen for each channel. WhatsApp and Email are the card boards; Videos is the video library; RCS and Carousel say plainly that they are not built. */
+/** Outreach, Content plan: one screen for each channel. WhatsApp, Email and RCS are the card boards; Videos is the video library; Carousel is the picture shelf and carousel builder. */
 export function ContentScreen({ channel }: { channel: ContentChannel }) {
   if (channel === 'videos') return <VideosScreen />;
   if (channel === 'carousel') return <CarouselScreen />;
-  if (channel === 'whatsapp' || channel === 'email') return <ContentBoard key={channel} channel={channel} />;
-  return <NotBuiltChannel channel={channel as 'rcs'} />;
-}
-
-const SOON: Record<'rcs', { why: string; need: string }> = {
-  rcs: { why: 'RCS is a richer kind of text message with pictures and buttons.', need: 'The CRM has no RCS sender and no RCS message type yet, and nothing here can be approved or sent through it.' },
-};
-function NotBuiltChannel({ channel }: { channel: 'rcs' }) {
-  const meta = CONTENT_CHANNELS.find((c) => c.key === channel)!;
-  return <div className="mx-auto max-w-[1400px] space-y-4">
-    <div><h1 className="page-title">{meta.title}</h1><p className="mt-1 max-w-2xl text-sm text-muted">Part of the Content plan, next to WhatsApp, Email and Videos.</p></div>
-    <Card><EmptyState icon={<Smartphone size={22} />} title={`${meta.label} is not built yet`}>{SOON[channel].why} {SOON[channel].need} WhatsApp, Email and Videos are ready in the menu on the left.</EmptyState></Card>
-  </div>;
+  return <ContentBoard key={channel} channel={channel} />;
 }
 
 type Target = { kind: 'edit'; id: string } | { kind: 'new'; card: BoardCard } | null;
 
-function ContentBoard({ channel }: { channel: 'whatsapp' | 'email' }) {
+function ContentBoard({ channel }: { channel: 'whatsapp' | 'email' | 'rcs' }) {
   const me = useMe();
   const meta = CONTENT_CHANNELS.find((c) => c.key === channel)!;
-  const email = channel === 'email';
+  const email = channel === 'email'; const noun = email ? 'email' : channel === 'rcs' ? 'RCS' : 'WhatsApp';
   const [data, setData] = useState<MessagesData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [language, setLanguage] = useState<MessageLanguage>('en');
@@ -75,7 +63,7 @@ function ContentBoard({ channel }: { channel: 'whatsapp' | 'email' }) {
   return <div className="mx-auto max-w-[1400px] space-y-4">
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div><h1 className="page-title">{meta.title}</h1>
-        <p className="mt-1 max-w-2xl text-sm text-muted">One card for each {email ? 'email' : 'WhatsApp'} step of the Timeline. Open a card to read it, change it, or approve it. Nothing is sent from this screen.</p></div>
+        <p className="mt-1 max-w-2xl text-sm text-muted">One card for each {noun} step of the Timeline. Open a card to read it, change it, or approve it. Nothing is sent from this screen.</p></div>
       <div className="flex items-center gap-1.5">
         <Button variant="ghost" onClick={() => setDialog('customer')}><Smartphone size={16} aria-hidden /> Customer view</Button>
         <Button variant="ghost" onClick={() => setDialog('calendar')}><CalendarDays size={16} aria-hidden /> Calendar</Button>
@@ -106,7 +94,7 @@ function ContentBoard({ channel }: { channel: 'whatsapp' | 'email' }) {
       {canWrite && <Button size="sm" onClick={() => setDialog('ai')}><Sparkles size={14} aria-hidden /> Write with AI</Button>}
     </div>}
     <p className="flex items-start gap-2 px-1 text-xs text-muted"><Info size={14} className="mt-px shrink-0" aria-hidden />
-      {email ? 'Pictures in emails are not supported yet: an email goes out as its words, plus the footer and the unsubscribe link.' : 'A message goes out as its words, with one approved video, one picture or one carousel if you put one on it (open a card, then choose which). A message carries only one of them.'}</p>
+      {email ? 'Pictures in emails are not supported yet: an email goes out as its words, plus the footer and the unsubscribe link.' : channel === 'rcs' ? 'An RCS message is its words, with an optional picture and up to three tap-reply buttons. RCS sending is not built yet: an approved RCS step is only written down as simulated, and nothing is sent.' : 'A message goes out as its words, with one approved video, one picture or one carousel if you put one on it (open a card, then choose which). A message carries only one of them.'}</p>
 
     <Card>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-line px-4 py-3">
@@ -122,7 +110,7 @@ function ContentBoard({ channel }: { channel: 'whatsapp' | 'email' }) {
 
       <div className={cx('grid items-start gap-4 p-4', editing && 'lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]')}>
         <div className={cx('min-w-0 space-y-6', editing && 'hidden lg:block')}>
-          {counts.total === 0 ? <EmptyState icon={<Plus size={22} />} title={`The Timeline has no ${email ? 'email' : 'WhatsApp'} steps yet`}>Add a step on the <Link href="/timeline" className="underline">Timeline</Link> and its card appears here, ready to write.</EmptyState>
+          {counts.total === 0 ? <EmptyState icon={<Plus size={22} />} title={`The Timeline has no ${noun} steps yet`}>Add a step on the <Link href="/timeline" className="underline">Timeline</Link> and its card appears here, ready to write.</EmptyState>
             : shownSections.length === 0 ? <EmptyState title="Nothing matches this filter"><Button size="sm" onClick={() => setFilter('all')}>Show all {counts.total}</Button></EmptyState>
             : shownSections.map((s) => <section key={s.id} aria-label={s.title}>
               <header className="mb-2 flex flex-wrap items-baseline gap-x-3"><h2 className="text-base font-semibold">{s.title}</h2><span className="text-xs text-muted">{s.note}</span></header>
@@ -156,6 +144,7 @@ function CardView({ c, selected, onOpen, canEdit }: { c: BoardCard; selected: bo
     {m?.picture && <span className="flex items-center gap-2 rounded-lg bg-sunken px-2.5 py-2 text-xs text-ink-2"><ImageIcon size={14} className="shrink-0 text-muted" aria-hidden /><span className="truncate">Picture: {m.picture.name}</span></span>}
     {m?.video && <span className="flex items-center gap-2 rounded-lg bg-sunken px-2.5 py-2 text-xs text-ink-2"><Film size={14} className="shrink-0 text-muted" aria-hidden /><span className="truncate">Video: {m.video.name}</span>{m.video.status !== 'approved' && <span className="shrink-0 text-warm">{MESSAGE_STATUS_LABEL[m.video.status].toLowerCase()}</span>}</span>}
     {m?.carousel && <span className="flex items-center gap-2 rounded-lg bg-sunken px-2.5 py-2 text-xs text-ink-2"><LayoutList size={14} className="shrink-0 text-muted" aria-hidden /><span className="truncate">Carousel: {m.carousel.name}, {m.carousel.cards} cards</span>{m.carousel.status !== 'approved' && <span className="shrink-0 text-warm">{MESSAGE_STATUS_LABEL[m.carousel.status].toLowerCase()}</span>}</span>}
+    {m && m.buttons.length > 0 && <span className="flex items-center gap-2 rounded-lg bg-sunken px-2.5 py-2 text-xs text-ink-2"><span className="shrink-0 text-muted">Buttons:</span><span className="truncate">{m.buttons.join(' · ')}</span></span>}
     <b className="text-sm">{c.label}</b>
     {m ? <>
       {c.channel === 'email' && m.subject && <span className="text-xs font-medium text-ink-2">{m.subject}</span>}

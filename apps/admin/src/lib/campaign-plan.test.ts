@@ -17,7 +17,7 @@ describe('rows', () => {
     expect(stepTitle(row())).toBe('Right away · WhatsApp · Welcome'); expect(stepTitle(row({ day: 3, channel: 'ai_call', label: 'Call back' }))).toBe('Day 3 · AI call · Call back');
   });
   it('links to the Content plan only for a channel that has messages', () => {
-    expect(contentHref(row())).toBe('/content/whatsapp'); expect(contentHref(row({ channel: 'email' }))).toBe('/content/email'); expect(contentHref(row({ channel: 'ai_call' }))).toBeNull();
+    expect(contentHref(row())).toBe('/content/whatsapp'); expect(contentHref(row({ channel: 'email' }))).toBe('/content/email'); expect(contentHref(row({ channel: 'rcs' }))).toBe('/content/rcs'); expect(stepTitle(row({ channel: 'rcs', day: 2, label: 'Hi' }))).toContain('RCS'); expect(contentHref(row({ channel: 'ai_call' }))).toBeNull();
   });
 });
 

@@ -168,6 +168,7 @@ export function createApp() {
   app.get('/api/v1/images/:id/file', carousels.imageFile);
   app.put('/api/v1/templates/:id/carousel', carousels.link);
   app.put('/api/v1/templates/:id/image', carousels.linkPicture);
+  app.put('/api/v1/templates/:id/buttons', templates.saveButtons);
   // Public: the file WhatsApp fetches for a video message. A signed, one-hour address of an approved video; limited per caller address.
   app.get('/api/v1/media/image/:id/:exp/:sig', rateLimit(() => 300, (c) => 'mi|' + (c.req.header('x-forwarded-for')?.split(',')[0]?.trim() ?? 'direct')), carousels.serveImage);
   app.get('/api/v1/media/video/:id/:exp/:sig', rateLimit(() => 120, (c) => 'mv|' + (c.req.header('x-forwarded-for')?.split(',')[0]?.trim() ?? 'direct')), videos.serve);

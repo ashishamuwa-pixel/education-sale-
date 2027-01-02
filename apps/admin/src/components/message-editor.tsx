@@ -2,7 +2,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { Check, Sparkles } from 'lucide-react';
 import { FLOW_STAGES, FLOW_STAGE_LABEL, type FlowStage } from '@crm/shared/flow';
-import { MESSAGE_LANGUAGES, MESSAGE_LANGUAGE_LABEL, MESSAGE_LIMITS, MESSAGE_STATUS_HELP, MESSAGE_STATUS_LABEL, checkMessage, checkMove, messageWarnings, movesFrom, renderMessage, type MessageChannel, type MessageLanguage, type MessageStatus } from '@crm/shared/messages';
+import { MESSAGE_LANGUAGES, MESSAGE_LANGUAGE_LABEL, MESSAGE_LIMITS, MESSAGE_STATUS_HELP, MESSAGE_STATUS_LABEL, checkButtons, checkMessage, checkMove, messageWarnings, movesFrom, renderMessage, type MessageChannel, type MessageLanguage, type MessageStatus } from '@crm/shared/messages';
 import { api } from '@/lib/api';
 import { cleanParts } from '@/lib/messages';
 import { ago } from '@/lib/format';
@@ -29,7 +29,7 @@ export interface EditorProps {
 /** The editor for one message: the words, a phone or email preview, the review buttons, and (when the server has a key) a helper that writes a first draft. */
 export function MessageEditor({ item, defaults, data, meId, role, onData, onClose }: EditorProps) {
   const channel = item?.channel ?? defaults.channel;
-  const email = channel === 'email';
+  const email = channel === 'email'; const rcs = channel === 'rcs'; const single = email || rcs;   // an email and an RCS message have one body; a WhatsApp message has up to three parts
   const [stage, setStage] = useState<FlowStage>(item?.stage ?? defaults.stage);
   const [name, setName] = useState(item?.name ?? defaults.name ?? '');
   const [language, setLanguage] = useState<MessageLanguage>(item?.language ?? defaults.language);
@@ -40,6 +40,7 @@ export function MessageEditor({ item, defaults, data, meId, role, onData, onClos
   const [videoId, setVideoId] = useState<string>(item?.video?.id ?? '');
   const [carouselId, setCarouselId] = useState<string>(item?.carousel?.id ?? '');
   const [pictureId, setPictureId] = useState<string>(item?.picture?.id ?? '');
+  const [buttons, setButtons] = useState<string[]>(item?.buttons ?? []);
   const [error, setError] = useState<string | null>(null);
   const [ask, setAsk] = useState<'approved' | 'retired' | null>(null);
   const [brief, setBrief] = useState('');
@@ -49,11 +50,14 @@ export function MessageEditor({ item, defaults, data, meId, role, onData, onClos
   const canEdit = data.canEdit;
   const status: MessageStatus = item?.status ?? 'draft';
 
-  const draft = useMemo(() => ({ channel, stage, name, language, courseId: courseId || null, subject: email ? subject : null, parts: email ? [parts[0] ?? ''] : cleanParts(parts) }), [channel, stage, name, language, courseId, subject, parts, email]);
+  const draft = useMemo(() => ({ channel, stage, name, language, courseId: courseId || null, subject: email ? subject : null, parts: single ? [parts[0] ?? ''] : cleanParts(parts) }), [channel, stage, name, language, courseId, subject, parts, email]);
   const problem = checkMessage(draft);
   const warnings = useMemo(() => messageWarnings(draft), [draft]);
   const dirty = !item || item.stage !== stage || item.name !== name.trim() || item.language !== language || (item.courseId ?? '') !== courseId || (item.subject ?? '') !== (email ? subject.trim() : '')
     || JSON.stringify(item.parts) !== JSON.stringify(draft.parts.map((p) => p.trim()));
+  const bodyLimit = email ? MESSAGE_LIMITS.bodyMax : rcs ? MESSAGE_LIMITS.rcsBodyMax : MESSAGE_LIMITS.partMax;
+  const buttonsProblem = rcs ? checkButtons(buttons.map((b) => b.trim()).filter(Boolean)) : null;
+  const buttonsDirty = !!item && JSON.stringify(item.buttons) !== JSON.stringify(buttons.map((b) => b.trim()).filter(Boolean));
   const courseName = data.courses.find((c) => c.id === courseId)?.name ?? 'your course';
   const suggestions = data.steps.filter((s) => s.stage === stage && s.channel === channel).map((s) => s.label);
 
@@ -78,6 +82,12 @@ export function MessageEditor({ item, defaults, data, meId, role, onData, onClos
     catch (e) { setError(e instanceof Error ? e.message : 'Could not change the video'); }
     finally { setBusy(false); }
   };
+  const putButtons = async () => {
+    if (!item) return; setBusy(true); setError(null);
+    try { onData(await api<MessagesData>(`/templates/${item.id}/buttons`, { method: 'PUT', body: { buttons: buttons.map((b) => b.trim()).filter(Boolean) } }), item.id); }
+    catch (e) { setError(e instanceof Error ? e.message : 'Could not change the buttons'); }
+    finally { setBusy(false); }
+  };
   const putPicture = async () => {
     if (!item) return; setBusy(true); setError(null);
     try { await api(`/templates/${item.id}/image`, { method: 'PUT', body: { imageId: pictureId || null } }); onData(await api<MessagesData>('/templates'), item.id); }
@@ -94,7 +104,7 @@ export function MessageEditor({ item, defaults, data, meId, role, onData, onClos
     setWriting(true); setError(null);
     try {
       const r = await api<AiDraft>('/templates/ai-draft', { method: 'POST', body: { channel, stage, name: name.trim() || suggestions[0] || 'Message', language, courseId: courseId || null, brief } });
-      if (email) { setSubject(r.subject ?? ''); setParts([r.parts[0] ?? '']); } else setParts(r.parts.length ? r.parts : ['']);
+      if (single) { if (email) setSubject(r.subject ?? ''); setParts([r.parts[0] ?? '']); } else setParts(r.parts.length ? r.parts : ['']);
       if (!name.trim()) setName(suggestions[0] ?? '');
       setAiNote('Written by AI. Read every word before you save: it can get things wrong, and it does not know your fees, dates or offers.');
     } catch (e) { setError(e instanceof Error ? e.message : 'Could not get a draft'); }
@@ -139,11 +149,11 @@ export function MessageEditor({ item, defaults, data, meId, role, onData, onClos
             {canEdit && <Button size="sm" onClick={putPicture} disabled={busy || dirty || !!item.video || !!item.carousel || pictureId === (item.picture?.id ?? '')}>{pictureId ? 'Put this picture on the message' : 'Take the picture off'}</Button>}
           </div>
           {(pictureId || item.picture) && <PictureThumb id={pictureId || item.picture!.id} alt="The chosen picture" className="mt-3 max-h-40 w-auto max-w-full rounded-xl" />}
-          <p className="mt-2 text-xs text-muted">{dirty ? 'Save your changes first.' : item.video ? 'This message carries a video. Take the video off to choose a picture.' : item.carousel ? 'This message carries a carousel. Take the carousel off to choose a picture.' : 'The picture shows above the words. Add pictures on the Carousel screen (the picture shelf). Putting a picture on sends this message back to draft, and approving the message approves the picture with it. The template at Meta must have an image header.'}</p>
+          <p className="mt-2 text-xs text-muted">{dirty ? 'Save your changes first.' : item.video ? 'This message carries a video. Take the video off to choose a picture.' : item.carousel ? 'This message carries a carousel. Take the carousel off to choose a picture.' : `The picture shows above the words. Add pictures on the Carousel screen (the picture shelf). Putting a picture on sends this message back to draft, and approving the message approves the picture with it. ${rcs ? 'RCS sending is not built yet, so nothing is sent: the picture shows in the preview only.' : 'The template at Meta must have an image header.'}`}</p>
         </>}
     </div>}
 
-    {!email && <div className="mt-4 rounded-xl border border-line px-4 py-3">
+    {channel === 'whatsapp' && <div className="mt-4 rounded-xl border border-line px-4 py-3">
       <label className={LABEL} htmlFor="me-video">Video (optional)</label>
       {!item ? <p className="text-sm text-muted">Save the message first, then you can put a video on it.</p>
         : <>
@@ -161,7 +171,7 @@ export function MessageEditor({ item, defaults, data, meId, role, onData, onClos
         </>}
     </div>}
 
-    {!email && <div className="mt-4 rounded-xl border border-line px-4 py-3">
+    {channel === 'whatsapp' && <div className="mt-4 rounded-xl border border-line px-4 py-3">
       <label className={LABEL} htmlFor="me-carousel">Carousel (optional)</label>
       {!item ? <p className="text-sm text-muted">Save the message first, then you can put a carousel on it.</p>
         : <>
@@ -174,6 +184,21 @@ export function MessageEditor({ item, defaults, data, meId, role, onData, onClos
           </div>
           <p className="mt-2 text-xs text-muted">{dirty ? 'Save your changes first.' : item.video ? 'This message carries a video. Take the video off to choose a carousel.' : item.picture ? 'This message carries a picture. Take the picture off to choose a carousel.' : 'The words of this message are the intro above the cards. Changing the carousel sends this message back to draft, and it must be approved again. The template at Meta must be a carousel template that matches this carousel (the Sending screen lists what to create).'}</p>
           {item.carousel && item.carousel.status !== 'approved' && <p className="mt-2 text-sm text-warm">The carousel is not approved yet, so the Timeline step for this message is skipped until it is.</p>}
+        </>}
+    </div>}
+
+    {rcs && <div className="mt-4 rounded-xl border border-line px-4 py-3">
+      <p className={LABEL}>Buttons (optional, up to {MESSAGE_LIMITS.rcsButtons})</p>
+      {!item ? <p className="text-sm text-muted">Save the message first, then you can add buttons.</p>
+        : <>
+          <div className="space-y-2">{buttons.map((b, i) => <div key={i} className="flex items-center gap-2">
+            <input aria-label={`Button ${i + 1}`} className={cx(FIELD, 'max-w-xs')} value={b} maxLength={MESSAGE_LIMITS.rcsButtonMax} disabled={!canEdit || busy || dirty} onChange={(e) => setButtons((x) => x.map((y, j) => (j === i ? e.target.value : y)))} />
+            {canEdit && <button type="button" className="text-xs text-muted hover:text-hot" disabled={busy || dirty} onClick={() => setButtons((x) => x.filter((_, j) => j !== i))}>Remove button {i + 1}</button>}</div>)}</div>
+          {canEdit && <div className="mt-3 flex flex-wrap items-center gap-2">
+            {buttons.length < MESSAGE_LIMITS.rcsButtons && <Button size="sm" onClick={() => setButtons((x) => [...x, ''])} disabled={busy || dirty}>Add a button</Button>}
+            <Button size="sm" onClick={putButtons} disabled={busy || dirty || !buttonsDirty || !!buttonsProblem}>Save the buttons</Button></div>}
+          {buttonsProblem && buttonsDirty && <p role="alert" className="mt-2 text-sm text-hot">{buttonsProblem.message}</p>}
+          <p className="mt-2 text-xs text-muted">{dirty ? 'Save your changes first.' : 'A button is a short reply the lead can tap, up to 25 characters, plain words. Changing the buttons sends this message back to draft, and it must be approved again. RCS sending is not built yet: nothing is sent.'}</p>
         </>}
     </div>}
 
@@ -191,14 +216,14 @@ export function MessageEditor({ item, defaults, data, meId, role, onData, onClos
     <div className="mt-4 grid gap-5 xl:grid-cols-[minmax(0,1fr)_16rem]">
       <div className="space-y-3">
         {email && <div><label className={LABEL} htmlFor="me-subject">Subject</label><input id="me-subject" className={FIELD} value={subject} maxLength={MESSAGE_LIMITS.subjectMax} disabled={!canEdit} onFocus={() => { focused.current = { kind: 'subject' }; }} onChange={(e) => setSubject(e.target.value)} /></div>}
-        {(email ? [parts[0] ?? ''] : parts).map((p, i) => <div key={i}>
-          <div className="mb-1 flex items-center justify-between"><label className="text-xs font-medium text-muted" htmlFor={`me-part-${i}`}>{email ? 'Body' : `Part ${i + 1}`}</label>
-            <span className={cx('text-xs tabular-nums', p.length > (email ? MESSAGE_LIMITS.bodyMax : MESSAGE_LIMITS.partMax) ? 'text-hot' : 'text-faint')}>{p.length}/{email ? MESSAGE_LIMITS.bodyMax : MESSAGE_LIMITS.partMax}</span></div>
-          <textarea id={`me-part-${i}`} className={AREA} rows={email ? 8 : 3} value={p} disabled={!canEdit} onFocus={() => { focused.current = { kind: 'part', i }; }} onChange={(e) => setPart(i, e.target.value)} />
-          {!email && canEdit && parts.length > 1 && <button type="button" className="mt-1 text-xs text-muted hover:text-hot" onClick={() => setParts((x) => x.filter((_, j) => j !== i))}>Remove part {i + 1}</button>}
+        {(single ? [parts[0] ?? ''] : parts).map((p, i) => <div key={i}>
+          <div className="mb-1 flex items-center justify-between"><label className="text-xs font-medium text-muted" htmlFor={`me-part-${i}`}>{single ? 'Body' : `Part ${i + 1}`}</label>
+            <span className={cx('text-xs tabular-nums', p.length > bodyLimit ? 'text-hot' : 'text-faint')}>{p.length}/{bodyLimit}</span></div>
+          <textarea id={`me-part-${i}`} className={AREA} rows={email ? 8 : rcs ? 6 : 3} value={p} disabled={!canEdit} onFocus={() => { focused.current = { kind: 'part', i }; }} onChange={(e) => setPart(i, e.target.value)} />
+          {!single && canEdit && parts.length > 1 && <button type="button" className="mt-1 text-xs text-muted hover:text-hot" onClick={() => setParts((x) => x.filter((_, j) => j !== i))}>Remove part {i + 1}</button>}
         </div>)}
         {canEdit && <div className="flex flex-wrap items-center gap-2">
-          {!email && parts.length < MESSAGE_LIMITS.whatsappParts && <Button size="sm" onClick={() => setParts((x) => [...x, ''])}>Add a part</Button>}
+          {!single && parts.length < MESSAGE_LIMITS.whatsappParts && <Button size="sm" onClick={() => setParts((x) => [...x, ''])}>Add a part</Button>}
           <span className="text-xs text-muted">Insert:</span>
           <Button size="sm" onClick={() => insert('{first_name}')}>first name</Button><Button size="sm" onClick={() => insert('{course}')}>course</Button>
         </div>}
@@ -209,6 +234,12 @@ export function MessageEditor({ item, defaults, data, meId, role, onData, onClos
         <p className="mb-2 text-xs font-medium text-muted">Preview for Asha{courseId ? `, ${courseName}` : ''}</p>
         {email ? <div className="rounded-xl bg-card p-3 text-sm"><p className="font-semibold">{preview(subject) || 'Subject'}</p><p className="mt-2 whitespace-pre-wrap text-ink-2">{preview(parts[0] ?? '') || 'Body'}</p>
           <p className="mt-3 border-t border-line pt-2 text-xs text-faint">An unsubscribe link is added to the end of every email automatically. Do not write one yourself.</p></div>
+          : rcs ? <div className="max-w-[92%] space-y-1.5">
+            <div className="overflow-hidden rounded-2xl rounded-tl-sm bg-card text-sm text-ink shadow-card">
+              {item?.picture && <PictureThumb id={item.picture.id} alt={`Picture: ${item.picture.name}`} className="max-h-44 w-full" />}
+              <p className="whitespace-pre-wrap px-3 py-2">{preview(parts[0] ?? '') || <span className="text-faint">Body</span>}</p></div>
+            {buttons.some((b) => b.trim()) && <div className="flex flex-wrap gap-1.5" aria-label="Buttons in the preview">{buttons.filter((b) => b.trim()).map((b, i) => <span key={i} className="rounded-full border border-line bg-card px-3 py-1 text-xs text-brand">{b.trim()}</span>)}</div>}
+            <p className="pt-1 text-[11px] text-faint">A rough picture of an RCS message. Nothing is sent.</p></div>
           : <div className="space-y-1.5">{parts.map((p, i) => <div key={i} className="max-w-[90%] rounded-2xl rounded-tl-sm bg-good-soft px-3 py-2 text-sm text-ink">{preview(p) || <span className="text-faint">Part {i + 1}</span>}</div>)}</div>}
       </div>
     </div>

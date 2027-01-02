@@ -199,7 +199,9 @@ export interface MessageItem {
   approvedByName: string | null; approvedAt: string | null; warnings: string[];
   /** The video this WhatsApp message carries, if any. */
   video: { id: string; name: string | null; status: LibraryStatus } | null;
-  /** The one picture this WhatsApp message carries, if any (never together with a video or a carousel). */
+  /** The tap-reply buttons of an RCS message (empty for every other channel). */
+  buttons: string[];
+  /** The one picture this WhatsApp or RCS message carries, if any (never together with a video or a carousel). */
   picture: { id: string; name: string | null; width: number | null; height: number | null } | null;
   /** The carousel this WhatsApp message carries, if any (never together with a video). */
   carousel: { id: string; name: string | null; status: LibraryStatus; cards: number } | null;
@@ -209,7 +211,7 @@ export interface MessagesData {
   items: MessageItem[];
   coverage: { language: MessageLanguage; steps: number; covered: number; missing: { stage: FlowStage; channel: MessageChannel; label: string }[] }[];
   steps: { stage: FlowStage; channel: MessageChannel; label: string }[];
-  /** Every WhatsApp and email step of the Timeline with its day: the Content plan shows one card for each. */
+  /** Every WhatsApp, email and RCS step of the Timeline with its day: the Content plan shows one card for each. */
   plan: PlanStep[];
   courses: { id: string; name: string; code: string }[]; videos: { id: string; name: string; status: LibraryStatus }[];
   carousels: { id: string; name: string; status: LibraryStatus }[];

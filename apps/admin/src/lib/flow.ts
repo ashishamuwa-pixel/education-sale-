@@ -8,7 +8,7 @@ export const cell = (steps: FlowStep[], stage: FlowStage, day: number) =>
   steps.filter((s) => s.stage === stage && s.day === day).sort((a, b) => FLOW_CHANNELS.indexOf(a.channel) - FLOW_CHANNELS.indexOf(b.channel) || a.label.localeCompare(b.label));
 
 export const countByChannel = (steps: FlowStep[]): Record<FlowChannel, number> => {
-  const c: Record<FlowChannel, number> = { whatsapp: 0, ai_call: 0, email: 0 };
+  const c: Record<FlowChannel, number> = { whatsapp: 0, ai_call: 0, email: 0, rcs: 0 };
   for (const s of steps) c[s.channel]++;
   return c;
 };

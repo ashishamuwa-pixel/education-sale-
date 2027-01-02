@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkMessage, checkMove, messageWarnings, movesFrom, renderMessage, type MessageDraft } from './messages';
+import { checkButtons, checkMessage, checkMove, messageWarnings, movesFrom, renderMessage, type MessageDraft } from './messages';
 
 const wa = (o: Partial<MessageDraft> = {}): MessageDraft => ({ channel: 'whatsapp', stage: 'new_lead', name: 'Follow-up', language: 'en', courseId: null, subject: null, parts: ['Hello {first_name}', 'About {course}'], ...o });
 const em = (o: Partial<MessageDraft> = {}): MessageDraft => ({ channel: 'email', stage: 'interested', name: 'Email', language: 'hi', courseId: 'c1', subject: 'Hello {first_name}', parts: ['Line one\nLine two'], ...o });
@@ -34,6 +34,26 @@ describe('checking a message', () => {
     expect(checkMessage(em({ subject: 'Hi {oops}' }))?.field).toBe('subject');
   });
   it('refuses hidden characters', () => { expect(checkMessage(wa({ parts: ['a\u0007b'] }))?.message).toContain('hidden'); });
+});
+
+describe('an RCS message', () => {
+  const rc = (o: Partial<MessageDraft> = {}): MessageDraft => ({ channel: 'rcs', stage: 'new_lead', name: 'Hello', language: 'en', courseId: null, subject: null, parts: ['Hello {first_name}\nAbout {course}'], ...o });
+  it('is one body of up to 1000 characters, line breaks allowed, no subject, the same two words', () => {
+    expect(checkMessage(rc())).toBeNull(); expect(checkMessage(rc({ parts: ['x'.repeat(1000)] }))).toBeNull();
+    expect(checkMessage(rc({ parts: ['x'.repeat(1001)] }))?.field).toBe('parts.0'); expect(checkMessage(rc({ parts: ['a', 'b'] }))?.message).toBe('An RCS message has one body');
+    expect(checkMessage(rc({ subject: 'Hi' }))?.field).toBe('subject'); expect(checkMessage(rc({ parts: ['   '] }))?.message).toBe('The RCS message is empty');
+    expect(checkMessage(rc({ parts: ['Fee is {fee}'] }))?.field).toBe('parts.0'); expect(checkMessage(rc({ parts: ['See http://x.test'] }))?.message).toContain('https');
+  });
+});
+
+describe('the buttons of an RCS message', () => {
+  it('are up to three short, different, plain lines', () => {
+    expect(checkButtons([])).toBeNull(); expect(checkButtons(['Tell me more', 'Call me', 'Not now'])).toBeNull(); expect(checkButtons(['x'.repeat(25)])).toBeNull();
+    expect(checkButtons(['a', 'b', 'c', 'd'])?.message).toContain('at most 3'); expect(checkButtons(['x'.repeat(26)])?.field).toBe('buttons.0');
+    expect(checkButtons([' '])?.message).toBe('Button 1 is empty'); expect(checkButtons(['a\nb'])?.message).toContain('one line');
+    expect(checkButtons(['{first_name}'])?.message).toContain('curly'); expect(checkButtons(['https://x.test'])?.message).toContain('not a link');
+    expect(checkButtons(['Yes', ' yes '])?.message).toContain('say the same'); expect(checkButtons('Yes')?.field).toBe('buttons'); expect(checkButtons([1])?.field).toBe('buttons');
+  });
 });
 
 describe('warnings are advice, not refusals', () => {
