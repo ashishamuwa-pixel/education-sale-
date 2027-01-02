@@ -1,7 +1,8 @@
 import { asService } from '../db';
+import { videoLink } from '../videos/token';
 import type { WhatsAppProvider } from './types';
 
-interface ClaimedMessage { message_id: string; attempts: number; lead_id: string; phone: string; body: string; allowed: boolean; template_name: string | null; template_lang: string | null; template_params: unknown }
+interface ClaimedMessage { message_id: string; attempts: number; lead_id: string; phone: string; body: string; allowed: boolean; template_name: string | null; template_lang: string | null; template_params: unknown; template_video: string | null }
 
 /** Never put a phone number, token or response body in a stored error: keep it short and generic. */
 const safeError = (e: unknown) => (e instanceof Error ? e.message : 'unknown error').replace(/\+?\d[\d\s-]{8,}\d/g, '[number]').replace(/Bearer\s+\S+/gi, 'Bearer [hidden]').slice(0, 200);
@@ -13,7 +14,18 @@ export async function dispatchMessages(provider: WhatsAppProvider, limit = 20): 
   for (const r of rows) {
     try {
       const params = Array.isArray(r.template_params) ? r.template_params.filter((x): x is string => typeof x === 'string') : [];
+      // A message that carries a video: the video must still be approved now, and the address WhatsApp fetches it from needs MEDIA_LINK_SECRET and PUBLIC_API_URL.
+      // Without either the message is not sent (it is retried with growing waits and says why), never sent without its video.
+      let video: { link: string } | undefined;
+      if (r.template_video && r.allowed) {
+        const info = await asService((tx) => tx.query<{ i: { status: string } | null }>('select public.video_public_info($1) as i', [r.template_video])).then((x) => x.rows[0]?.i ?? null);
+        if (!info || info.status !== 'approved') throw new Error('The video on this message is not approved any more');
+        const link = videoLink(r.template_video);
+        if (!link) throw new Error('Video messages are not set up: MEDIA_LINK_SECRET and PUBLIC_API_URL are missing');
+        video = { link };
+      }
       const out = await provider.sendText({ idempotencyKey: r.message_id, leadId: r.lead_id, to: r.phone, body: r.body,
+        ...(video ? { video } : {}),
         ...(r.allowed ? { allowed: true } : {}),   // absent means "not cleared": only the database can clear a message
         ...(r.template_name && r.template_lang ? { template: { name: r.template_name, lang: r.template_lang, params } } : {}) });
       await asService((tx) => tx.query('select public.complete_message($1, $2, $3)', [r.message_id, out.providerRef, out.simulated]));

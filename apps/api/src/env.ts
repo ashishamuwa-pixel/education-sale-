@@ -59,6 +59,8 @@ const schema = z.object({
   EMAIL_WEBHOOK_SECRET: z.string().regex(/^whsec_[A-Za-z0-9+/=]{16,}$/, 'EMAIL_WEBHOOK_SECRET is the signing secret Resend shows for the webhook (it starts with whsec_)').optional().or(z.literal('').transform(() => undefined)),
   /** Your business name and postal address, at the end of every real email. Write \n for a new line. You supply the wording: the app does not invent it. Without it no real email is sent. */
   EMAIL_FOOTER_TEXT: z.string().trim().max(500).optional().or(z.literal('').transform(() => undefined)),
+  /** Signs the short-lived address WhatsApp fetches a video from (HMAC-SHA256). 32+ characters. SERVER ONLY. Needs PUBLIC_API_URL too. Without both, no real video message is sent. */
+  MEDIA_LINK_SECRET: z.string().min(32, 'MEDIA_LINK_SECRET must be at least 32 characters').optional().or(z.literal('').transform(() => undefined)),
   ENGINE_BASE_URL: z.string().url().optional(),
   ENGINE_API_KEY: z.string().min(1).optional(),
   /** Signs the unsubscribe link in every email (HMAC-SHA256). 32+ characters. SERVER ONLY. Without it the unsubscribe page answers "not set up". Change it and every old link stops working. */

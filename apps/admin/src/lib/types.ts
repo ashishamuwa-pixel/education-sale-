@@ -185,12 +185,25 @@ export interface MessageItem {
   id: string; channel: MessageChannel; stage: FlowStage; name: string; language: MessageLanguage; courseId: string | null; courseName: string | null; subject: string | null; parts: string[];
   status: LibraryStatus; version: number; isSample: boolean; createdByName: string | null; updatedBy: string | null; updatedByName: string | null; updatedAt: string;
   approvedByName: string | null; approvedAt: string | null; warnings: string[];
+  /** The video this WhatsApp message carries, if any. */
+  video: { id: string; name: string | null; status: LibraryStatus } | null;
 }
 export interface MessagesData {
   items: MessageItem[];
   coverage: { language: MessageLanguage; steps: number; covered: number; missing: { stage: FlowStage; channel: MessageChannel; label: string }[] }[];
   steps: { stage: FlowStage; channel: MessageChannel; label: string }[];
-  courses: { id: string; name: string; code: string }[];
+  courses: { id: string; name: string; code: string }[]; videos: { id: string; name: string; status: LibraryStatus }[];
   canEdit: boolean; aiAvailable: boolean; limits: { nameMax: number; whatsappParts: number; partMax: number; subjectMax: number; bodyMax: number };
+}
+/** Videos for WhatsApp messages (step 7a). The file itself never comes with the list. */
+export interface VideoItem {
+  id: string; name: string; courseId: string | null; courseName: string | null; fileName: string; sizeBytes: number; status: LibraryStatus; version: number; isSample: boolean;
+  createdByName: string | null; updatedBy: string | null; updatedByName: string | null; updatedAt: string; approvedByName: string | null; approvedAt: string | null;
+  /** How many library messages carry this video. */
+  usedBy: number;
+}
+export interface VideosData {
+  items: VideoItem[]; courses: { id: string; name: string; code: string }[]; canEdit: boolean;
+  limits: { maxFileBytes: number; spaceBytes: number; usedBytes: number };
 }
 export interface AiDraft { subject: string | null; parts: string[]; warnings: string[]; draftOnly: true }

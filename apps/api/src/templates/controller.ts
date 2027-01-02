@@ -8,7 +8,7 @@ import { WriterError, getWriter, usable, writerAvailable } from './writer';
 interface Row {
   id: string; channel: MessageChannel; stage: FlowStage; name: string; language: MessageLanguage; course_id: string | null; course_name: string | null; subject: string | null; parts: string[];
   status: MessageStatus; version: number; is_sample: boolean; created_by_name: string | null; updated_by: string | null; updated_by_name: string | null; updated_at: Date;
-  approved_by_name: string | null; approved_at: Date | null;
+  approved_by_name: string | null; approved_at: Date | null; video_id: string | null; video_name: string | null; video_status: string | null;
 }
 
 const shape = (r: Row) => ({
@@ -16,6 +16,7 @@ const shape = (r: Row) => ({
   status: r.status, version: r.version, isSample: r.is_sample, createdByName: r.created_by_name, updatedBy: r.updated_by, updatedByName: r.updated_by_name,
   updatedAt: new Date(r.updated_at).toISOString(), approvedByName: r.approved_by_name, approvedAt: r.approved_at ? new Date(r.approved_at).toISOString() : null,
   warnings: messageWarnings({ subject: r.subject, parts: r.parts }),
+  video: r.video_id ? { id: r.video_id, name: r.video_name, status: r.video_status } : null,
 });
 
 /** The library as the caller may read it, with which timeline steps already have an approved message in each language. */
@@ -23,13 +24,14 @@ async function read(c: Context) {
   const r = await asCaller(c.get('caller').claims, async (tx) => ({
     items: (await tx.query<Row>(
       `select t.id, t.channel, t.stage, t.name, t.language, t.course_id, co.name as course_name, t.subject, t.parts, t.status, t.version, t.is_sample, t.updated_by, t.updated_at, t.approved_at,
-              cb.full_name as created_by_name, ub.full_name as updated_by_name, ab.full_name as approved_by_name
-       from public.message_templates t left join public.courses co on co.id = t.course_id
+              cb.full_name as created_by_name, ub.full_name as updated_by_name, ab.full_name as approved_by_name, t.video_id, vv.name as video_name, vv.status as video_status
+       from public.message_templates t left join public.courses co on co.id = t.course_id left join public.media_videos vv on vv.id = t.video_id
        left join public.profiles cb on cb.id = t.created_by left join public.profiles ub on ub.id = t.updated_by left join public.profiles ab on ab.id = t.approved_by
        order by t.updated_at desc, t.id limit 500`)).rows,
     steps: (await tx.query<{ stage: FlowStage; channel: MessageChannel; label: string }>(
       `select distinct on (stage, channel, lower(label)) stage, channel, label from public.flow_timeline where channel in ('whatsapp', 'email') order by stage, channel, lower(label), label`)).rows,
     courses: (await tx.query<{ id: string; name: string; code: string }>(`select id, name, code from public.courses where active order by sort_order, name`)).rows,
+    videos: (await tx.query<{ id: string; name: string; status: string }>(`select id, name, status from public.media_videos where status <> 'retired' order by name, id`)).rows,
     role: (await tx.query<{ r: string | null }>('select private.my_role() as r')).rows[0]?.r ?? null,
   })).catch((e) => { throw fromDb(e, 'read the messages'); });
   const approved = new Set(r.items.filter((i) => i.status === 'approved').map((i) => `${i.stage}|${i.channel}|${i.name.toLowerCase()}|${i.language}`));
@@ -37,7 +39,7 @@ async function read(c: Context) {
     const missing = r.steps.filter((s) => !approved.has(`${s.stage}|${s.channel}|${s.label.toLowerCase()}|${language}`));
     return { language, steps: r.steps.length, covered: r.steps.length - missing.length, missing };
   });
-  return { items: r.items.map(shape), coverage, steps: r.steps, courses: r.courses, canEdit: r.role === 'admin' || r.role === 'manager', aiAvailable: writerAvailable(), limits: MESSAGE_LIMITS };
+  return { items: r.items.map(shape), coverage, steps: r.steps, courses: r.courses, videos: r.videos, canEdit: r.role === 'admin' || r.role === 'manager', aiAvailable: writerAvailable(), limits: MESSAGE_LIMITS };
 }
 
 const Body = z.object({

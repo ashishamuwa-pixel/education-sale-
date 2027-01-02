@@ -33,6 +33,9 @@ services:
         generateValue: true
       - key: UNSUBSCRIBE_SECRET
         generateValue: true
+      # Signs the one-hour address WhatsApp fetches a video from (Videos screen). Needs PUBLIC_API_URL too.
+      - key: MEDIA_LINK_SECRET
+        generateValue: true
       # Where the admin app lives (invitation and password links point at ADMIN_URL/reset-password).
       - key: ADMIN_URL
         value: https://education-sale-admin-ai-crm9.vercel.app

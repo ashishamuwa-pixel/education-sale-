@@ -36,6 +36,7 @@ export function MessageEditor({ item, defaults, data, meId, role, onData, onClos
   const [subject, setSubject] = useState(item?.subject ?? '');
   const [parts, setParts] = useState<string[]>(item?.parts ?? ['']);
   const [busy, setBusy] = useState(false);
+  const [videoId, setVideoId] = useState<string>(item?.video?.id ?? '');
   const [error, setError] = useState<string | null>(null);
   const [ask, setAsk] = useState<'approved' | 'retired' | null>(null);
   const [brief, setBrief] = useState('');
@@ -66,6 +67,12 @@ export function MessageEditor({ item, defaults, data, meId, role, onData, onClos
     if (!item) return; setBusy(true); setError(null);
     try { onData(await api<MessagesData>(`/templates/${item.id}/status`, { method: 'POST', body: { to } }), item.id); setAsk(null); }
     catch (e) { setAsk(null); setError(e instanceof Error ? e.message : 'Could not change the message'); }
+    finally { setBusy(false); }
+  };
+  const putVideo = async () => {
+    if (!item) return; setBusy(true); setError(null);
+    try { await api(`/templates/${item.id}/video`, { method: 'PUT', body: { videoId: videoId || null } }); onData(await api<MessagesData>('/templates'), item.id); }
+    catch (e) { setError(e instanceof Error ? e.message : 'Could not change the video'); }
     finally { setBusy(false); }
   };
   const write = async () => {
@@ -104,6 +111,22 @@ export function MessageEditor({ item, defaults, data, meId, role, onData, onClos
       <div><label className={LABEL} htmlFor="me-lang">Language</label><select id="me-lang" className={FIELD} value={language} disabled={!canEdit} onChange={(e) => setLanguage(e.target.value as MessageLanguage)}>{MESSAGE_LANGUAGES.map((l) => <option key={l} value={l}>{MESSAGE_LANGUAGE_LABEL[l]}</option>)}</select></div>
       <div><label className={LABEL} htmlFor="me-course">Course</label><select id="me-course" className={FIELD} value={courseId} disabled={!canEdit} onChange={(e) => setCourseId(e.target.value)}><option value="">All courses</option>{data.courses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
     </div>
+
+    {!email && <div className="mt-4 rounded-xl border border-line px-4 py-3">
+      <label className={LABEL} htmlFor="me-video">Video (optional)</label>
+      {!item ? <p className="text-sm text-muted">Save the message first, then you can put a video on it.</p>
+        : <>
+          <div className="flex flex-wrap items-center gap-2">
+            <select id="me-video" className={cx(FIELD, 'max-w-sm flex-1')} value={videoId} disabled={!canEdit || busy || dirty} onChange={(e) => setVideoId(e.target.value)}>
+              <option value="">No video</option>
+              {data.videos.map((v) => <option key={v.id} value={v.id}>{v.name} ({MESSAGE_STATUS_LABEL[v.status].toLowerCase()})</option>)}
+              {item.video && !data.videos.some((v) => v.id === item.video!.id) && <option value={item.video.id}>{item.video.name} ({MESSAGE_STATUS_LABEL[item.video.status].toLowerCase()})</option>}</select>
+            {canEdit && <Button size="sm" onClick={putVideo} disabled={busy || dirty || videoId === (item.video?.id ?? '')}>{videoId ? 'Put this video on the message' : 'Take the video off'}</Button>}
+          </div>
+          <p className="mt-2 text-xs text-muted">{dirty ? 'Save your changes first.' : 'Changing the video sends this message back to draft, and it must be approved again. The template at Meta must have a video header.'}</p>
+          {item.video && item.video.status !== 'approved' && <p className="mt-2 text-sm text-warm">The video is not approved yet, so the Timeline step for this message is skipped until it is.</p>}
+        </>}
+    </div>}
 
     {canEdit && <details className="mt-4 rounded-xl border border-line px-4 py-3" open={!!aiNote}>
       <summary className="flex cursor-pointer items-center gap-2 text-sm font-medium"><Sparkles size={16} aria-hidden className="text-brand" /> Ask AI for a first draft</summary>

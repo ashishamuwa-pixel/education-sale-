@@ -20,6 +20,7 @@ import { callsImport } from './calls/bolify-import';
 import { automations } from './automations/controller';
 import { flow } from './flow/controller';
 import { templates } from './templates/controller';
+import { videos } from './videos/controller';
 import { tara } from './tara/controller';
 import { team } from './team/controller';
 import { leadsManage } from './leads/manage';
@@ -47,7 +48,10 @@ export function createApp() {
   });
   app.use('*', secureHeaders());
   app.use('*', cors({ origin: (o) => (env().API_ALLOWED_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean).includes(o) ? o : null), allowHeaders: ['Authorization', 'Content-Type'] }));
-  app.use('*', bodyLimit({ maxSize: 1024 * 1024, onError: (c) => c.json({ success: false, error: { code: 'TOO_LARGE', message: 'Request too large' } }, 413) }));
+  const small = bodyLimit({ maxSize: 1024 * 1024, onError: (c) => c.json({ success: false, error: { code: 'TOO_LARGE', message: 'Request too large' } }, 413) });
+  const videoUpload = bodyLimit({ maxSize: 17 * 1024 * 1024, onError: (c) => c.json({ success: false, error: { code: 'TOO_LARGE', message: 'The video is bigger than 16 MB, which is the most WhatsApp accepts. Make it smaller and try again' } }, 413) });
+  // Every request is small, except a video upload (16 MB), which is checked after the person has signed in.
+  app.use('*', (c, next) => (c.req.method === 'POST' && new URL(c.req.url).pathname === '/api/v1/videos' ? next() : small(c, next)));
 
   app.get('/api/v1/health', (c) => c.json({ success: true, data: { ok: true } }));
 
@@ -137,6 +141,17 @@ export function createApp() {
   app.post('/api/v1/templates/ai-draft', templates.aiDraft);   // before :id so "ai-draft" is not read as an id
   app.put('/api/v1/templates/:id', templates.save);
   app.post('/api/v1/templates/:id/status', templates.move);
+  app.use('/api/v1/videos', authenticate);
+  app.use('/api/v1/videos/*', authenticate);
+  app.get('/api/v1/videos', videos.list);
+  app.post('/api/v1/videos', videoUpload, videos.add);
+  app.put('/api/v1/videos/:id', videos.update);
+  app.post('/api/v1/videos/:id/status', videos.move);
+  app.delete('/api/v1/videos/:id', videos.remove);
+  app.get('/api/v1/videos/:id/file', videos.preview);
+  app.put('/api/v1/templates/:id/video', videos.link);
+  // Public: the file WhatsApp fetches for a video message. A signed, one-hour address of an approved video; limited per caller address.
+  app.get('/api/v1/media/video/:id/:exp/:sig', rateLimit(() => 120, (c) => 'mv|' + (c.req.header('x-forwarded-for')?.split(',')[0]?.trim() ?? 'direct')), videos.serve);
   app.use('/api/v1/tara', authenticate);
   app.use('/api/v1/tara/*', authenticate);
   app.get('/api/v1/tara', tara.status);

@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, MessageCircle, Mail, Plus } from 'lucide-react';
+import { AlertTriangle, Film, MessageCircle, Mail, Plus } from 'lucide-react';
 import { FLOW_STAGES, FLOW_STAGE_LABEL, type FlowStage } from '@crm/shared/flow';
 import { MESSAGE_LANGUAGES, MESSAGE_LANGUAGE_LABEL, MESSAGE_STATUSES, MESSAGE_STATUS_LABEL, type MessageChannel, type MessageLanguage } from '@crm/shared/messages';
 import { api } from '@/lib/api';
@@ -79,6 +79,7 @@ export function MessagesScreen() {
             <div className="flex flex-wrap items-center gap-2"><span className="text-sm font-semibold">{m.name}</span><StatusChip status={m.status} />{m.isSample && <SampleBadge label="Sample wording" />}
               {m.warnings.length > 0 && <span className="inline-flex items-center gap-1 text-xs text-warm" title={m.warnings.join(' ')}><AlertTriangle size={12} aria-hidden /> Check</span>}</div>
             <p className="mt-1 text-xs text-muted">{FLOW_STAGE_LABEL[m.stage]} · {MESSAGE_LANGUAGE_LABEL[m.language]} · {m.courseName ?? 'All courses'}</p>
+            {m.video && <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-sunken px-2.5 py-0.5 text-xs font-medium text-ink-2"><Film size={12} aria-hidden /> Video: {m.video.name}{m.video.status !== 'approved' ? ` (${MESSAGE_STATUS_LABEL[m.video.status].toLowerCase()})` : ''}</p>}
             {m.subject && <p className="mt-2 text-sm font-medium">{m.subject}</p>}
             <p className="mt-1 text-sm text-ink-2">{snippet(m)}</p>
             <p className="mt-2 text-xs text-faint">Edited {ago(m.updatedAt)}{m.updatedByName ? ` by ${m.updatedByName}` : ''}</p>

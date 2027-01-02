@@ -13,12 +13,17 @@ export class LiveWhatsApp implements WhatsAppProvider {
     if (m.allowed !== true) throw new Error('Refused: this message is not cleared for real sending');
     const e = env();
     if (!e.WHATSAPP_API_TOKEN || !e.WHATSAPP_PHONE_NUMBER_ID) throw new Error('The WhatsApp provider is not configured (WHATSAPP_API_TOKEN, WHATSAPP_PHONE_NUMBER_ID)');
+    if (m.video && !m.template) throw new Error('A video can only go in a template message');
+    if (m.video && !/^https:\/\//.test(m.video.link)) throw new Error('A video address must start with https://');
     const to = m.to.replace(/\D/g, '');
     if (!/^[0-9]{8,15}$/.test(to)) throw new Error('Not a valid phone number');
     const payload = m.template
       ? { messaging_product: 'whatsapp', to, type: 'template', template: {
           name: m.template.name, language: { code: m.template.lang },
-          ...(m.template.params.length ? { components: [{ type: 'body', parameters: m.template.params.map((text) => ({ type: 'text', text })) }] } : {}) } }
+          ...(m.template.params.length || m.video ? { components: [
+            ...(m.video ? [{ type: 'header', parameters: [{ type: 'video', video: { link: m.video.link } }] }] : []),
+            ...(m.template.params.length ? [{ type: 'body', parameters: m.template.params.map((text) => ({ type: 'text', text })) }] : []),
+          ] } : {}) } }
       : { messaging_product: 'whatsapp', to, type: 'text', text: { preview_url: false, body: m.body } };
     let res: Response;
     try {

@@ -58,6 +58,15 @@ Nothing here is needed for the app to work; every email stays simulated until yo
 8. Press **Send a test email** next to your address (check the spam folder too). To try the Timeline, make a lead with your own address, with Email sending on and an approved email.
 Every real email ends with your footer and an unsubscribe link (in English). A bounce or a spam complaint stops all further email to that lead; WhatsApp and calls carry on. Switch Email sending off at any time to make every email simulated again. Start with a low daily cap: a brand-new sending address builds its reputation slowly.
 
+## Videos on WhatsApp messages (step 7a)
+Nothing here is needed for the app to work: a video only ever goes out for real through the WhatsApp gate above (test numbers, Sending on, `WHATSAPP_MODE=live`). Never paste a secret into chat: type it into Render (Environment).
+1. Check that `MEDIA_LINK_SECRET` (32+ characters) is set in Render (the Blueprint adds it) and that `PUBLIC_API_URL` is your API address, for example `https://jkshah-crm-api.onrender.com`. WhatsApp fetches the video from a signed address of that API that lasts one hour. Without both, a message with a video is not sent for real: it waits and says why.
+2. On the **Videos** screen, a manager or an admin adds an MP4 (H.264 video, AAC sound, 16 MB or less). Someone else approves it (an admin may approve their own). Watch it first with **Watch the video**.
+3. On the **Messages** screen, open a WhatsApp message and put the approved video on it (the message goes back to draft; approve it again).
+4. At Meta, create the template with a **video header** (choose "Video" as the header type and add a sample video), with the same words as the library message, and get it approved. Then link it on the **Sending** screen as before.
+5. A Timeline step whose message carries a video is **skipped, with the reason**, whenever the video is not approved (never the message without its video). A video that was retired after the message was queued is not sent either.
+Videos are kept in your database (200 MB in all, 16 MB a file). Only a retired video that no message carries can be removed. Nothing was tested against the real WhatsApp (the sandbox cannot reach Meta).
+
 ## Settings the server reads
 
 Listed with their meaning in `.env.example`. `render.yaml` sets the ones above. Optional: `SUPABASE_JWT_SECRET` (only if the project signs tokens with the older shared secret; the first real sign-in shows which kind it is,
